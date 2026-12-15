@@ -1,4 +1,7 @@
 import { linear, ticks, type Domain } from "./scale";
+import { esc, FONT, n2, svgOpen, W } from "./frame";
+
+export { esc };
 
 export interface BarPoint {
   period: string; // "2026-09"
@@ -6,19 +9,11 @@ export interface BarPoint {
 }
 
 const MINUS = "−";
-const W = 380; // viewBox width; fonts are 12.5 so they stay at least 11 px when drawn 340 px wide
-const FONT = 12.5;
 const LEFT = 44;
 const RIGHT = 8;
 const PLOT_H = 130;
 const ROW = 13;
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-
-export function esc(text: string): string {
-  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
-}
-
-const n2 = (x: number) => String(Math.round(x * 100) / 100);
 
 /**
  * One decimal with a true minus. A non-zero value that rounds to zero says which way it went:
@@ -48,10 +43,6 @@ function describeLatest(p: BarPoint): string {
   const amount = formatLabel(p.value, true).replace(MINUS, ""); // the direction words come from here or below
   const said = /^(down|up) /.test(amount);
   return `Latest: ${when}, ${said ? "" : (p.value < 0 ? "down " : "up ")}${amount}.`;
-}
-
-function slug(title: string): string {
-  return title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "chart";
 }
 
 interface Label {
@@ -106,9 +97,6 @@ function place(labels: Label[], bars: { top: number; bottom: number }[], xs: (i:
 
 /** Quarterly growth bars as an SVG string. Draws every point given, oldest first. */
 export function barChart({ points, domain, title }: { points: BarPoint[]; domain: Domain; title: string }): string {
-  const id = slug(title);
-  const titleId = `${id}-title`;
-  const descId = `${id}-desc`;
   const count = points.length;
   const plotW = W - LEFT - RIGHT;
   const slot = count ? plotW / count : plotW;
@@ -151,11 +139,7 @@ export function barChart({ points, domain, title }: { points: BarPoint[]; domain
   const height = Math.ceil(axisY + 6);
 
   const out: string[] = [];
-  out.push(
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${height}" width="100%" role="img" aria-labelledby="${titleId} ${descId}" style="display:block;overflow:visible;font-family:var(--font-body)">`,
-    `<title id="${titleId}">${esc(title)}</title>`,
-    `<desc id="${descId}">${esc(count ? describeLatest(points[count - 1]!) : "No data.")}${count ? esc(` Falls in ${points.filter((p) => p.value < 0).length} of the ${count} quarters shown.`) : ""}</desc>`,
-  );
+  out.push(...svgOpen(title, count ? `${describeLatest(points[count - 1]!)} Falls in ${points.filter((p) => p.value < 0).length} of the ${count} quarters shown.` : "No data.", height));
 
   // Gridlines and % labels, then the stronger zero line.
   for (const t of ticks(domain, 4)) {
