@@ -1,5 +1,5 @@
 import { linear, ticks, type Domain } from "./scale";
-import { esc, FONT, n2, svgOpen, W } from "./frame";
+import { esc, FONT, n2, PHONE, svgOpen, type ChartSize } from "./frame";
 
 export { esc };
 
@@ -11,7 +11,6 @@ export interface BarPoint {
 const MINUS = "−";
 const LEFT = 44;
 const RIGHT = 8;
-const PLOT_H = 130;
 const ROW = 13;
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
@@ -61,42 +60,61 @@ const hit = (a: Box, b: Box) => a[0] < b[2] + 2 && a[2] > b[0] - 2 && a[1] < b[3
 const LINE = 13;
 const boxOf = (l: Label, y: number): Box => [l.x - l.w / 2, y - FONT + 2, l.x + l.w / 2, y + (l.lines.length - 1) * LINE + 3];
 
+/** How far past the plot a label may go before it counts as having no room. */
+const REACH = 90;
+
 /**
- * Finds a spot for every label so that no label touches a bar, another label or another label's
- * leader line, and no leader line crosses a label. A label starts beside its own bar, clear of any
- * taller neighbour, and steps further out a row at a time until it is free; if it ends up away from
- * its bar it gets a leader line, which has to be free too. Nothing is dropped. The latest quarter
- * goes last: it is the one with a leader if anything has to give way.
+ * Finds spots so that no label touches a bar, another label or another label's leader line, and no leader
+ * line crosses a label. A label starts beside its own bar, clear of any taller neighbour, and steps further
+ * out a row at a time until it is free; if it ends up away from its bar it gets a leader line, which has to
+ * be free too. The latest quarter goes last: it is the one with a leader if anything has to give way.
+ *
+ * If that leaves a label with no room, it starts again with the latest quarter first and the widest labels
+ * last, and leaves out whatever doesn't fit. The latest is always labelled, and every bar still has its
+ * tooltip. Returns the labels to draw.
  */
-function place(labels: Label[], bars: { top: number; bottom: number }[], xs: (i: number) => number, barW: number): void {
-  const placed: Box[] = [];
+function place(labels: Label[], bars: { top: number; bottom: number }[], xs: (i: number) => number, barW: number, plotH: number): Label[] {
   const barBoxes: Box[] = bars.map((b, i) => [xs(i) - barW / 2, b.top, xs(i) + barW / 2, b.bottom]);
-  const order = [...labels.filter((l) => !l.latest), ...labels.filter((l) => l.latest)];
+  const latest = labels.filter((l) => l.latest);
+  const others = labels.filter((l) => !l.latest);
+  const all = fit([...others, ...latest], bars, barBoxes, xs, plotH);
+  if (all.length === labels.length) return all;
+  return fit([...latest, ...others.sort((a, b) => a.w - b.w || a.src - b.src)], bars, barBoxes, xs, plotH);
+}
+
+/** Places each label in turn, leaving out any with no free spot. */
+function fit(order: Label[], bars: { top: number; bottom: number }[], barBoxes: Box[], xs: (i: number) => number, plotH: number): Label[] {
+  const placed: Box[] = [];
+  const kept: Label[] = [];
   for (const l of order) {
     const bar = bars[l.src]!;
     const lx = xs(l.src);
     const near = barBoxes.filter((bb) => bb[0] < l.x + l.w / 2 + 2 && bb[2] > l.x - l.w / 2 - 2);
     const tall = (l.lines.length - 1) * LINE;
     let y = l.below ? Math.max(...near.map((bb) => bb[3])) + FONT + 1 : Math.min(...near.map((bb) => bb[1])) - 4 - tall;
-    let leader: Box | null = null;
-    for (let guard = 0; guard < 400; guard++) {
+    for (;;) {
       const box = boxOf(l, y);
+      if (box[1] < -REACH || box[3] > plotH + REACH) break;
       const gapFrom = l.below ? bar.bottom + 1 : bar.top - 1;
       const gapTo = l.below ? box[1] - 3 : box[3] + 2; // stop short of the glyphs, whose box is taller than ours
-      leader = Math.abs(gapTo - gapFrom) > 5 ? [lx - 0.5, Math.min(gapFrom, gapTo), lx + 0.5, Math.max(gapFrom, gapTo)] : null;
+      const leader: Box | null = Math.abs(gapTo - gapFrom) > 5 ? [lx - 0.5, Math.min(gapFrom, gapTo), lx + 0.5, Math.max(gapFrom, gapTo)] : null;
       const clash = placed.some((p) => hit(p, box) || (leader !== null && hit(p, leader))) || barBoxes.some((bb) => hit(bb, box));
-      if (!clash) break;
+      if (!clash) {
+        placed.push(box);
+        if (leader) placed.push(leader);
+        kept.push({ ...l, y, leader });
+        break;
+      }
       y += l.below ? ROW : -ROW;
     }
-    l.y = y;
-    l.leader = leader;
-    placed.push(boxOf(l, y));
-    if (leader) placed.push(leader);
   }
+  return kept;
 }
 
 /** Quarterly growth bars as an SVG string. Draws every point given, oldest first. */
-export function barChart({ points, domain, title }: { points: BarPoint[]; domain: Domain; title: string }): string {
+export function barChart({ points, domain, title, size = PHONE }: { points: BarPoint[]; domain: Domain; title: string; size?: ChartSize }): string {
+  const W = size.w;
+  const PLOT_H = size.name === "phone" ? 130 : 300;
   const count = points.length;
   const plotW = W - LEFT - RIGHT;
   const slot = count ? plotW / count : plotW;
@@ -120,7 +138,7 @@ export function barChart({ points, domain, title }: { points: BarPoint[]; domain
     return { top, bottom, rect };
   });
 
-  const labels: Label[] = [];
+  const wanted: Label[] = [];
   points.forEach((p, i) => {
     const latest = i === count - 1;
     if (!(p.value < 0 || latest || wide)) return;
@@ -128,9 +146,9 @@ export function barChart({ points, domain, title }: { points: BarPoint[]; domain
     const lines = /^(down|up) less than/.test(text) ? [text.slice(0, text.indexOf(" than")), text.slice(text.indexOf("than"))] : [text];
     const w = Math.max(...lines.map((t) => t.length)) * FONT * (latest ? 0.66 : 0.64);
     const x = Math.min(Math.max(cx(i), 2 + w / 2), W - 2 - w / 2);
-    labels.push({ src: i, latest, below: p.value < 0, lines, w, x, y: 0, leader: null });
+    wanted.push({ src: i, latest, below: p.value < 0, lines, w, x, y: 0, leader: null });
   });
-  place(labels, bars, cx, barW);
+  const labels = place(wanted, bars, cx, barW, PLOT_H);
   const reachUp = Math.max(0, ...labels.map((l) => -boxOf(l, l.y)[1])); // how far labels poke above the plot
   const reachDown = Math.max(0, ...labels.map((l) => boxOf(l, l.y)[3] - PLOT_H)); // and below it
   const top0 = Math.max(8, Math.ceil(reachUp) + 4); // plot top, in svg coordinates
@@ -139,7 +157,7 @@ export function barChart({ points, domain, title }: { points: BarPoint[]; domain
   const height = Math.ceil(axisY + 6);
 
   const out: string[] = [];
-  out.push(...svgOpen(title, count ? `${describeLatest(points[count - 1]!)} Falls in ${points.filter((p) => p.value < 0).length} of the ${count} quarters shown.` : "No data.", height));
+  out.push(...svgOpen(title, count ? `${describeLatest(points[count - 1]!)} Falls in ${points.filter((p) => p.value < 0).length} of the ${count} quarters shown.` : "No data.", height, size));
 
   // Gridlines and % labels, then the stronger zero line.
   for (const t of ticks(domain, 4)) {

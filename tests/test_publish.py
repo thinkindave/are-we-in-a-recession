@@ -38,7 +38,7 @@ def inputs(november=None, rates=None):
 def config():
     return {name: json.loads((ROOT / "tests" / "fixtures" / "2026-12-15" / "config" / (file + ".json")).read_text(encoding="utf-8"))
             for name, file in (("measures", "measures"), ("releases", "releases"),
-                               ("rbaForecast", "rba_forecast"), ("labels", "history_labels"))}
+                               ("labels", "history_labels"))}
 
 
 @pytest.fixture(scope="module")
@@ -57,7 +57,7 @@ def no_nan(token):
 def test_files_and_format(first):
     assert {"verdicts.json", "history.json", "changelog.json"} <= set(first)
     for text in (t for n, t in first.items() if n.endswith(".json")):
-        assert text.endswith("\n") and text.startswith(("{\n", "[\n"))
+        assert text.endswith("\n") and text.startswith(("{\n", "[\n", "[]\n"))
         json.loads(text, parse_constant=no_nan)
 
 
@@ -75,7 +75,7 @@ def test_verdicts(first):
     assert per_capita["reading"] == pytest.approx(-0.0078, abs=0.00005)
     assert sahm == {"id": "sahm", "verdict": "NO", "period": "2026-10", "reading": 0.6,
                     "threshold": 0.75, "progress": 0.8, "rate": 4.9, "lowRate": 4.1,
-                    "lowMonth": "2026-01", "rateNeeded": 5.2, "source": "labour"}
+                    "lowMonth": "2026-01", "source": "labour"}
     (warning,) = v["warnings"]
     assert warning == {"id": "jobs-hiring", "state": "Quiet", "asOf": "2026-12-04", "reading": 0.0068,
                        "threshold": 0.35, "unemploymentLeg": 0.6, "adsLeg": 0.0068,
@@ -103,9 +103,7 @@ def test_history(first):
 
 
 def test_first_changelog(first):
-    assert json.loads(first["changelog.json"]) == [
-        {"at": "2026-12-15T06:00:00Z", "kind": "forecast", "measure": "sahm", "month": "2026-11",
-         "mean": 4.9, "low": 4.7, "high": 5.1}]
+    assert json.loads(first["changelog.json"]) == []
 
 
 def test_carry_forward(config):
@@ -120,13 +118,12 @@ def test_carry_forward(config):
 
 def test_changelog_continues(config, first):
     previous = {k: json.loads(first[k + ".json"]) for k in ("verdicts", "history", "changelog")}
-    files = build(inputs(5.0), LATER, config, previous)
-    log = json.loads(files["changelog.json"])
-    assert log[0] == previous["changelog"][0]
-    kinds = [(e["kind"], e["month"]) for e in log]
-    assert kinds == [("forecast", "2026-11"), ("forecast-result", "2026-11"), ("forecast", "2026-12")]
-    result = log[1]
-    assert result["actual"] == 5.0 and result["hit"] is True
+    earlier = {"at": "2026-06-04T02:00:00Z", "kind": "warning", "measure": "jobs-hiring", "from": "Warning",
+               "to": "Quiet", "reading": 0.2, "period": "2026-06-01"}
+    previous["changelog"] = [earlier]
+    log = json.loads(build(inputs(5.2), LATER, config, previous)["changelog.json"])
+    assert log == [earlier, {"at": "2026-12-17T01:00:00Z", "kind": "verdict", "measure": "sahm", "from": "NO",
+                             "to": "YES", "reading": 0.7667, "period": "2026-11"}]
 
 
 def test_sahm_yes(config):

@@ -1,11 +1,10 @@
 import type { Measure } from "./copy";
-import type { Charts, GdpVerdict, SiteData, SahmVerdict } from "./data";
+import type { GdpVerdict, SiteData } from "./data";
 
 /** Wording for the measure panels. Pure: every number comes from the data passed in. */
 
 const LONG = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const two = (n: number): string => n.toFixed(2);
-const one = (n: number): string => n.toFixed(1);
 
 const monthIndex = (period: string): number => Number(period.split("-")[1]) - 1;
 
@@ -85,14 +84,6 @@ export function formula(m: Measure): string[] {
   }
 }
 
-/** The forecast sentence, or null when there is no forecast or its month has already been published. */
-export function forecastLine(sahm: SahmVerdict, forecast: Charts["sahm"]["forecast"] | null | undefined): string | null {
-  if (!forecast || forecast.month <= sahm.period) return null;
-  const month = LONG[monthIndex(forecast.month)];
-  const ours = forecast.loggedAt ? "Our forecast, locked before release" : "Our forecast";
-  return `${month} needs unemployment of ${one(sahm.rateNeeded)}% to reach ${two(sahm.threshold)}. ${ours}: ${one(forecast.rate)}% (${one(forecast.rateLow)}–${one(forecast.rateHigh)}%).`;
-}
-
 export type Part = string | { text: string; href: string };
 export interface Source {
   parts: Part[];
@@ -101,7 +92,6 @@ export interface Source {
 
 /** The RBA staff note on the Sahm rule for Australia (FOI release). Its Graph 3 shows the US 0.50 threshold giving false positives in Australia. */
 export const RBA_STAFF_NOTE = "https://www.rba.gov.au/information/foi/disclosure-log/pdf/rba-ar-262742.pdf";
-const SMP = "https://www.rba.gov.au/publications/smp/";
 export const ABS_ANA = "https://www.abs.gov.au/statistics/economy/national-accounts/australian-national-accounts-national-income-expenditure-and-product/latest-release";
 export const ABS_LF = "https://www.abs.gov.au/statistics/labour/employment-and-unemployment/labour-force-australia/latest-release";
 export const RBA = "https://www.rba.gov.au/statistics/tables/";
@@ -125,7 +115,6 @@ export function sourceList(m: Measure, site: SiteData): Source[] {
       return [
         source({ text: "ABS Labour Force", href: ABS_LF }, `, latest data ${monthName(labour.latest)}.`),
         source("If the ABS can't be reached we use the same series from the ", { text: "RBA statistical tables (H5)", href: RBA }, "."),
-        source({ text: "RBA forecasts, Statement on Monetary Policy", href: SMP }, "."),
       ];
     default:
       return [
@@ -144,4 +133,16 @@ export function sourceList(m: Measure, site: SiteData): Source[] {
 /** "Why <threshold> and not the US <reference>: ..." with the staff note linked. */
 export function whyParts(threshold: number, usReference: number): Part[] {
   return [`Why ${two(threshold)} and not the US ${two(usReference)}: `, { text: "RBA staff analysis", href: RBA_STAFF_NOTE }, ` found ${two(usReference)} gives too many false alarms in Australia. Both lines are shown.`];
+}
+
+/** The published, open-access paper that sets out the Michez rule. */
+export const MICHEZ_PAPER = "https://doi.org/10.1111/obes.12685";
+
+/** Where the jobs and hiring warning comes from, and which parts of it are ours. */
+export function basisParts(threshold: number, usReference: number): Part[] {
+  return [
+    "This is our Australian version of the ",
+    { text: "Michez rule", href: MICHEZ_PAPER },
+    `, created by economists Pascal Michaillat and Emmanuel Saez to detect US recessions. Theirs uses job vacancies and a line of ${two(usReference)}. Ours uses job ads, which are more up to date, and a line of ${two(threshold)}. That line is our best guess for Australia, not an established rule.`,
+  ];
 }

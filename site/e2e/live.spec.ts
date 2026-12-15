@@ -1,7 +1,5 @@
 import { expect, test } from "./fixtures";
 
-const UPCOMING = "New jobs data is out Thursday 17 December at 11:30am AEDT. The Sahm verdict updates soon after.";
-const TODAY = "New jobs data is out today at 11:30am AEDT. The Sahm verdict updates soon after.";
 const UPDATING = "November jobs data is out. Recalculating the Sahm verdict now; the numbers below are still October's.";
 const DELAYED = "We couldn't process the latest jobs data yet. The verdict below is from October and will update once fixed.";
 
@@ -16,38 +14,44 @@ for (const timezoneId of ["Australia/Perth", "Europe/London", "Australia/Sydney"
   test.describe(`browser set to ${timezoneId}`, () => {
     test.use({ timezoneId });
 
-    test("the banner changes state at the same instants and always says AEDT", async ({ page }) => {
+    test("the notice appears at the release and not before, and the list drops the release and always says AEDT", async ({ page }) => {
       await page.setViewportSize({ width: 1440, height: 900 });
       await page.goto("/");
-      await expect(banner(page)).toHaveText(UPCOMING, { useInnerText: true });
-      await at(page, "2026-12-16T12:59:59.999Z");
-      await expect(banner(page)).toHaveText(UPCOMING, { useInnerText: true });
-      await at(page, "2026-12-16T13:00:00Z"); // midnight in Canberra
-      await expect(banner(page)).toHaveText(TODAY, { useInnerText: true });
+      const list = page.locator("#upcoming li");
+      await expect(banner(page)).toBeHidden();
+      await expect(list.first()).toContainText("Thursday 17 December 2026, 11:30am AEDT");
+      await expect(list.first()).toContainText("November jobs figures. Updates the Sahm indicator and the jobs and hiring early warning.");
       await at(page, "2026-12-17T00:29:59.999Z");
-      await expect(banner(page)).toHaveText(TODAY, { useInnerText: true });
+      await expect(banner(page)).toBeHidden();
+      await expect(list.first()).toBeVisible();
       await at(page, "2026-12-17T00:30:00Z");
       await expect(banner(page)).toHaveText(UPDATING, { useInnerText: true });
+      await expect(list.first()).toBeHidden();
+      await expect(list.nth(1)).toContainText("December quarter GDP figures");
       await at(page, "2026-12-17T03:29:59.999Z");
       await expect(banner(page)).toHaveText(UPDATING, { useInnerText: true });
       await at(page, "2026-12-17T03:30:00Z");
       await expect(banner(page)).toHaveText(DELAYED, { useInnerText: true });
+      await at(page, "2027-03-03T00:30:00Z"); // every listed release is out: no empty heading left behind
+      await expect(page.locator("#upcoming")).toBeHidden();
     });
   });
 }
 
-test("the banner corrects itself every 60 seconds", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
+test("the notice corrects itself every 60 seconds", async ({ page }) => {
   await page.goto("/");
-  await expect(banner(page)).toHaveText(UPCOMING, { useInnerText: true });
+  await expect(banner(page)).toBeHidden();
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.clock.setFixedTime(new Date("2026-12-17T00:30:00Z"));
   await page.clock.fastForward(60_000);
   await expect(banner(page)).toHaveText(UPDATING, { useInnerText: true });
 });
 
-test("the banner text is only touched when it really changes", async ({ page }) => {
+test("the notice text is only touched when it really changes", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
-  await expect(banner(page)).toHaveText(UPCOMING, { useInnerText: true });
+  await at(page, "2026-12-17T03:30:00Z");
+  await expect(banner(page)).toHaveText(DELAYED, { useInnerText: true });
   await page.evaluate(() => {
     (window as any).__changes = 0;
     new MutationObserver((records) => ((window as any).__changes += records.length)).observe(document.querySelector("[data-banner]")!, {
@@ -58,8 +62,7 @@ test("the banner text is only touched when it really changes", async ({ page }) 
     });
   });
   await page.clock.fastForward(60_000);
-  await page.clock.fastForward(60_000);
-  await at(page, "2026-12-15T07:02:00Z");
+  await at(page, "2026-12-17T03:34:00Z");
   expect(await page.evaluate(() => (window as any).__changes)).toBe(0);
 });
 
@@ -68,14 +71,13 @@ test.describe("on a phone", () => {
   test("the short form fits on one line and is the only one read out", async ({ page }) => {
     await page.goto("/");
     const bar = banner(page);
+    await at(page, "2026-12-17T00:30:00Z");
     await expect(bar).toBeVisible();
-    expect(await bar.evaluate((el) => (el as HTMLElement).innerText)).toBe("New jobs data Thu 17 Dec, 11:30am AEDT.");
     const fit = await page.locator("[data-banner] .inner").evaluate((el) => ({ scroll: el.scrollWidth, client: el.clientWidth, height: el.getBoundingClientRect().height }));
     expect(fit.scroll).toBeLessThanOrEqual(fit.client);
     expect(fit.height).toBeLessThan(44);
     await expect(page.locator("[data-banner-long]")).toBeHidden();
     for (const [iso, text] of [
-      ["2026-12-16T13:00:00Z", "New jobs data today, 11:30am AEDT."],
       ["2026-12-17T00:30:00Z", "Jobs data is out. Updating the Sahm verdict."],
       ["2026-12-17T03:30:00Z", "Latest jobs data delayed. Showing October."],
     ] as const) {
@@ -155,7 +157,7 @@ test.describe("chart tooltips", () => {
     await page.setViewportSize({ width: 1200, height: 900 });
     await page.goto("/");
     await page.evaluate(() => ((document.querySelector("#sahm") as HTMLDetailsElement).open = true));
-    const svg = page.locator("#sahm .chart svg");
+    const svg = page.locator("#sahm .chart .svg.desktop svg");
     const last = svg.locator("circle[data-period]").last();
     await last.tap();
     await expect(page.locator(".chart-tip")).toHaveText(/^October 2026: \d\.\d\d$/);
@@ -168,8 +170,8 @@ test.describe("chart tooltips", () => {
     await page.setViewportSize({ width: 1200, height: 900 });
     await page.goto("/");
     await page.evaluate(() => ((document.querySelector("#technical") as HTMLDetailsElement).open = true));
-    const svg = page.locator("#technical .chart svg");
-    expect(await page.locator("#technical [tabindex='0']").count()).toBe(1);
+    const svg = page.locator("#technical .chart .svg.desktop svg");
+    expect(await page.locator("#technical [tabindex='0']:visible").count()).toBe(1);
     await svg.focus();
     const tip = page.locator(".chart-tip");
     await expect(tip).toHaveText(/^September quarter 2026: (up|down|no change)/);
@@ -181,11 +183,24 @@ test.describe("chart tooltips", () => {
     await expect(tip).toBeHidden();
   });
 
+  test("turning the phone or resizing past a change of drawing closes the tooltip", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+    await page.locator("#technical > summary").click();
+    // hovered, not focused: a focused chart also gets a blur when it is hidden, but not in every browser
+    await page.locator("#technical .chart svg:visible").dispatchEvent("pointermove", { pointerType: "mouse", clientX: 200, clientY: 200 });
+    await expect(page.locator(".chart-tip")).toBeVisible();
+    await page.setViewportSize({ width: 844, height: 390 });
+    await expect(page.locator(".chart-tip")).toBeHidden();
+    await page.mouse.wheel(0, 50);
+    await expect(page.locator(".chart-tip")).toBeHidden();
+  });
+
   test("the tooltip stays inside a 320 px screen at both ends of every chart", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 700 });
     await page.goto("/");
     await page.evaluate(() => document.querySelectorAll("details.panel").forEach((d) => ((d as HTMLDetailsElement).open = true)));
-    const svgs = page.locator(".chart svg[data-tip-chart]");
+    const svgs = page.locator(".chart svg[data-tip-chart]:visible");
     expect(await svgs.count()).toBe(4);
     for (let i = 0; i < 4; i++) {
       await svgs.nth(i).focus();
@@ -262,16 +277,13 @@ for (const [name, edit] of BROKEN) {
 }
 
 test.describe("malformed data-releases", () => {
-  test("the banner keeps its built text and the stale warning still works", async ({ page }) => {
+  test("the stale warning still works", async ({ page }) => {
     await mutateHtml(page, (h) => h.replace(/data-releases="[^"]*"/, 'data-releases="{oops"'));
-    await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");
-    await expect(banner(page)).toHaveText(UPCOMING, { useInnerText: true });
     await page.clock.setFixedTime(new Date("2027-03-11T00:00:00Z"));
     await page.clock.fastForward(60_000);
     await expect(page.locator("[data-verdict-card][data-stale]")).toHaveCount(3);
     await expect(page.locator("[data-testid='early-warning'][data-stale]")).toHaveCount(1);
-    await expect(banner(page)).toHaveText(UPCOMING, { useInnerText: true }); // built text left alone
   });
 });
 

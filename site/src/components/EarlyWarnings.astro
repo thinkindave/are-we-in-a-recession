@@ -15,8 +15,8 @@ const record = recordLine(site.trackRecord.jobs.rows);
 
 <section class="ew" aria-labelledby="early-warning">
   <div class="head">
-    <h2 id="early-warning">Early warning</h2>
-    <p>Not counted in the answer above</p>
+    <h2 id="early-warning">Early warnings</h2>
+    <p>Signs that can show up before a recession. They raise false alarms too, so they aren't counted in the answer above.</p>
   </div>
   <div class="list">
     {
@@ -35,7 +35,9 @@ const record = recordLine(site.trackRecord.jobs.rows);
             <p class="meaning">{meaningLine(w)}</p>
             <p class="data">{dataLine(w, site)}</p>
             <p class="stale-line" data-stale-line>{stale.line}</p>
-            {record && <p class="record">{record}</p>}
+            <p class="record">
+              Our Australian version of the US Michez rule. The {w.threshold.toFixed(2)} line is our best guess. {record}
+            </p>
             <a class="more" href={`#${look.anchor}`}>
               <span class="more-text">How we got this ↓</span>
               <span class="sr"> for {look.name}</span>
@@ -49,26 +51,25 @@ const record = recordLine(site.trackRecord.jobs.rows);
 
 <style>
   .ew {
-    padding: 0 0 56px;
+    max-width: var(--content-max);
+    margin: 0 auto;
+    padding: 48px 32px 0;
+    box-sizing: border-box;
   }
   .head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 2px 12px;
-    margin-bottom: 8px;
+    margin-bottom: 20px;
   }
   h2 {
-    margin: 0;
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--text-secondary);
+    margin: 0 0 6px;
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: 36px;
+    line-height: 1.15;
   }
   .head p {
     margin: 0;
-    font-size: 13px;
+    font-size: 16px;
+    line-height: 1.5;
     color: var(--text-secondary);
   }
   .list {
@@ -218,7 +219,16 @@ const record = recordLine(site.trackRecord.jobs.rows);
       display: none;
     }
     .ew {
-      padding-bottom: 20px;
+      padding: 24px 16px 0;
+    }
+    .head {
+      margin-bottom: 12px;
+    }
+    h2 {
+      font-size: 26px;
+    }
+    .head p {
+      font-size: 14px;
     }
     .entry {
       grid-template-columns: minmax(0, 1fr) auto;

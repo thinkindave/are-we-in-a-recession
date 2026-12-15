@@ -318,16 +318,6 @@ export function dayTip(date: string, value: number): string {
   return `${day(date, true)}: ${two(value)}`;
 }
 
-// ---------- opening answer ----------
-
-/** The one-sentence answer under the headline. Never "it depends": a split is reported as a split. */
-export function answerLine(site: SiteData): string {
-  const { yesCount, totalCount } = site.verdicts;
-  if (yesCount === 0) return `No, not on any of the ${word(totalCount)} measures we track.`;
-  if (yesCount === totalCount) return `Yes, on all ${word(totalCount)} measures we track.`;
-  return `Yes on ${yesCount} of the ${totalCount} measures we track, no on the other ${totalCount - yesCount}.`;
-}
-
 // ---------- footer ----------
 
 /** "Last checked 15 Dec 2026, 5:00pm AEDT", in Canberra time, from the last time the pipeline ran. */
@@ -345,7 +335,6 @@ export interface ChangelogItem {
   at: string;
   date: string;
   text: string;
-  status?: string;
 }
 
 const MEASURE_NAME: Record<string, string> = {
@@ -362,25 +351,11 @@ function periodName(measure: string, period: string): string {
   return measure === "technical" || measure === "per-capita" ? `${LONG[m - 1]} quarter ${y}` : `${LONG[m - 1]} ${y}`;
 }
 
-/** Newest first. A forecast and its result are one entry. */
+/** Newest first. */
 export function changelogItems(site: SiteData): ChangelogItem[] {
-  const results = new Map<string, Extract<SiteData["changelog"][number], { kind: "forecast-result" }>>();
-  for (const e of site.changelog) if (e.kind === "forecast-result") results.set(e.month, e);
   const items: ChangelogItem[] = [];
   for (const e of site.changelog) {
-    if (e.kind === "forecast") {
-      const result = results.get(e.month);
-      const { y, m } = month(e.month);
-      const madeIn = ymd(e.at).y;
-      const named = y !== madeIn ? `${LONG[m - 1]} ${y}` : LONG[m - 1];
-      let status = "Waiting for the figures";
-      if (result) {
-        const when = day(result.at, ymd(result.at).y !== madeIn);
-        status = `${result.hit ? "Right" : "Missed"} on ${when}: it came in at ${one(result.actual)}%.`;
-      }
-      // The entry keeps the date the forecast was made, so readers see it was locked in first.
-      items.push({ at: e.at, date: day(e.at, true), text: `Forecast for ${named} unemployment: ${one(e.mean)}% (${one(e.low)}–${one(e.high)}%).`, status });
-    } else if (e.kind === "verdict") {
+    if (e.kind === "verdict") {
       const when = e.measure === "sahm" ? `${LONG[month(e.period).m - 1]} data` : `${periodName(e.measure, e.period).replace(/ \d{4}$/, "")} data`;
       items.push({ at: e.at, date: day(e.at, true), text: `${label(e.measure)} changed from ${e.from} to ${e.to} on ${when}.` });
     } else if (e.kind === "revision") {

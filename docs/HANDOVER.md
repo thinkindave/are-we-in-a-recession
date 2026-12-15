@@ -4,18 +4,19 @@ Read this first. It is the re-entry point; do not carry old session history.
 
 ## Current state
 
-- Branch `feat/launch`, worked in place. Everything in the build plan (Tasks 1 to 21) is built and committed locally. **Nothing is pushed, no repository exists, nothing is deployed, the domain is not registered.** Dave has not yet been asked to approve or test it in a browser.
-- What is left of the pipeline in `~/.claude/CLAUDE.md`: smoke-tester, code-reviewer (Opus), ui-reviewer, Dave's browser test, then `finishing-a-development-branch` (local merge only). Pushing needs a separate explicit instruction.
+- Branch `feat/launch`, worked in place. The build plan is done, and so is Dave's first round of changes after testing (16 Dec 2026, listed in section 0 of the design spec). **Nothing is pushed, no repository exists, nothing is deployed, the domain is not registered.**
+- Left: Dave confirms the changes in a browser, then `finishing-a-development-branch` (local merge only). Pushing needs a separate explicit instruction.
+- Dave hasn't written the Flat Out Futures article yet. Link it from the page when it exists.
 - The owner's steps are in `docs/LAUNCH.md`. Overview in `README.md`.
 - Data in `data/published/` was generated on 15 Dec 2026 (all three verdicts NO, jobs and hiring early warning Quiet). The labour force release on 17 Dec 2026 will be the first real change.
 
 ## How to verify
 
 ```
-.venv/bin/python -m pytest                       # 239 tests
-npm --prefix site test                           # Vitest, 174 tests
+.venv/bin/python -m pytest                       # 314 tests
+npm --prefix site test                           # Vitest, 211 tests
 npm --prefix site run check                      # astro check, 0 errors
-npm --prefix site run e2e                        # Playwright, 245 pass, 19 skipped by design
+npm --prefix site run e2e                        # Playwright, 297 pass, 19 skipped by design
 grep -rnE "0\.75|0\.35" pipeline site/src --include='*.py' --include='*.ts' --include='*.astro'   # no results
 ```
 
@@ -38,10 +39,10 @@ First and largest contentful paint 1.1 s, total blocking time 0 ms, cumulative l
 
 | Line | Evidence | Status |
 | --- | --- | --- |
-| Saved 15 Dec inputs give GDP +0.3%, 0 falls; per-capita -0.008%, 1 fall; Sahm 0.60; jobs and hiring 0.01; forecast 4.9% (4.7-5.1%) | `tests/test_gdp.py:26-27` (GDP +0.3, 0 falls; per-capita -0.008, 1 fall), `tests/test_sahm.py` (18/30 = 0.60), `tests/test_jobs.py:53` (combined 0.01), `tests/test_forecast.py:34` (4.9, 4.7, 5.1); published values in `data/published/verdicts.json` | Met |
+| Saved 15 Dec inputs give GDP +0.3%, 0 falls; per-capita -0.008%, 1 fall; Sahm 0.60; jobs and hiring 0.01 | `tests/test_gdp.py:26-27` (GDP +0.3, 0 falls; per-capita -0.008, 1 fall), `tests/test_sahm.py` (18/30 = 0.60), `tests/test_jobs.py:53` (combined 0.01); published values in `data/published/verdicts.json` | Met |
 | Tests cover readings on a threshold, flat quarters, tiny falls, missing quarters, revised data | `test_sahm.py::test_reaches_is_inclusive_at_threshold`, `test_gdp.py` (flat is not a fall), `test_checks.py::test_missing_middle_month`, `test_checks.py::test_revised_past_value_ok`, `test_changelog.py` revisions, `site/tests/bars.test.ts` (tiny falls) | Met |
 | Three verdicts and dates in the HTML, readable with JavaScript off | `site/e2e/top.spec.ts` "headline, count, verdicts, early warning and data dates are in the page" (runs with `javaScriptEnabled: false`) and `panels.spec.ts` no-JS block | Met |
-| At 390 x 844 the verdicts and early warning show without scrolling | `top.spec.ts` "at 390 x 844 the early warning row is above the fold, with the release banner in place" | Met |
+| At 390 x 844 the verdicts and early warning show without scrolling | `top.spec.ts` "at 390 x 844 the early warning row is above the fold" | Met |
 | YES, stale, release-day, disagreement and Warning states render from test data | fixtures `yes`, `warning`, `disagree`, `live`; `top.spec.ts` (yes cards, warning, disagreement), `live.spec.ts` banner and stale tests | Met |
 | With the scheduled job off, the page still marks itself stale | `live.spec.ts` "every card is stale with no rebuild, and the verdict words stay", "only the data past its stale time greys out" | Met in a browser test with a fake clock. Not proven on the real site |
 | A bad download leaves the last good page live and sends an alert | Leaves last good data: `tests/test_run.py::test_failed_check_falls_back`, `test_build_failure_changes_nothing`, `test_abs_down_uses_rba`; alert logic: `tests/test_update_decision.py`, `tests/test_check_fresh.py`; the workflow ends in a failed job | Met in tests. The email itself needs a real GitHub run (see below) |
@@ -65,14 +66,14 @@ Accessibility: axe passed on the first run with no component changes and no rule
 
 - Thresholds only in `config/measures.json`; decisions use levels, never rounded growth. Verdicts are YES or NO only; early warnings Warning or Quiet, never counted.
 - Falls need two in a row: `FALLS_NEEDED = 2` is a definition, not a threshold.
-- No next release date listed: `nextRelease` is null and `staleAfter` is estimated (next period's month end + 25 days for labour, + 65 for GDP and vacancies, plus 7). No forecast is logged in that case (it couldn't be shown to be made beforehand).
+- No next release date listed: `nextRelease` is null and `staleAfter` is estimated (next period's month end + 25 days for labour, + 65 for GDP and vacancies, plus 7).
 - `history.json` holds the three verdict measures only; jobs-hiring is not in it because its scores move with each refit. Warning changes are still logged as `warning` entries.
 - A verdict that flips without a new period is logged as `revision`, not `verdict`.
 - Whole-folder swap of `data/` when installing a run, because ordered moves would duplicate changelog entries on a retry.
 - Overdue alerts arrive at the next day's 03:00 UTC run; the page itself says "delayed" after three hours. No extra cron.
 - Red means YES only: falls in charts use the data blue, the delayed banner is amber, the early-warning meter fills grey (Quiet) or amber (Warning).
-- Tiny falls are labelled "down less than 0.1%". Phones show a shorter release banner.
-- The hero has one direct answer sentence; "it depends" is banned from the page.
+- Tiny falls are labelled "down less than 0.1%".
+- The hero has the count line only, no answer sentence; "it depends" is banned from the page.
 - Sources are described as the ABS with the RBA copy as fallback, without a provider field in the pipeline.
 - Playwright tests read `site/fixtures/`, not `data/published`.
 - Code licence not chosen: a decision for Dave.
@@ -82,7 +83,6 @@ Accessibility: axe passed on the first run with no component changes and no rule
 - `periods.py` month names depend on locale.
 - `parse_abs` silently overwrites if a file holds one item under several dimensions.
 - `test_missing_month_leaves_no_entry` is a weak test of the 12-previous-sums rule.
-- RBA path untested when the latest month is the 2nd or 3rd of its quarter (correct by reading).
 - Run: held files are parsed but not re-checked against limits; an ABS file could be accepted while older than a newer held RBA file; a corrupt published JSON gives exit 1 until fixed by hand; `_recover` is outside its try; no test for `best_held` ignoring a bad saved H5 unemployment series.
 - Charts: duplicate ids if two charts share a title; an old tiny fall on the first bar could overlap the y-axis labels; a comment in `bars.test.ts` about its width factor is wrong; NaN values unhandled (`loadSite` blocks them).
 - Early warnings strip prints the jobs record under every entry and uses one test id per entry; the "read out once" test runs only at desktop size; `recordLine` has no no-catches test. All matter when a second warning is added.
@@ -93,7 +93,6 @@ Accessibility: axe passed on the first run with no component changes and no rule
 
 - GDP after 3 March 2027 isn't in `config/releases.json`, so reminders (exit code 2) start on 17 January 2027 until the date is added; on their own they turn the daily run red only on Mondays (UTC), and job vacancies and labour force have the same reminders from 15 February and 5 April 2027. Explained in `docs/LAUNCH.md`.
 - Labour force dates are listed to 20 May 2027; vacancies to 1 April 2027.
-- `config/rba_forecast.json` needs updating after each quarterly RBA Statement on Monetary Policy.
 
 ## Rules that bind future work
 

@@ -111,5 +111,11 @@ document.addEventListener("click", (e) => {
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") hide();
 });
+// Resizing or turning a phone can swap this drawing for another size; close the tooltip then, or follow the point if not.
+window.addEventListener("resize", () => {
+  if (!shown) return;
+  if (shown.svg.getClientRects().length) show(shown.svg, shown.point);
+  else hide();
+});
 // The point moves on screen when the page scrolls (focusing a chart scrolls it into view), so follow it.
 window.addEventListener("scroll", () => shown && show(shown.svg, shown.point), { passive: true });

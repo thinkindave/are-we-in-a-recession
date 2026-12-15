@@ -2,16 +2,16 @@
 import csv
 import io
 from datetime import date
-from typing import Dict, List, Optional
+from typing import Dict, List
 
-from pipeline import forecast, gdp
+from pipeline import gdp
 from pipeline.periods import month_key, parse_month
 from pipeline.sahm import reaches
 
 Series = Dict[int, float]
-GDP_QUARTERS = 16
-SAHM_FROM = parse_month("2023-01")
-JOBS_MONTHS = 24  # the jobs chart shows this many calendar months, the latest one included
+GDP_QUARTERS = 40  # ten years; phones show the recent part of every chart
+SAHM_FROM = parse_month("2000-01")
+JOBS_MONTHS = 60  # the jobs chart shows this many calendar months, the latest one included
 
 
 def _r(x: float) -> float:
@@ -32,17 +32,8 @@ def _jobs_from(points: list) -> date:
     return date(index // 12, index % 12 + 1, 1)
 
 
-def chart_data(levels: Series, per_person: Series, tenths: Dict[int, int], readings: Dict[int, int],
-               points: list, rba: dict, sahm_cfg: dict, jobs_cfg: dict, logged: Optional[dict] = None) -> dict:
-    """rba is config/rba_forecast.json. logged is the changelog's forecast entry for next month, if there is one;
-    then its mean, low and high are what we publish."""
-    fc = forecast.next_month(tenths)
-    if logged:
-        mean, low, high = logged["mean"], logged["low"], logged["high"]
-    else:
-        mean, low, high = fc.mean, fc.low, fc.high
-    rates = {name: round(x, 1) for name, x in (("rate", mean), ("rateLow", low), ("rateHigh", high))}
-    paths = forecast.paths(tenths, rba["quarters"])
+def chart_data(levels: Series, per_person: Series, readings: Dict[int, int],
+               points: list, sahm_cfg: dict, jobs_cfg: dict) -> dict:
     jobs_from = _jobs_from(points)
     return {
         "technical": {"points": _gdp_points(levels)},
@@ -51,14 +42,6 @@ def chart_data(levels: Series, per_person: Series, tenths: Dict[int, int], readi
             "points": [{"period": month_key(m), "value": _r(readings[m] / 30)}
                        for m in sorted(readings) if m >= SAHM_FROM],
             "threshold": sahm_cfg["threshold"], "usReference": sahm_cfg["usReference"],
-            "rbaPublished": rba["published"],
-            "forecast": dict(month=month_key(fc.month), **rates,
-                             loggedAt=logged["at"] if logged else None,
-                             value=_r(forecast.reading_if(tenths, rates["rate"])),
-                             valueLow=_r(forecast.reading_if(tenths, rates["rateLow"])),
-                             valueHigh=_r(forecast.reading_if(tenths, rates["rateHigh"]))),
-            "paths": {name: [{"period": month_key(m), "rate": round(r, 1), "value": _r(v)}
-                             for m, r, v in rows] for name, rows in paths.items()},
         },
         "jobs": {
             "points": [{"date": p.day.isoformat(), "combined": _r(p.combined),

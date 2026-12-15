@@ -25,7 +25,6 @@ export interface SahmVerdict {
   rate: number;
   lowRate: number;
   lowMonth: string;
-  rateNeeded: number;
   source: "labour";
 }
 
@@ -63,12 +62,6 @@ export interface PeriodPoint {
   period: string;
   value: number;
 }
-export interface PathPoint {
-  period: string;
-  rate: number;
-  value: number;
-}
-
 export interface Charts {
   technical: { points: PeriodPoint[] };
   perCapita: { points: PeriodPoint[] };
@@ -76,21 +69,6 @@ export interface Charts {
     points: PeriodPoint[];
     threshold: number;
     usReference: number;
-    /** The month ("YYYY-MM") of the RBA forecast file the paths come from. */
-    rbaPublished: string;
-    forecast: {
-      month: string;
-      /** When the forecast was logged in the changelog, or null if it never was. */
-      loggedAt: string | null;
-      rate: number;
-      rateLow: number;
-      rateHigh: number;
-      value: number;
-      valueLow: number;
-      valueHigh: number;
-    };
-    /** The RBA path stops at the last quarter the RBA forecast, so it may be empty. */
-    paths: { rba: PathPoint[]; flat: PathPoint[]; rising: PathPoint[] };
   };
   jobs: {
     points: { date: string; combined: number; unemployment: number; ads: number }[];
@@ -134,20 +112,7 @@ export interface Revision extends ChangelogBase {
   from: Verdict;
   to: Verdict;
 }
-export interface ForecastEntry extends ChangelogBase {
-  kind: "forecast";
-  month: string;
-  mean: number;
-  low: number;
-  high: number;
-}
-export interface ForecastResult extends ChangelogBase {
-  kind: "forecast-result";
-  month: string;
-  actual: number;
-  hit: boolean;
-}
-export type ChangelogEntry = VerdictChange | WarningChange | Revision | ForecastEntry | ForecastResult;
+export type ChangelogEntry = VerdictChange | WarningChange | Revision;
 
 export interface SiteData {
   verdicts: Verdicts;
@@ -237,7 +202,7 @@ function checkVerdicts(raw: unknown): Verdicts {
     const source = SOURCE_OF[id];
     if (list[i].source !== source) fail(f, `${here}.source`, `is "${list[i].source}" but must be "${source}"`);
     if (id === "sahm") {
-      fields(f, list[i], here, { threshold: "number", rate: "number", lowRate: "number", lowMonth: "string", rateNeeded: "number" });
+      fields(f, list[i], here, { threshold: "number", rate: "number", lowRate: "number", lowMonth: "string" });
     } else {
       fields(f, list[i], here, { falls: "integer" });
     }
@@ -275,13 +240,7 @@ function checkCharts(doc: any): Charts {
   field(f, doc, "", "sahm", "object");
   const s = doc.sahm;
   each(f, s, "sahm", "points", { period: "string", value: "number" });
-  fields(f, s, "sahm", { threshold: "number", usReference: "number", rbaPublished: "string" });
-  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(s.rbaPublished)) fail(f, "sahm.rbaPublished", `is not a month (got ${JSON.stringify(s.rbaPublished)})`);
-  field(f, s, "sahm", "forecast", "object");
-  fields(f, s.forecast, "sahm.forecast", { loggedAt: "string?", month: "string", rate: "number", rateLow: "number", rateHigh: "number", value: "number", valueLow: "number", valueHigh: "number" });
-  if (s.forecast.loggedAt !== null) checkDate(f, "sahm.forecast.loggedAt", s.forecast.loggedAt);
-  field(f, s, "sahm", "paths", "object");
-  for (const name of ["rba", "flat", "rising"]) each(f, s.paths, "sahm.paths", name, { period: "string", rate: "number", value: "number" });
+  fields(f, s, "sahm", { threshold: "number", usReference: "number" });
   field(f, doc, "", "jobs", "object");
   each(f, doc.jobs, "jobs", "points", { date: "string", combined: "number", unemployment: "number", ads: "number" });
   fields(f, doc.jobs, "jobs", { threshold: "number", usReference: "number" });
@@ -306,8 +265,6 @@ const CHANGELOG_FIELDS: Record<string, Record<string, Kind>> = {
   verdict: { from: "string", to: "string", reading: "number", period: "string" },
   warning: { from: "string", to: "string", reading: "number", period: "string" },
   revision: { period: "string", from: "string", to: "string" },
-  forecast: { month: "string", mean: "number", low: "number", high: "number" },
-  "forecast-result": { month: "string", actual: "number", hit: "boolean" },
 };
 
 function checkChangelog(doc: unknown): ChangelogEntry[] {

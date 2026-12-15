@@ -1,4 +1,4 @@
-/** Keeps the banner and the stale marks honest after the page was built. The page works without it. */
+/** Keeps the notice, the release list and the stale marks honest after the page was built. The page works without it. */
 import { REFRESH_SHORT, REFRESH_TEXT, bannerState, daysLate, isNewer, isStale, staleLine, staleShort, type Releases, type SourceKind } from "../lib/timing";
 
 function setText(el: Element | null, text: string): void {
@@ -50,6 +50,15 @@ function updateStale(now: Date): void {
   });
 }
 
+/** Takes a release off the "What's next" list once it is out, and hides the list when nothing is left on it. */
+function updateUpcoming(now: Date): void {
+  const list = document.querySelector<HTMLElement>("[data-upcoming]");
+  if (!list) return;
+  const items = [...list.querySelectorAll<HTMLElement>("[data-release-at]")];
+  for (const item of items) item.hidden = Date.parse(item.dataset.releaseAt ?? "") <= now.getTime();
+  list.hidden = items.every((item) => item.hidden);
+}
+
 // ---------- a tab left open through a release ----------
 
 const CHECK_EVERY = 60_000;
@@ -91,8 +100,7 @@ async function updateBannerChecked(now: Date): Promise<void> {
   try {
     if (banner?.dataset.releases) {
       const state = newer || bannerState(now, JSON.parse(banner.dataset.releases) as Releases);
-      const waiting = state === true || state?.kind === "updating" || state?.kind === "delayed";
-      if (waiting && (await pageIsOld(banner))) {
+      if (state && (await pageIsOld(banner))) {
         showRefresh(banner);
         return;
       }
@@ -106,6 +114,7 @@ function tick(): void {
   // The stale check comes first and is synchronous: nothing about the banner or the network can hold it up.
   try {
     updateStale(now);
+    updateUpcoming(now);
   } catch {}
   updateBannerChecked(now).catch(() => {});
 }

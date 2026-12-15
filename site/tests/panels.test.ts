@@ -1,7 +1,7 @@
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { loadSite } from "../src/lib/data";
-import { fallRuns, forecastLine, lastTimeLine, quarterName, ruleLine, sourceList, stateWord } from "../src/lib/panels";
+import { basisParts, fallRuns, lastTimeLine, quarterName, ruleLine, MICHEZ_PAPER, sourceList, stateWord } from "../src/lib/panels";
 
 const site = loadSite(resolve(__dirname, "..", "fixtures", "live"));
 const [tech, perCap, sahm] = site.verdicts.verdicts;
@@ -37,12 +37,13 @@ describe("panel wording", () => {
     expect(stateWord(tech)).toBe("NO");
     expect(stateWord(jobs)).toBe("Quiet");
   });
-  it("gives the forecast line only while the forecast month is still to come", () => {
-    expect(forecastLine(sahm, site.charts.sahm.forecast)).toBe(
-      "November needs unemployment of 5.2% to reach 0.75. Our forecast, locked before release: 4.9% (4.7–5.1%).",
-    );
-    expect(forecastLine(sahm, null)).toBeNull();
-    expect(forecastLine({ ...sahm, period: "2026-11" }, site.charts.sahm.forecast)).toBeNull();
+  it("credits the Michez rule, and says plainly which parts are our own guess", () => {
+    const parts = basisParts(0.35, 0.29);
+    const text = parts.map((p) => (typeof p === "string" ? p : p.text)).join("");
+    expect(parts).toContainEqual({ text: "Michez rule", href: MICHEZ_PAPER });
+    expect(text).toContain("Pascal Michaillat and Emmanuel Saez to detect US recessions");
+    expect(text).toContain("a line of 0.29");
+    expect(text).toContain("a line of 0.35. That line is our best guess for Australia, not an established rule.");
   });
   it("credits sources with the latest period each uses", () => {
     const s = sourceList(tech, site);
@@ -67,11 +68,8 @@ describe("last time line", () => {
 });
 
 describe("more sources", () => {
-  it("adds the RBA forecasts to the Sahm panel, linked to the SMP page, with no month", () => {
-    const list = sourceList(sahm, site);
-    const f = list.find((x) => x.text.includes("RBA forecasts, Statement on Monetary Policy"))!;
-    expect(f).toBeTruthy();
-    expect(f.parts).toContainEqual({ text: "RBA forecasts, Statement on Monetary Policy", href: "https://www.rba.gov.au/publications/smp/" });
+  it("cites no forecasts", () => {
+    for (const m of [tech, perCap, sahm, jobs]) expect(sourceList(m, site).map((s) => s.text).join(" ")).not.toMatch(/forecast/i);
   });
   it("gives the jobs unemployment line the H5 fallback sentence", () => {
     const list = sourceList(jobs, site);

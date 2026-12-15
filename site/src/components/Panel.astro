@@ -1,10 +1,12 @@
 ---
 import { barChart } from "../lib/charts/bars";
-import { jobsChart, jobsKey, sahmChart, sahmKey } from "../lib/charts/lines";
+import { DESKTOP, PHONE, TABLET } from "../lib/charts/frame";
+import { jobsChart, jobsKey, sahmChart } from "../lib/charts/lines";
+import { recent, tablet } from "../lib/charts/recent";
 import { sharedDomain } from "../lib/charts/scale";
-import type { SiteData } from "../lib/data";
+import type { Charts, SiteData } from "../lib/data";
 import { LOOK, colours } from "../lib/measures";
-import { forecastLine, formula, whyParts, lastTimeLine, ruleLine, sourceList, stateWord } from "../lib/panels";
+import { basisParts, formula, whyParts, lastTimeLine, ruleLine, sourceList, stateWord } from "../lib/panels";
 import type { Measure } from "../lib/copy";
 import TrackRecord from "./TrackRecord.astro";
 
@@ -16,34 +18,38 @@ const { site, measure } = Astro.props;
 const look = LOOK[measure.id];
 const { charts } = site;
 const gdp = measure.id === "technical" || measure.id === "per-capita";
-const domain = sharedDomain(charts.technical.points, charts.perCapita.points);
 
-let heading = "";
-let svg = "";
-let key = "";
-if (measure.id === "technical") {
-  heading = "Real GDP, change on previous quarter";
-  svg = barChart({ points: charts.technical.points, domain, title: heading });
-} else if (measure.id === "per-capita") {
-  heading = "Real GDP per person, change on previous quarter";
-  svg = barChart({ points: charts.perCapita.points, domain, title: heading });
-} else if (measure.id === "sahm") {
-  const since = charts.sahm.points[0]?.period.slice(0, 4);
-  heading = since ? `Sahm reading since ${since}, and where it could go` : "Sahm reading, and where it could go";
-  key = sahmKey(charts.sahm);
-  svg = sahmChart(charts.sahm);
-} else {
-  heading = "Combined jobs and hiring indicator, daily";
-  key = jobsKey(charts.jobs);
-  svg = jobsChart(charts.jobs);
+const HEADING = {
+  technical: "Real GDP, change on previous quarter",
+  "per-capita": "Real GDP per person, change on previous quarter",
+  sahm: "Sahm reading, monthly",
+  "jobs-hiring": "Combined jobs and hiring indicator, daily",
+} as const;
+const heading = HEADING[measure.id];
+const key = measure.id === "jobs-hiring" ? jobsKey(charts.jobs) : "";
+
+function draw(data: Charts, size: typeof PHONE): string {
+  if (measure.id === "sahm") return sahmChart(data.sahm, size);
+  if (measure.id === "jobs-hiring") return jobsChart(data.jobs, size);
+  const { points } = measure.id === "technical" ? data.technical : data.perCapita;
+  return barChart({ points, domain: sharedDomain(data.technical.points, data.perCapita.points), title: heading, size });
 }
+/** One drawing per screen size; CSS shows one and hides the others from everyone, screen readers included. */
+const drawings = [
+  { name: PHONE.name, svg: draw(recent(charts), PHONE) },
+  { name: TABLET.name, svg: draw(tablet(charts), TABLET) },
+  { name: DESKTOP.name, svg: draw(charts, DESKTOP) },
+];
 
 const rule = ruleLine(measure);
 const extra =
   gdp ? "We compare the published figures, not rounded growth rates, so even a tiny fall counts." : measure.id === "jobs-hiring" ? "This is an early warning. It isn't counted in the answer." : "";
 const sahm = measure.id === "sahm" ? measure : null;
-const forecast = sahm ? forecastLine(sahm, charts.sahm.forecast) : null;
-const why = sahm ? whyParts(charts.sahm.threshold, charts.sahm.usReference) : [];
+const aside = sahm
+  ? whyParts(charts.sahm.threshold, charts.sahm.usReference)
+  : measure.id === "jobs-hiring"
+    ? basisParts(charts.jobs.threshold, charts.jobs.usReference)
+    : [];
 const lastTime = measure.id === "technical" ? lastTimeLine(measure, site.trackRecord.technical.periods) : null;
 const sources = sourceList(measure, site);
 ---
@@ -55,10 +61,10 @@ const sources = sourceList(measure, site);
     <span class="chevron" aria-hidden="true"></span>
   </summary>
   <div class="body">
-    <div class="chart" data-part="chart" class:list={{ wide: !gdp }}>
+    <div class="chart" data-part="chart">
       <h3>{heading}</h3>
       {key && <Fragment set:html={key} />}
-      <div class="svg" class:list={{ narrow: gdp }}><Fragment set:html={svg} /></div>
+      {drawings.map((d) => <div class:list={["svg", d.name]}><Fragment set:html={d.svg} /></div>)}
     </div>
     <div class="how">
       <p data-part="rule"><strong>The rule:</strong> {rule} {extra}</p>
@@ -67,8 +73,7 @@ const sources = sourceList(measure, site);
       </p>
       {lastTime && <p class="aside">{lastTime}</p>}
       {measure.id === "per-capita" && <p class="aside">Why it's here: population growth can keep total GDP rising while each person's share shrinks.</p>}
-      {sahm && <p class="aside">{why.map((p) => (typeof p === "string" ? p : <a href={p.href}>{p.text}</a>))}</p>}
-      {forecast && <p class="aside">{forecast}</p>}
+      {aside.length > 0 && <p class="aside" data-part="basis">{aside.map((p) => (typeof p === "string" ? p : <a href={p.href}>{p.text}</a>))}</p>}
     </div>
     <div class="below">
       <div data-part="record"><TrackRecord site={site} measure={measure} /></div>
@@ -156,16 +161,15 @@ const sources = sourceList(measure, site);
   p {
     margin: 0;
   }
-  .svg.narrow {
-    max-width: 560px;
-  }
-  .chart {
-    max-width: 640px;
+  .svg.tablet,
+  .svg.desktop {
+    display: none;
   }
   .how {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 12px 40px;
     font-size: 15px;
     line-height: 1.55;
   }
@@ -229,28 +233,35 @@ const sources = sourceList(measure, site);
     font-size: 15px;
     font-weight: 600;
   }
-  /* Charts scale with their width, so on wide screens the text is set smaller to land near body size. */
-  @media (min-width: 700px) {
-    .svg :global(text) {
-      font-size: 8.5px;
+  @media (min-width: 560px) {
+    .svg.phone,
+    .svg.desktop {
+      display: none;
     }
-    .svg :global(text.tick) {
-      transform: translateY(-1.4px);
+    .svg.tablet {
+      display: block;
+    }
+  }
+  @media (min-width: 820px) {
+    .svg.tablet {
+      display: none;
+    }
+    .svg.desktop {
+      display: block;
     }
   }
   @media (min-width: 900px) {
-    .body {
+    /* The rule and its notes on the left, the formula beside them. */
+    .how {
       grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
     }
-    .below {
-      grid-column: 1 / -1;
+    .how > * {
+      grid-column: 1;
     }
-    .chart {
-      max-width: none;
-    }
-    .chart.wide .svg,
-    .chart.wide :global(.chart-key) {
-      max-width: 640px;
+    .how > .formula {
+      grid-column: 2;
+      grid-row: 1 / span 3;
+      align-self: start;
     }
   }
 </style>

@@ -5,11 +5,11 @@ import Banner from "../components/Banner.astro";
 import EarlyWarnings from "../components/EarlyWarnings.astro";
 import Changelog from "../components/Changelog.astro";
 import Footer from "../components/Footer.astro";
-import Header from "../components/Header.astro";
 import Hero from "../components/Hero.astro";
 import Method from "../components/Method.astro";
 import Panel from "../components/Panel.astro";
 import Seo from "../components/Seo.astro";
+import Upcoming from "../components/Upcoming.astro";
 import VerdictCard from "../components/VerdictCard.astro";
 
 const site = loadSite();
@@ -23,7 +23,6 @@ const site = loadSite();
     <Seo site={site} />
   </head>
   <body>
-    <Header />
     <Banner site={site} />
     <main id="top">
       <div class="band">
@@ -32,14 +31,16 @@ const site = loadSite();
           <section class="cards" aria-label="The three verdicts">
             {site.verdicts.verdicts.map((measure) => <VerdictCard site={site} measure={measure} />)}
           </section>
-          <EarlyWarnings site={site} />
         </div>
       </div>
-      <section class="panels" aria-label="How each verdict is made">
+      <EarlyWarnings site={site} />
+      <section class="panels" aria-labelledby="how">
+        <h2 id="how">How we got each answer</h2>
         {[...site.verdicts.verdicts, ...site.verdicts.warnings].map((measure) => <Panel site={site} measure={measure} />)}
       </section>
       <div class="more">
         <Method />
+        <Upcoming site={site} />
         <Changelog site={site} />
       </div>
     </main>
@@ -63,6 +64,13 @@ const site = loadSite();
     padding: 0 32px;
     box-sizing: border-box;
   }
+  .panels h2 {
+    margin: 0 0 20px;
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: 36px;
+    line-height: 1.15;
+  }
   .panels {
     max-width: var(--content-max);
     margin: 56px auto 0;
@@ -70,7 +78,7 @@ const site = loadSite();
     box-sizing: border-box;
     border-top: 0;
   }
-  .panels > :global(details:first-child) {
+  .panels > :global(details:first-of-type) {
     border-top: 1px solid var(--rule);
   }
   .more {
@@ -86,7 +94,7 @@ const site = loadSite();
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 16px;
-    margin-bottom: 32px;
+    padding-bottom: 56px;
   }
   @media (min-width: 900px) {
     .cards {
@@ -106,9 +114,16 @@ const site = loadSite();
       margin-top: 32px;
       padding-bottom: 32px;
     }
+    .panels h2 {
+      margin-bottom: 12px;
+      font-size: 26px;
+    }
+    .inner {
+      padding-bottom: 20px;
+    }
     .cards {
       gap: 0;
-      margin-bottom: 16px;
+      padding-bottom: 0;
       border: 1px solid var(--sand-rule);
       border-radius: var(--radius-card);
       overflow: hidden;

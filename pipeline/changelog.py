@@ -11,24 +11,6 @@ def _stamp(now: datetime) -> str:
     return now.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def _parse_utc(text: str) -> datetime:
-    return datetime.strptime(text, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
-
-
-def _forecast_results(entries: List[dict], new: dict, at: str) -> List[dict]:
-    done = {e["month"] for e in entries if e.get("kind") == "forecast-result"}
-    rates = new.get("rates") or {}
-    out = []
-    for e in entries:
-        if e.get("kind") != "forecast" or e["month"] in done or e["month"] not in rates:
-            continue
-        actual = round(rates[e["month"]], 1)
-        out.append({"at": at, "kind": "forecast-result", "measure": "sahm", "month": e["month"],
-                    "actual": actual, "hit": e["low"] <= actual <= e["high"]})
-        done.add(e["month"])
-    return out
-
-
 def _verdicts(old: dict, new: dict, at: str) -> List[dict]:
     before = {v["id"]: v for v in old["verdicts"]["verdicts"]}
     out = []
@@ -63,21 +45,10 @@ def _warnings(old: dict, new: dict, at: str) -> List[dict]:
     return out
 
 
-def _forecast(entries: List[dict], new: dict, now: datetime, at: str) -> List[dict]:
-    f = new.get("forecast")
-    if not f or not f.get("releaseAt") or now >= _parse_utc(f["releaseAt"]):
-        return []
-    if any(e.get("kind") == "forecast" and e.get("month") == f["month"] for e in entries):
-        return []
-    return [{"at": at, "kind": "forecast", "measure": "sahm", "month": f["month"],
-             "mean": round(f["mean"], 1), "low": round(f["low"], 1), "high": round(f["high"], 1)}]
-
-
 def update(entries: List[dict], old: Optional[dict], new: dict, now: datetime) -> List[dict]:
     """Return the old entries plus any new ones. Never modifies its arguments."""
     at = _stamp(now)
-    added = _forecast_results(entries, new, at)
+    added = []  # type: List[dict]
     if old is not None:
         added += _verdicts(old, new, at) + _revisions(old, new, at) + _warnings(old, new, at)
-    added += _forecast(entries, new, now, at)
     return list(entries) + added

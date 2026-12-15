@@ -48,10 +48,8 @@ test("the early warning record line is built from the track record", async ({ pa
   await expect(page.getByTestId("early-warning")).toContainText("Caught 1990 and 2020. Missed 1982. False alarm in 2024.");
 });
 
-test("the card links and header links point at the right places", async ({ page }) => {
+test("the card links point at the right places", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("link", { name: "Are we in a recession?" })).toHaveAttribute("href", "/");
-  await expect(page.getByRole("link", { name: "Method" })).toHaveAttribute("href", "#method");
   const hrefs = await page.locator("article a[href^='#']").evaluateAll((els) => els.map((e) => e.getAttribute("href")));
   expect(hrefs).toEqual(["#technical", "#per-capita", "#sahm", "#jobs-hiring"]);
 });
@@ -113,7 +111,7 @@ test("cards stack in one column at 700", async ({ page }) => {
   expect(new Set(lefts).size).toBe(1);
 });
 
-test("at 390 x 844 the early warning row is above the fold, with the release banner in place", async ({ page }) => {
+test("at 390 x 844 the early warning row is above the fold", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   const box = await page.getByTestId("early-warning").boundingBox();
@@ -133,7 +131,7 @@ test("phone rows are touch-sized and whole-row links", async ({ page }) => {
 test("touch targets are at least 44 px high on desktop", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
-  const heights = await page.locator("header a, main a").evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().height)));
+  const heights = await page.locator("main a").evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().height)));
   for (const h of heights) expect(h).toBeGreaterThanOrEqual(44);
 });
 
@@ -150,4 +148,16 @@ test("links show a visible focus ring", async ({ page }) => {
   await page.keyboard.press("Tab");
   const outline = await page.evaluate(() => getComputedStyle(document.activeElement!).outlineStyle);
   expect(outline).not.toBe("none");
+});
+
+test("early warnings are their own section, headed more strongly than the verdict cards", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const heading = page.getByRole("heading", { level: 2, name: "Early warnings", exact: true });
+  await expect(heading).toBeVisible();
+  const size = (l: import("@playwright/test").Locator) => l.evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
+  expect(await size(heading)).toBeGreaterThan(2 * (await size(page.locator("[data-verdict-card] h2").first())));
+  expect(await page.locator(".band [data-testid='early-warning']").count()).toBe(0); // not on the verdicts' background
+  await expect(page.getByTestId("early-warning")).toContainText("Our Australian version of the US Michez rule. The 0.35 line is our best guess.");
+  await expect(page.getByTestId("early-warning").locator("h3")).toHaveCSS("background-color", "rgb(106, 90, 140)");
 });

@@ -51,13 +51,15 @@ test("each panel has a chart, rule, formula, record and sources", async ({ page 
   await openAll(page);
   for (const id of IDS) {
     const p = panel(page, id);
-    await expect(p.locator('[data-part="chart"] svg[role="img"]').first()).toBeVisible();
+    await expect(p.locator('[data-part="chart"] svg[role="img"]:visible')).toBeVisible();
     for (const part of ["rule", "formula", "record", "sources", "csv"]) await expect(p.locator(`[data-part="${part}"]`)).toBeVisible();
   }
   await expect(panel(page, "sahm").locator('[data-part="rule"]')).toContainText("0.75 points above");
+  await expect(panel(page, "jobs-hiring").getByRole("link", { name: "Michez rule" })).toHaveAttribute("href", "https://doi.org/10.1111/obes.12685");
   await expect(panel(page, "jobs-hiring").locator('[data-part="rule"]')).toContainText("This is an early warning. It isn't counted in the answer.");
   await expect(panel(page, "technical").locator('[data-part="record"]')).toContainText("Two falls in a row since 1990");
   await expect(panel(page, "technical").locator('[data-part="record"]')).toContainText("June quarter 2020");
+  await expect(panel(page, "jobs-hiring").locator('[data-part="record"]')).toContainText("Scores here use quarterly job vacancies");
   for (const id of IDS) await expect(panel(page, id).locator('[data-part="record"]')).toContainText("On today's revised data. Figures can change when the ABS revises them.");
 });
 
@@ -134,7 +136,7 @@ test.describe("with JavaScript off", () => {
     await expect(panel(page, "sahm")).not.toHaveAttribute("open", /.*/);
     await panel(page, "sahm").locator("summary").click();
     await expect(panel(page, "sahm")).toHaveAttribute("open", "");
-    await expect(panel(page, "sahm").locator('[data-part="chart"] svg').first()).toBeVisible();
+    await expect(panel(page, "sahm").locator('[data-part="chart"] svg[role="img"]:visible')).toBeVisible();
   });
 });
 
@@ -166,7 +168,8 @@ for (const width of [360, 390]) {
 }
 
 test("links inside sentences don't stretch the lines, and chart text stays near body size", async ({ page }) => {
-  for (const width of [390, 768, 1440]) {
+  // both sides of every change of drawing, where the text is at its largest and smallest
+  for (const width of [390, 559, 560, 768, 819, 820, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/");
     await openAll(page);
@@ -179,11 +182,29 @@ test("links inside sentences don't stretch the lines, and chart text stays near 
       }).map((e) => e.textContent), width,
     );
     expect(stretched).toEqual([]);
-    const sizes = await page.locator("details.panel .svg svg text").evaluateAll((els) =>
+    const sizes = await page.locator("details.panel .svg svg text:visible").evaluateAll((els) =>
       els.map((e) => parseFloat(getComputedStyle(e).fontSize) * (e as SVGGraphicsElement).getScreenCTM()!.a),
     );
     expect(sizes.length).toBeGreaterThan(0);
     expect(Math.min(...sizes)).toBeGreaterThanOrEqual(11);
-    expect(Math.max(...sizes)).toBeLessThanOrEqual(16);
+    expect(Math.max(...sizes)).toBeLessThanOrEqual(17.5);
+  }
+});
+
+test("each chart fills the column at every width, with the rule beneath it", async ({ page }) => {
+  for (const width of [390, 559, 560, 819, 820, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/");
+    await openAll(page);
+    for (const id of IDS) {
+      const charts = panel(page, id).locator('[data-part="chart"] svg[role="img"]:visible');
+      await expect(charts).toHaveCount(1);
+      const chart = (await charts.boundingBox())!;
+      const column = (await panel(page, id).boundingBox())!;
+      const rule = (await panel(page, id).locator('[data-part="rule"]').boundingBox())!;
+      expect(Math.abs(chart.width - column.width)).toBeLessThanOrEqual(1);
+      expect(chart.height).toBeLessThan(800);
+      expect(rule.y).toBeGreaterThanOrEqual(chart.y + chart.height);
+    }
   }
 });

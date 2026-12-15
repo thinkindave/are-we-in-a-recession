@@ -9,6 +9,18 @@ This builds on two existing documents and overrides them where they differ:
 
 Items marked **[my call]** are Claude's choices, not Dave's. Change any of them.
 
+## 0. Changes after Dave's browser test, 16 December 2026
+
+These override anything below that differs.
+
+- **No header bar.** No site name or Method link at the top.
+- **No forecasts anywhere.** Our forecast and the what-if paths are gone from the page, the data and the changelog. The page reports published figures only.
+- **Release dates** live in a "What's next" list directly above "What changed". The strip at the top appears only once a release is out and our numbers are behind it.
+- **The answer sentence** ("No, not on any of...") is gone. The count line stays.
+- **Charts** fill the column at every width, with the rule beneath. Desktop shows ten years of GDP, Sahm since 2000 and five years of jobs and hiring. Tablets show six years of GDP. Phones show the recent part of each. **[my call]**
+- **Early warnings** is its own section on white, with a heading as large as the page's other sections.
+- **Jobs and hiring** credits the Michez rule and says the 0.35 line is our best guess. Its colour is a muted plum, `#6A5A8C`, which differs from the handoff. **[my call]**
+
 ## 1. Intent
 
 Someone types "are we in a recession" or "is Australia in a recession" into Google. They should land here and have a straight answer within seconds, not a podcast that says "it depends".

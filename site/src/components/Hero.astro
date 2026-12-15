@@ -1,5 +1,5 @@
 ---
-import { answerLine, closestLine, countLine, disagreeLine, updatedLine } from "../lib/copy";
+import { closestLine, countLine, disagreeLine, updatedLine } from "../lib/copy";
 import type { SiteData } from "../lib/data";
 
 interface Props {
@@ -12,7 +12,6 @@ const closest = closestLine(site);
 
 <section class="hero">
   <h1>Is Australia in a recession?</h1>
-  <p class="answer">{answerLine(site)}</p>
   <p class="count">{countLine(site)}</p>
   {disagree ? <p class="why disagree">{disagree}</p> : closest ? <p class="why closest">{closest}</p> : null}
   <p class="updated">{updatedLine(site)}</p>
@@ -35,11 +34,6 @@ const closest = closestLine(site);
   }
   p {
     margin: 0;
-  }
-  .answer {
-    font-family: var(--font-display);
-    font-size: 32px;
-    line-height: 1.2;
   }
   .count {
     font-family: var(--font-display);
@@ -70,9 +64,6 @@ const closest = closestLine(site);
       font-size: 36px;
       line-height: 1.08;
       letter-spacing: -0.015em;
-    }
-    .answer {
-      font-size: 22px;
     }
     .count {
       font-size: 18px;

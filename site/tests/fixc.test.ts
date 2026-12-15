@@ -2,8 +2,7 @@ import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { lastCheckedLine, metaDescription, metaTitle, needLine, phoneLine, phonePeriod, updatedLine, yesExplainer } from "../src/lib/copy";
 import { loadSite, type GdpVerdict, type JobsWarning, type SahmVerdict, type SiteData, type TrackRecord } from "../src/lib/data";
-import { sahmChart, sahmKey } from "../src/lib/charts/lines";
-import { forecastLine, whyParts, RBA_STAFF_NOTE } from "../src/lib/panels";
+import { whyParts, RBA_STAFF_NOTE } from "../src/lib/panels";
 import { datasetJsonLd, sitemapXml } from "../src/lib/seo";
 import { isNewer } from "../src/lib/timing";
 
@@ -45,33 +44,6 @@ describe("item 2: the period a phone row covers", () => {
     expect(`${phoneLine(tech)} · ${phonePeriod(tech)}`).toBe("0 of 2 falls needed · Sep quarter");
     expect(`${phoneLine(sahm)} · ${phonePeriod(sahm)}`).toBe("0.60 of the 0.75 needed · Oct");
     expect(`${phoneLine(jobs)} · ${phonePeriod(jobs)}`).toBe("0.01 of 0.35 · to 4 Dec");
-  });
-});
-
-describe("item 3: the forecast sentence", () => {
-  it("says locked only when logged", () => {
-    expect(forecastLine(sahm, live.charts.sahm.forecast)).toContain("Our forecast, locked before release: 4.9% (4.7–5.1%).");
-    const unlogged = { ...live.charts.sahm.forecast, loggedAt: null };
-    const text = forecastLine(sahm, unlogged)!;
-    expect(text).toContain("Our forecast: 4.9% (4.7–5.1%).");
-    expect(text).not.toContain("locked");
-    expect(forecastLine({ ...sahm, period: "2026-11" }, unlogged)).toBeNull();
-  });
-});
-
-describe("item 4: the RBA edition and short paths", () => {
-  const li = (k: string) => [...k.matchAll(/<li>(.*?)<\/li>/g)].map((m) => m[1]!.replace(/<svg.*?<\/svg>/, "").replace(/<[^>]+>/g, "").replace(/&#39;/g, "'"));
-  it("names the edition", () => {
-    expect(li(sahmKey(live.charts.sahm))[1]).toBe("If the RBA's November 2026 forecast holds");
-    expect(li(sahmKey({ ...live.charts.sahm, rbaPublished: "2027-02" }))[1]).toBe("If the RBA's February 2027 forecast holds");
-  });
-  it("copes with a one-point and an empty RBA path", () => {
-    const one = { ...live.charts.sahm, paths: { ...live.charts.sahm.paths, rba: live.charts.sahm.paths.rba.slice(0, 1) } };
-    expect(() => sahmChart(one)).not.toThrow();
-    expect(li(sahmKey(one))).toContain("If the RBA's November 2026 forecast holds");
-    const none = { ...live.charts.sahm, paths: { ...live.charts.sahm.paths, rba: [] } };
-    expect(li(sahmKey(none)).join("|")).not.toContain("RBA");
-    expect(sahmChart(none)).not.toContain("RBA forecast holds");
   });
 });
 

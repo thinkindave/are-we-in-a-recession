@@ -68,7 +68,7 @@ def test_all_good(root, capsys):
     assert (root / "data" / "published" / "charts.json").exists()
     assert sorted(p.name for p in root.iterdir() if p.name.startswith(".")) == []
     log = json.loads((root / "data" / "published" / "changelog.json").read_text())
-    assert [(e["kind"], e["month"], e["at"]) for e in log] == [("forecast", "2026-11", NOW)]
+    assert log == []
 
 
 def test_raw_folder(root):
@@ -182,12 +182,22 @@ def snapshot(root):
 
 
 def november():
-    return extend(text("abs_unemployment.csv"), "2026-10,", "2026-10,4.86483265", "2026-11,5.0")
+    """A November rate high enough to turn the Sahm verdict to YES, so the changelog gains one entry."""
+    return extend(text("abs_unemployment.csv"), "2026-10,", "2026-10,4.86483265", "2026-11,5.2")
 
 
 def kinds(root):
     log = json.loads((root / "data" / "published" / "changelog.json").read_text())
     return [e["kind"] for e in log]
+
+
+EARLIER = {"at": "2026-06-04T02:00:00Z", "kind": "warning", "measure": "jobs-hiring", "from": "Warning", "to": "Quiet",
+           "reading": 0.2, "period": "2026-06-01"}
+
+
+def seed_changelog(root):
+    """Give the changelog one old entry, so a test can tell kept history from a fresh start."""
+    (root / "data" / "published" / "changelog.json").write_text(json.dumps([EARLIER]))
 
 
 def test_failed_swap_changes_nothing_and_next_run_logs_the_change_once(root, monkeypatch, capsys):
@@ -208,7 +218,7 @@ def test_failed_swap_changes_nothing_and_next_run_logs_the_change_once(root, mon
     assert sorted(p.name for p in root.iterdir()) == ["config", "data"]
     monkeypatch.setattr(run, "_rename", real)
     assert go(root, Fetcher(abs_unemployment=november()), now=LATER) in (0, 2)
-    assert kinds(root).count("forecast-result") == 1
+    assert kinds(root).count("verdict") == 1
 
 
 def test_run_recovers_data_old_when_data_is_missing(root):
@@ -216,7 +226,7 @@ def test_run_recovers_data_old_when_data_is_missing(root):
     os.rename(str(root / "data"), str(root / "data.old"))
     assert go(root, Fetcher(abs_unemployment=november()), now=LATER) in (0, 2)
     assert not (root / "data.old").exists()
-    assert kinds(root).count("forecast-result") == 1  # it carried on from the recovered changelog
+    assert kinds(root).count("verdict") == 1  # it carried on from the recovered changelog
 
 
 def test_run_clears_leftovers(root):
@@ -300,15 +310,17 @@ def test_missing_raw_file_is_a_failed_source(root, tmp_path_factory, capsys):
 
 
 def test_previous_needs_all_three_published_files(root, capsys):
-    assert go(root, Fetcher()) == 0
     changed = Fetcher(abs_unemployment=november())
+    assert go(root, Fetcher()) == 0
+    seed_changelog(root)
     assert go(root, changed, now=LATER) in (0, 2)
-    assert "forecast-result" in kinds(root)
+    assert kinds(root) == ["warning", "verdict"]
     capsys.readouterr()
     for missing in ("verdicts", "history", "changelog"):
         # start again from the first run, then remove one file
         shutil.rmtree(str(root / "data"))
         assert go(root, Fetcher()) == 0
+        seed_changelog(root)
         (root / "data" / "published" / (missing + ".json")).unlink()
         capsys.readouterr()
         assert go(root, changed, now=LATER) == 2
@@ -316,7 +328,7 @@ def test_previous_needs_all_three_published_files(root, capsys):
         assert "changelog could not be read" not in err or missing == "changelog"
         assert "%s.json" % missing in err
         # a readable changelog is kept even when the other files are not there to compare with
-        assert ("forecast-result" in kinds(root)) == (missing != "changelog")
+        assert kinds(root) == ([] if missing == "changelog" else ["warning"])
 
 
 def test_unreadable_changelog_restarts_and_says_so(root, capsys):
@@ -324,15 +336,16 @@ def test_unreadable_changelog_restarts_and_says_so(root, capsys):
     (root / "data" / "published" / "changelog.json").write_text("{not json")
     assert go(root, Fetcher(abs_unemployment=november()), now=LATER) == 2
     assert "changelog could not be read; its history may have restarted" in capsys.readouterr().err
-    assert kinds(root) == ["forecast"]  # started again, and the file is readable again
+    assert kinds(root) == []  # started again, and the file is readable again
 
 
 def test_unreadable_verdicts_keep_the_changelog(root, capsys):
     assert go(root, Fetcher()) == 0
+    seed_changelog(root)
     (root / "data" / "published" / "verdicts.json").write_text("")
     assert go(root, Fetcher(abs_unemployment=november()), now=LATER) == 2
     assert "verdicts.json could not be read" in capsys.readouterr().err
-    assert "forecast-result" in kinds(root)
+    assert kinds(root) == ["warning"]
 
 
 def test_first_run_with_no_published_files_is_quiet(root, capsys):
@@ -465,33 +478,6 @@ def test_data_updated_at_follows_the_saved_files(root):
     newer = extend(text("abs_unemployment.csv"), "2026-10,", "2026-10,4.86483265", "2026-11,5.0")
     assert go(root, Fetcher(abs_unemployment=newer), now="2026-12-17T01:00:00Z") == 0
     assert verdicts(root)["dataUpdatedAt"] == "2026-12-17T01:00:00Z"
-
-
-def test_stale_rba_forecast_gets_a_reminder(root, capsys):
-    assert go(root, Fetcher()) == 0
-    assert capsys.readouterr().err == ""  # published 2026-11, now 2026-12
-    path = root / "config" / "rba_forecast.json"
-    data = json.loads(path.read_text())
-    data["published"] = "2026-09"
-    path.write_text(json.dumps(data))
-    assert go(root, Fetcher()) == 0
-    assert capsys.readouterr().err == ""  # exactly three months back is not more than three
-    go(root, Fetcher(), now="2027-01-05T06:00:00Z")
-    err = capsys.readouterr().err
-    lines = [line for line in err.splitlines() if "forecast" in line and line.startswith("reminder: ")]
-    assert len(lines) == 1
-    assert "Statement on Monetary Policy" in lines[0] and "config/rba_forecast.json" in lines[0]
-
-
-def test_a_missed_february_statement_is_noticed_in_march(root, capsys):
-    path = root / "config" / "rba_forecast.json"
-    data = json.loads(path.read_text())
-    data["published"] = "2026-11"
-    path.write_text(json.dumps(data))
-    go(root, Fetcher(), now="2027-02-20T06:00:00Z")
-    assert "reminder: The RBA forecast" not in capsys.readouterr().err
-    go(root, Fetcher(), now="2027-03-02T06:00:00Z")
-    assert capsys.readouterr().err.count("reminder: The RBA forecast") == 1
 
 
 PUBLISHED_NAMES = ("verdicts.json", "history.json", "changelog.json", "charts.json", "track_record.json",

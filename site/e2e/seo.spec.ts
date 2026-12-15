@@ -3,10 +3,10 @@ import { expect, test } from "./fixtures";
 type Fixture = "live" | "yes" | "warning" | "disagree";
 const fixture = (): Fixture => test.info().project.name as Fixture;
 const ANSWER: Record<Fixture, string> = {
-  live: "No, not on any of the three measures we track.",
-  yes: "Yes, on all three measures we track.",
-  warning: "No, not on any of the three measures we track.",
-  disagree: "Yes on 1 of the 3 measures we track, no on the other 2.",
+  live: "0 of 3 measures say yes.",
+  yes: "3 of 3 measures say yes.",
+  warning: "0 of 3 measures say yes.",
+  disagree: "1 of 3 measures says yes.",
 };
 const VERDICTS: Record<Fixture, string[]> = {
   live: ["NO", "NO", "NO"],
@@ -55,10 +55,10 @@ test("JSON-LD is one Dataset with the right dates, credits and downloads, and no
   expect(blocks[0]).not.toMatch(/FAQPage|Rating/);
 });
 
-test("the first 100 words hold the site name and a full answer sentence, and the page never says it depends", async ({ page }) => {
+test("the first 30 words hold the question and a full answer sentence, and the page never says it depends", async ({ page }) => {
   await page.goto("/");
-  const words = (await page.locator("body").innerText()).split(/\s+/).filter(Boolean).slice(0, 100).join(" ");
-  expect(words).toContain("Are we in a recession?");
+  const words = (await page.locator("body").innerText()).split(/\s+/).filter(Boolean).slice(0, 30).join(" ");
+  expect(words).toContain("Is Australia in a recession?");
   expect(words).toContain(ANSWER[fixture()]);
   expect((await page.content()).toLowerCase()).not.toContain("it depends");
 });
@@ -83,23 +83,27 @@ test("sitemap, robots and status resolve", async ({ request }) => {
   expect(await (await request.get("/status.json")).json()).toEqual({ generatedAt: "2026-12-15T06:00:00Z" });
 });
 
-test("the method section answers the four questions, and the header links to it", async ({ page }) => {
+test("the method section answers the four questions, and there is no header bar", async ({ page }) => {
   await page.goto("/");
   const method = page.locator("section#method");
   await expect(method.getByRole("heading", { level: 2 })).toHaveText(["Why yes or no", "When it updates", "What this can't tell you", "Why early warnings aren't counted"]);
   await expect(method).toContainText("Soon after each ABS jobs and GDP release. Job ads are checked daily and usually change weekly. If a source is more than a week overdue, its card says so.");
   await expect(method).toContainText("GDP figures arrive about two months after the quarter ends");
-  await expect(page.locator('header a[href="#method"]')).toHaveCount(1);
+  await expect(page.locator("header")).toHaveCount(0);
 });
 
-test("the changelog shows the November forecast as waiting", async ({ page }) => {
+test("with no changes yet the changelog says so, and the page makes no forecasts", async ({ page }) => {
   await page.goto("/");
   const log = page.locator("section#changelog");
   await expect(log.getByRole("heading", { level: 2 })).toHaveText("What changed");
-  await expect(log).toContainText("Forecast for November unemployment: 4.9% (4.7–5.1%).");
-  await expect(log).toContainText("Waiting for the figures");
-  await expect(log).toContainText("15 Dec 2026");
-  await expect(log.locator("details")).toHaveCount(0);
+  await expect(log).toContainText("No changes yet.");
+  expect(await page.content()).not.toMatch(/our (\w+ )?forecast|forecast holds|if unemployment/i);
+});
+
+test("what's next sits just above what changed", async ({ page }) => {
+  await page.goto("/");
+  const ids = await page.locator(".more > section").evaluateAll((els) => els.map((e) => e.id));
+  expect(ids).toEqual(["method", "upcoming", "changelog"]);
 });
 
 test("the footer says when it was updated in Canberra time, and who made it", async ({ page }) => {

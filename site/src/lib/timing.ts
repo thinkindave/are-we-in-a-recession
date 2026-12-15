@@ -1,9 +1,8 @@
-/** Release banner and staleness. Pure: the caller passes `now`. All wording for both lives here. */
+/** Release dates, the out-of-date notice and staleness. Pure: the caller passes `now`. All wording for both lives here. */
 
 const TZ = "Australia/Sydney";
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
-const UPCOMING_WINDOW = 7 * DAY;
 const DELAYED_AFTER = 3 * HOUR;
 /** Data is expected a week before it counts as stale. */
 const STALE_GRACE = 7 * DAY;
@@ -22,7 +21,8 @@ export interface Releases {
   /** GDP per person has its own release record; it matters on its own only when GDP has moved and it has not. */
   gdp_per_person?: Release;
 }
-export type BannerKind = "upcoming" | "today" | "updating" | "delayed";
+/** The notice at the top only speaks up when the answers below it are behind a release. Dates to come are in upcomingReleases. */
+export type BannerKind = "updating" | "delayed";
 export interface Banner {
   kind: BannerKind;
   source: "labour" | "gdp" | "gdp_per_person";
@@ -100,22 +100,12 @@ function describePerPerson(kind: BannerKind, r: Release): Banner {
   };
 }
 
-function describe(source: "labour" | "gdp", kind: BannerKind, r: Release, release: Date): Banner {
+function describe(source: "labour" | "gdp", kind: BannerKind, r: Release): Banner {
   const jobs = source === "labour";
   const noun = jobs ? "jobs" : "GDP";
   const upper = jobs ? "Jobs" : "GDP";
-  const rel = local(release);
-  const when = clock(rel);
-  const tail = jobs ? "The Sahm verdict updates soon after." : "The two GDP verdicts update soon after.";
   const text = (kindName: BannerKind): { text: string; short: string } => {
     switch (kindName) {
-      case "upcoming":
-        return {
-          text: `New ${noun} data is out ${WEEKDAYS[rel.weekday]} ${rel.d} ${MONTHS[rel.m - 1]} at ${when}. ${tail}`,
-          short: `New ${noun} data ${WEEKDAYS[rel.weekday]!.slice(0, 3)} ${rel.d} ${MONTHS[rel.m - 1]!.slice(0, 3)}, ${when}.`,
-        };
-      case "today":
-        return { text: `New ${noun} data is out today at ${when}. ${tail}`, short: `New ${noun} data today, ${when}.` };
       case "updating": {
         const fresh = r.nextPeriod ? (jobs ? periodMonth(r.nextPeriod) : periodQuarter(r.nextPeriod)) : "New";
         const old = jobs ? `${periodMonth(r.latest)}'s` : `the ${periodQuarter(r.latest)}'s`;
@@ -143,15 +133,12 @@ function stateOf(now: Date, r: Release): { kind: BannerKind; release: Date } | n
   const gap = release.getTime() - now.getTime();
   if (gap <= -DELAYED_AFTER) return { kind: "delayed", release };
   if (gap <= 0) return { kind: "updating", release };
-  if (gap > UPCOMING_WINDOW) return null;
-  const a = local(now);
-  const b = local(release);
-  return { kind: a.y === b.y && a.m === b.m && a.d === b.d ? "today" : "upcoming", release };
+  return null;
 }
 
-const RANK: Record<BannerKind, number> = { delayed: 0, updating: 1, today: 2, upcoming: 3 };
+const RANK: Record<BannerKind, number> = { delayed: 0, updating: 1 };
 
-/** The one banner to show, or null. Delayed beats updating beats today beats the nearest upcoming. */
+/** The one banner to show, or null. Delayed beats updating, then the earlier release wins. */
 export function bannerState(now: Date, releases: Releases): Banner | null {
   let best: { banner: Banner; kind: BannerKind; at: number } | null = null;
   for (const source of ["labour", "gdp"] as const) {
@@ -159,18 +146,48 @@ export function bannerState(now: Date, releases: Releases): Banner | null {
     const s = stateOf(now, r);
     if (!s) continue;
     const better = !best || RANK[s.kind] < RANK[best.kind] || (s.kind === best.kind && s.release.getTime() < best.at);
-    if (better) best = { banner: describe(source, s.kind, r, s.release), kind: s.kind, at: s.release.getTime() };
+    if (better) best = { banner: describe(source, s.kind, r), kind: s.kind, at: s.release.getTime() };
   }
   // When GDP is itself behind, its message already covers both GDP verdicts; this one is only for GDP per person alone.
   const pc = releases.gdp_per_person;
   if (pc && !stateOf(now, releases.gdp)) {
     const s = stateOf(now, pc);
-    if (s && (s.kind === "updating" || s.kind === "delayed")) {
+    if (s) {
       const better = !best || RANK[s.kind] < RANK[best.kind] || (s.kind === best.kind && s.release.getTime() < best.at);
       if (better) best = { banner: describePerPerson(s.kind, pc), kind: s.kind, at: s.release.getTime() };
     }
   }
   return best ? best.banner : null;
+}
+
+// ---------- releases to come ----------
+
+export interface Upcoming {
+  /** The release instant, so live.ts can drop it from the list once it has passed. */
+  at: string;
+  /** "Thursday 17 December 2026, 11:30am AEDT" */
+  when: string;
+  what: string;
+  updates: string;
+}
+
+/** The next release of each source that is still ahead of `now`, soonest first. */
+export function upcomingReleases(now: Date, releases: Releases): Upcoming[] {
+  const out: Upcoming[] = [];
+  for (const source of ["labour", "gdp"] as const) {
+    const { nextRelease, nextPeriod } = releases[source];
+    if (!nextRelease || Date.parse(nextRelease) <= now.getTime()) continue;
+    const at = local(new Date(nextRelease));
+    const jobs = source === "labour";
+    const period = nextPeriod ? `${jobs ? periodMonth(nextPeriod) : periodQuarter(nextPeriod)} ` : "New ";
+    out.push({
+      at: nextRelease,
+      when: `${WEEKDAYS[at.weekday]} ${at.d} ${MONTHS[at.m - 1]} ${at.y}, ${clock(at)}`,
+      what: `${period}${jobs ? "jobs figures" : "GDP figures"}`,
+      updates: jobs ? "Updates the Sahm indicator and the jobs and hiring early warning." : "Updates the technical and per-capita verdicts.",
+    });
+  }
+  return out.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
 }
 
 // ---------- staleness ----------

@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 from typing import Dict, List, Optional
 
-from pipeline import changelog, charts, forecast, gdp, jobs, releases, track_record
+from pipeline import changelog, charts, gdp, jobs, releases, track_record
 from pipeline.periods import month_end, month_key
 from pipeline.sahm import reaches, sahm, to_tenths
 
@@ -50,8 +50,7 @@ def _sahm_verdict(tenths: Dict[int, int], readings: Dict[int, int], threshold: f
     return {"id": "sahm", "verdict": "YES" if reaches(readings[latest], threshold) else "NO",
             "period": month_key(latest), "reading": round(points, 4), "threshold": threshold,
             "progress": _clamp(points / threshold), "rate": tenths[latest] / 10,
-            "lowRate": tenths[lowest] / 10, "lowMonth": month_key(lowest),
-            "rateNeeded": forecast.rate_needed(tenths, threshold), "source": "labour"}
+            "lowRate": tenths[lowest] / 10, "lowMonth": month_key(lowest), "source": "labour"}
 
 
 def _labour_releases(readings: Dict[int, int], calendar: releases.Calendar):
@@ -152,22 +151,12 @@ def build(inputs: Inputs, now: datetime, config: dict, previous: Optional[dict] 
         "sahm": {month_key(m): reaches(r, sahm_cfg["threshold"]) for m, r in sorted(readings.items())},
     }
 
-    fc = forecast.next_month(tenths)
-    due = releases.next_release("labour", max(tenths), calendar)
-    bundle = {
-        "verdicts": verdict_file,
-        "history": history,
-        "forecast": {"month": month_key(fc.month), "mean": fc.mean, "low": fc.low, "high": fc.high,
-                     "releaseAt": _utc(due.at) if due and due.period == fc.month else None},
-        "rates": {month_key(m): t / 10 for m, t in tenths.items()},
-    }
+    bundle = {"verdicts": verdict_file, "history": history}
     # previous may hold only the changelog, when the other published files could not be read
     compare = previous if previous and "verdicts" in previous and "history" in previous else None
     log = changelog.update(previous["changelog"] if previous else [], compare, bundle, now)
 
-    logged = next((e for e in log if e.get("kind") == "forecast" and e.get("month") == month_key(fc.month)), None)
-    chart_file = charts.chart_data(inputs.gdp, inputs.gdp_per_person, tenths, readings, points,
-                                   config["rbaForecast"], sahm_cfg, jobs_cfg, logged)
+    chart_file = charts.chart_data(inputs.gdp, inputs.gdp_per_person, readings, points, sahm_cfg, jobs_cfg)
     record = track_record.build(
         inputs.gdp, inputs.gdp_per_person, readings,
         jobs.vacancy_rate(inputs.vacancies, inputs.labour_force), config["labels"],

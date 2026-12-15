@@ -1,5 +1,5 @@
 import type { Charts } from "../data";
-import { esc, FONT, n2, svgOpen, W } from "./frame";
+import { esc, FONT, n2, PHONE, svgOpen, type ChartSize } from "./frame";
 import { linear, niceStep, type Domain } from "./scale";
 
 const MINUS = "−";
@@ -42,7 +42,7 @@ const boxesHit = (a: Box, b: Box, pad: number) => a[0] < b[2] + pad && a[2] > b[
 
 interface Obstacles {
   lines: Pt[][]; // polylines: data lines and threshold lines
-  boxes: Box[]; // dots, the range bar, labels already placed
+  boxes: Box[]; // dots, labels already placed
 }
 
 const clashes = (box: Box, o: Obstacles, ignoreLine = -1) =>
@@ -64,11 +64,11 @@ const textWidth = (text: string, bold: boolean) => text.length * FONT * (CHAR_W 
 const boxAt = (x: number, y: number, anchor: "start" | "end", w: number): Box => [anchor === "end" ? x - w : x, y - FONT, anchor === "end" ? x : x + w, y + 4];
 
 /** Candidate spots round a data point, nearest first. Nothing is placed here; the caller takes the first that is clear. */
-function spotsNear(p: Pt, w: number, maxY: number, minY: number): Spot[] {
+function spotsNear(p: Pt, w: number, maxY: number, minY: number, width: number): Spot[] {
   const out: Spot[] = [];
   const consider = (x: number, y: number, anchor: "start" | "end") => {
     const box = boxAt(x, y, anchor, w);
-    if (box[0] < 2 || box[2] > W - 2 || box[1] < minY || box[3] > maxY) return;
+    if (box[0] < 2 || box[2] > width - 2 || box[1] < minY || box[3] > maxY) return;
     const dx = Math.max(box[0] - p.x, 0, p.x - box[2]);
     const dy = Math.max(box[1] - p.y, 0, p.y - box[3]);
     out.push({ x, y, anchor, box, cost: Math.hypot(dx, dy) + 0.02 * Math.abs(y - p.y), lift: 0 });
@@ -191,7 +191,7 @@ interface Scene {
   lines: LineSpec[]; // drawn in order
   thresholds: Threshold[];
   dots: { cls: string; at: Pt; r: number; fill: string }[];
-  range?: { x: number; y0: number; y1: number } | undefined;
+  size: ChartSize;
   wanted: Wanted[]; // placed in this order, after the thresholds
   xLabels: { x: number; text: string }[];
   points: string; // invisible hit points; "__DY__" marks a plot-relative y
@@ -206,7 +206,6 @@ function render(s: Scene): string {
     lines: [...lineObstacles, ...thresholdPolys, [{ x: frame.left, y: sy(0) }, { x: x1, y: sy(0) }]],
     boxes: [
       ...s.dots.map((d): Box => [d.at.x - d.r - 1, d.at.y - d.r - 1, d.at.x + d.r + 1, d.at.y + d.r + 1]),
-      ...(s.range ? [[s.range.x - 3, s.range.y0, s.range.x + 3, s.range.y1] as Box] : []),
     ],
   };
   const minY = -34;
@@ -226,7 +225,7 @@ function render(s: Scene): string {
     labels.push({ text: t.text, cls: "threshold-label", bold: false, spot });
   });
   for (const want of s.wanted) {
-    const spots = spotsNear(want.at, textWidth(want.text, true), plotH, minY);
+    const spots = spotsNear(want.at, textWidth(want.text, true), plotH, minY, s.size.w);
     const spot = spots.find((c) => !clashes(c.box, o)) ?? spots[0]!; // nowhere is clear: keep the nearest rather than drop the label
     o.boxes.push(spot.box);
     labels.push({ text: want.text, cls: want.cls, bold: true, spot });
@@ -237,7 +236,7 @@ function render(s: Scene): string {
   const axisY = top0 + plotH + 4 + FONT + 4;
   const height = Math.ceil(axisY + 6);
   const Y = (v: number) => n2(top0 + v);
-  const out: string[] = [...svgOpen(s.title, s.desc, height)];
+  const out: string[] = [...svgOpen(s.title, s.desc, height, s.size)];
 
   const labelBoxes = labels.map((l) => l.spot.box);
   for (const t of tickValues(frame.domain, frame.step)) {
@@ -251,7 +250,6 @@ function render(s: Scene): string {
   for (const t of s.thresholds) {
     out.push(`<line class="threshold ${t.cls}" x1="${frame.left}" x2="${x1}" y1="${Y(sy(t.value))}" y2="${Y(sy(t.value))}" stroke-width="${t.width}"${t.dash ? ` stroke-dasharray="${t.dash}"` : ""} style="stroke:${t.colour}"/>`);
   }
-  if (s.range) out.push(`<line class="range" x1="${n2(s.range.x)}" x2="${n2(s.range.x)}" y1="${Y(s.range.y0)}" y2="${Y(s.range.y1)}" stroke-width="4" style="stroke:var(--forecast)"/>`);
   for (const l of s.lines) out.push(lineSvg(l, top0));
   for (const d of s.dots) out.push(`<circle class="dot ${d.cls}" cx="${n2(d.at.x)}" cy="${Y(d.at.y)}" r="${d.r}" stroke-width="2" style="fill:${d.fill};stroke:var(--ground)"/>`);
   if (s.points) out.push(s.points.replace(/__DY__(-?[\d.]+)/g, (_m, v) => Y(Number(v))));
@@ -267,35 +265,21 @@ function render(s: Scene): string {
 
 /* ---------- Sahm ---------- */
 
-type SahmData = Omit<Charts["sahm"], "forecast" | "paths"> & {
-  forecast?: Charts["sahm"]["forecast"] | null;
-  paths?: Partial<Charts["sahm"]["paths"]> | null;
-};
-
 const monthOf = (period: string) => MONTHS[Number(period.split("-")[1]) - 1] ?? period;
 const longMonth = (period: string) => `${MONTH_NAMES[Number(period.split("-")[1]) - 1] ?? period} ${period.split("-")[0]}`;
 
-/** The Sahm reading, its trigger and where it could go. Draws every point it is given, oldest first. */
-export function sahmChart(data: SahmData): string {
+/** The Sahm reading and its trigger. Draws every point it is given, oldest first. */
+export function sahmChart(data: Charts["sahm"], size: ChartSize = PHONE): string {
   const points = data.points;
-  const forecast = data.forecast ?? null;
-  const paths = { rba: data.paths?.rba ?? [], flat: data.paths?.flat ?? [], rising: data.paths?.rising ?? [] };
   const since = points[0]?.period.slice(0, 4) ?? "";
-  const title = since ? `Sahm reading since ${since}, and where it could go` : "Sahm reading, and where it could go";
-  if (!points.length) return [...svgOpen(title, "No data.", 40), "</svg>"].join("");
+  const title = since ? `Sahm reading since ${since}` : "Sahm reading";
+  if (!points.length) return [...svgOpen(title, "No data.", 40, size), "</svg>"].join("");
 
-  const values = [
-    ...points.map((p) => p.value),
-    data.threshold,
-    data.usReference,
-    ...(forecast ? [forecast.value, forecast.valueLow, forecast.valueHigh] : []),
-    ...Object.values(paths).flatMap((p) => p.map((q) => q.value)),
-  ];
-  const frame = frameFor(values, 250);
+  const values = [...points.map((p) => p.value), data.threshold, data.usReference];
+  const frame = frameFor(values, size.name === "phone" ? 250 : 320);
   const m0 = monthIndex(points[0]!.period);
-  const ends = [monthIndex(points.at(-1)!.period), ...Object.values(paths).flatMap((p) => p.map((q) => monthIndex(q.period))), ...(forecast ? [monthIndex(forecast.month)] : [])];
-  const m1 = Math.max(...ends, m0 + 1);
-  const x1 = W - RIGHT;
+  const m1 = Math.max(monthIndex(points.at(-1)!.period), m0 + 1);
+  const x1 = size.w - RIGHT;
   const sx = linear([m0, m1], [frame.left + 6, x1]);
   const sy = linear(frame.domain, [frame.plotH, 0]);
   const at = (period: string, v: number): Pt => ({ x: sx(monthIndex(period)), y: sy(v) });
@@ -303,38 +287,23 @@ export function sahmChart(data: SahmData): string {
   const last = points.at(-1)!;
   const lastPt = at(last.period, last.value);
   const actual = points.map((p) => at(p.period, p.value));
-  const look = {
-    rba: { colour: "var(--data)", dash: "7 3" },
-    flat: { colour: "var(--muted)", dash: "1.5 3.5" },
-    rising: { colour: "var(--text-secondary)", dash: "10 3 2 3" },
-  } as const;
-  const lines: LineSpec[] = [{ cls: "actual", pts: actual, colour: "var(--ink)", width: 2.5 }];
-  for (const k of ["rba", "flat", "rising"] as const) {
-    if (paths[k].length) lines.push({ cls: `path ${k}`, pts: [lastPt, ...paths[k].map((p) => at(p.period, p.value))], colour: look[k].colour, width: 2, dash: look[k].dash });
-  }
+  const lines: LineSpec[] = [{ cls: "actual", pts: actual, colour: "var(--ink)", width: size.name === "phone" ? 2.5 : 2 }];
 
   const wanted: Wanted[] = [{ text: `${monthOf(last.period)} ${last.value.toFixed(2)}`, cls: "latest", at: lastPt }];
   const dots: Scene["dots"] = [{ cls: "latest", at: lastPt, r: 4.5, fill: "var(--ink)" }];
-  let range: Scene["range"];
-  if (forecast) {
-    const f = at(forecast.month, forecast.value);
-    dots.push({ cls: "forecast", at: f, r: 4.5, fill: "var(--forecast)" });
-    range = { x: f.x, y0: sy(forecast.valueHigh), y1: sy(forecast.valueLow) };
-  }
-
   const xLabels: Scene["xLabels"] = [];
-  for (let m = m0; m <= m1; m++) if (m % 12 === 0) xLabels.push({ x: sx(m), text: String(m / 12) });
+  const yearW = sx(m0 + 12) - sx(m0);
+  const every = [1, 2, 5, 10].find((n) => n * yearW >= 40) ?? 20; // years between labels, so they never run together
+  for (let m = m0; m <= m1; m++) if (m % (12 * every) === 0) xLabels.push({ x: Math.min(sx(m), size.w - 18), text: String(m / 12) });
   if (!xLabels.length) xLabels.push({ x: sx(m0), text: points[0]!.period.slice(0, 4) });
 
   const hit = points.map((p, i) => `<circle cx="${n1(actual[i]!.x)}" cy="__DY__${n1(actual[i]!.y)}" r="3" data-period="${esc(p.period)}" data-value="${esc(String(p.value))}"/>`).join("");
 
-  let desc = `Latest: ${longMonth(last.period)}, ${last.value.toFixed(2)}. The trigger is ${data.threshold.toFixed(2)}.`;
-  if (paths.rba.length) {
-    const peak = paths.rba.reduce((a, b) => (b.value > a.value ? b : a));
-    desc += ` If the RBA forecast holds, the highest it reaches from here is ${peak.value.toFixed(2)}, in ${longMonth(peak.period)}.`;
-  }
-
+  // on tablets the long label doesn't fit between the 2009 and 2020 peaks
+  const trigger = `RBA staff trigger ${data.threshold.toFixed(2)}`;
+  const desc = `Latest: ${longMonth(last.period)}, ${last.value.toFixed(2)}. The trigger is ${data.threshold.toFixed(2)}.`;
   return render({
+    size,
     title,
     desc,
     frame,
@@ -342,11 +311,10 @@ export function sahmChart(data: SahmData): string {
     sy,
     lines,
     thresholds: [
-      { cls: "trigger", value: data.threshold, text: `RBA staff trigger ${data.threshold.toFixed(2)} · used for verdict`, colour: "var(--verdict-yes)", width: 1.5 },
+      { cls: "trigger", value: data.threshold, text: `${trigger}${size.name === "tablet" ? "" : " · used for verdict"}`, colour: "var(--verdict-yes)", width: 1.5 },
       { cls: "us", value: data.usReference, text: `US rule ${data.usReference.toFixed(2)} · reference`, colour: "var(--muted)", dash: "4 4", width: 1.25 },
     ],
     dots,
-    range,
     wanted,
     xLabels,
     points: `<g class="points" fill="transparent">${hit}</g>`,
@@ -380,17 +348,17 @@ function thin(pts: Pt[], every: number, lineYs: number[], warnY: number): Pt[] {
 }
 
 /** The jobs-and-hiring indicator with its warning line. */
-export function jobsChart(data: Charts["jobs"]): string {
+export function jobsChart(data: Charts["jobs"], size: ChartSize = PHONE): string {
   const rows = data.points;
-  if (!rows.length) return [...svgOpen("Combined jobs and hiring indicator, daily", "No data.", 40), "</svg>"].join("");
+  if (!rows.length) return [...svgOpen("Combined jobs and hiring indicator, daily", "No data.", 40, size), "</svg>"].join("");
   const [fy, fm] = dateParts(rows[0]!.date);
   const title = `Combined jobs and hiring indicator, daily, since ${MONTH_NAMES[fm - 1]} ${fy}`;
 
   const values = rows.flatMap((r) => [r.combined, r.unemployment, r.ads]).concat(data.threshold, data.usReference);
-  const frame = frameFor(values, 300);
+  const frame = frameFor(values, size.name === "phone" ? 300 : 320);
   const d0 = dayIndex(rows[0]!.date);
   const d1 = Math.max(dayIndex(rows.at(-1)!.date), d0 + 1);
-  const x1 = W - RIGHT;
+  const x1 = size.w - RIGHT;
   const sx = linear([d0, d1], [frame.left + 6, x1]);
   const sy = linear(frame.domain, [frame.plotH, 0]);
   const series = (k: "combined" | "unemployment" | "ads"): Pt[] => rows.map((r) => ({ x: sx(dayIndex(r.date)), y: sy(r[k]) }));
@@ -416,7 +384,8 @@ export function jobsChart(data: Charts["jobs"]): string {
     for (const m of [1, 7]) {
       const d = dayIndex(`${y}-${String(m).padStart(2, "0")}-01`);
       if (d < d0 || d > d1) continue;
-      xLabels.push({ x: sx(d), text: MONTHS[m - 1]! + (m === 1 || !xLabels.length ? ` ${y}` : "") });
+      const text = MONTHS[m - 1]! + (m === 1 || !xLabels.length ? ` ${y}` : "");
+      xLabels.push({ x: Math.min(sx(d), size.w - (text.length * FONT * 0.56) / 2), text }); // the newest can sit right at the edge
     }
   }
 
@@ -428,6 +397,7 @@ export function jobsChart(data: Charts["jobs"]): string {
 
   const desc = `Latest combined value: ${lastRow.combined.toFixed(2)} on ${ld} ${MONTH_NAMES[lm - 1]} ${ly}. The warning line is ${data.threshold.toFixed(2)}.`;
   return render({
+    size,
     title,
     desc,
     frame,
@@ -456,26 +426,6 @@ function sample(inner: string): string {
 const keyLine = (colour: string, width: number, dash?: string) =>
   sample(`<line x1="1" y1="${SAMPLE_H / 2}" x2="${SAMPLE_W - 1}" y2="${SAMPLE_H / 2}" stroke="${colour}" stroke-width="${width}"${dash ? ` stroke-dasharray="${dash}"` : ""}/>`);
 const keyItem = (svg: string, text: string) => `<li>${svg}<span>${esc(text)}</span></li>`;
-
-/** The key for the Sahm chart. Items whose data is missing are left out. */
-export function sahmKey(data: SahmData): string {
-  const paths = { rba: data.paths?.rba ?? [], flat: data.paths?.flat ?? [], rising: data.paths?.rising ?? [] };
-  const items = [keyItem(keyLine("var(--ink)", 2.5), "Actual")];
-  if (paths.rba.length) items.push(keyItem(keyLine("var(--data)", 2, "7 3"), data.rbaPublished ? `If the RBA's ${longMonth(data.rbaPublished)} forecast holds` : "If the RBA forecast holds"));
-  if (paths.flat.length) items.push(keyItem(keyLine("var(--muted)", 2, "1.5 3.5"), `If unemployment stays at ${paths.flat[0]!.rate.toFixed(1)}%`));
-  if (paths.rising.length) items.push(keyItem(keyLine("var(--text-secondary)", 2, "10 3 2 3"), "If it rises 0.1 a month"));
-  if (data.forecast) {
-    const month = MONTH_NAMES[Number(data.forecast.month.split("-")[1]) - 1] ?? data.forecast.month;
-    const mid = SAMPLE_W / 2;
-    items.push(
-      keyItem(
-        sample(`<line x1="${mid}" y1="0.5" x2="${mid}" y2="${SAMPLE_H - 0.5}" stroke="var(--forecast)" stroke-width="4"/><circle cx="${mid}" cy="${SAMPLE_H / 2}" r="3.5" fill="var(--forecast)" stroke="var(--ground)" stroke-width="1.5"/>`),
-        `Our ${month} forecast, 80% range`,
-      ),
-    );
-  }
-  return `<ul class="chart-key">${items.join("")}</ul>`;
-}
 
 /** The key for the jobs-and-hiring chart. */
 export function jobsKey(_data?: Charts["jobs"]): string {

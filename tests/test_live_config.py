@@ -1,6 +1,6 @@
-"""Shape checks for the files the owner edits by hand (config/releases.json, rba_forecast.json, measures.json).
+"""Shape checks for the files the owner edits by hand (config/releases.json, measures.json).
 
-These tests never pin a value from the live config, so adding a release date or a new RBA forecast cannot break
+These tests never pin a value from the live config, so adding a release date cannot break
 the daily update job, which runs the whole test suite. Tests that need particular values read the frozen copy in
 tests/fixtures/2026-12-15/config instead. The messages say which file to open and what to correct.
 """
@@ -87,26 +87,6 @@ def release_problems(data) -> List[str]:
     return problems
 
 
-def forecast_problems(data) -> List[str]:
-    file = "config/rba_forecast.json"
-    if not isinstance(data, dict):
-        return ["%s: should hold \"published\" and \"quarters\"." % file]
-    problems = []  # type: List[str]
-    if not (isinstance(data.get("published"), str) and MONTH.match(data["published"])):
-        problems.append("%s: \"published\" should be the month of the RBA statement, like \"2027-02\": %r"
-                        % (file, data.get("published")))
-    quarters = data.get("quarters")
-    if not isinstance(quarters, dict) or not quarters:
-        return problems + ["%s: \"quarters\" is missing or empty; it needs the June and December figures." % file]
-    for label, rate in quarters.items():
-        if not MONTH.match(label) or int(label[5:]) not in (6, 12):
-            problems.append("%s: quarter %r should end in June or December, like \"2027-06\"." % (file, label))
-        if isinstance(rate, bool) or not isinstance(rate, (int, float)) or not 0 <= rate <= 20:
-            problems.append("%s: the rate for %s should be a number from 0 to 20 with no quotes: %r"
-                            % (file, label, rate))
-    return problems
-
-
 def measure_problems(data) -> List[str]:
     file = "config/measures.json"
     problems = []  # type: List[str]
@@ -121,8 +101,7 @@ def measure_problems(data) -> List[str]:
 
 def shape_problems(config: Path) -> List[str]:
     problems = []  # type: List[str]
-    for file, check in (("releases.json", release_problems), ("rba_forecast.json", forecast_problems),
-                        ("measures.json", measure_problems)):
+    for file, check in (("releases.json", release_problems), ("measures.json", measure_problems)):
         data = _load(Path(config), file, problems)
         if data is not None:
             problems += check(data)
@@ -169,17 +148,6 @@ def test_release_mistakes_are_explained(change, fragment):
     assert any(fragment in p for p in release_problems(releases(**change))), release_problems(releases(**change))
 
 
-@pytest.mark.parametrize("data, fragment", [
-    ({"published": "2027-02", "quarters": {"2027-03": 4.8}}, "should end in June or December"),
-    ({"published": "2027-02", "quarters": {"2027-06": 21}}, "number from 0 to 20"),
-    ({"published": "2027-02", "quarters": {"2027-06": "4.8"}}, "number from 0 to 20"),
-    ({"published": "Feb", "quarters": {"2027-06": 4.8}}, "\"published\" should be the month"),
-    ({"published": "2027-02", "quarters": {}}, "missing or empty"),
-])
-def test_forecast_mistakes_are_explained(data, fragment):
-    assert any(fragment in p for p in forecast_problems(data))
-
-
 @pytest.mark.parametrize("value", [0, -1, "0.75", None])
 def test_thresholds_must_be_above_zero(value):
     data = {"sahm": {"threshold": value, "usReference": 0.5}, "jobs-hiring": {"threshold": 0.35, "usReference": 0.29}}
@@ -193,7 +161,7 @@ def test_broken_json_is_explained(tmp_path):
     assert any("config/releases.json: is not valid JSON" in p for p in shape_problems(tmp_path / "config"))
 
 
-# ---- the owner's two worked examples from docs/LAUNCH.md ---------------------------------------------------------
+# ---- the owner's worked example from docs/LAUNCH.md ---------------------------------------------------------
 GDP_BEFORE = '''"gdp": [
       {"date": "2027-03-03", "period": "2026-12"}
     ],'''
@@ -201,8 +169,6 @@ GDP_AFTER = '''"gdp": [
       {"date": "2027-03-03", "period": "2026-12"},
       {"date": "2027-06-02", "period": "2027-03"}
     ],'''
-FORECAST_AFTER = ('{"published": "2027-02", "quarters": {"2026-12": 4.6, "2027-06": 4.7, "2027-12": 4.8, '
-                  '"2028-06": 4.9, "2028-12": 5.0, "2029-06": 5.0}}\n')
 
 
 def apply_launch_examples(config: Path) -> None:
@@ -210,7 +176,6 @@ def apply_launch_examples(config: Path) -> None:
     text = releases_file.read_text(encoding="utf-8")
     assert GDP_BEFORE in text, "the worked example no longer matches the frozen copy"
     releases_file.write_text(text.replace(GDP_BEFORE, GDP_AFTER), encoding="utf-8")
-    (config / "rba_forecast.json").write_text(FORECAST_AFTER, encoding="utf-8")
 
 
 def test_the_launch_guide_examples_keep_the_config_valid_and_the_update_running(tmp_path, capsys):

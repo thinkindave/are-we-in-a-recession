@@ -1,9 +1,12 @@
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { loadSite, type Charts } from "../src/lib/data";
-import { jobsChart, jobsKey, sahmChart, sahmKey } from "../src/lib/charts/lines";
+import { DESKTOP, TABLET } from "../src/lib/charts/frame";
+import { jobsChart, jobsKey, sahmChart } from "../src/lib/charts/lines";
+import { recent } from "../src/lib/charts/recent";
 
-const charts = loadSite(resolve(__dirname, "..", "fixtures", "live")).charts;
+const full = loadSite(resolve(__dirname, "..", "fixtures", "live")).charts;
+const charts = recent(full); // what phones show
 const sahm = sahmChart(charts.sahm);
 const jobs = jobsChart(charts.jobs);
 
@@ -22,31 +25,13 @@ const ids = (svg: string) => [...svg.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]
 const kb = (svg: string) => Buffer.byteLength(svg) / 1024;
 
 describe("sahmChart on the live data", () => {
-  it("has one solid data line and three dashed what-if paths", () => {
-    const actual = dataPaths(sahm).filter((p) => /class="line actual"/.test(p));
-    expect(actual).toHaveLength(1);
-    expect(attr(actual[0]!, "stroke-dasharray")).toBeUndefined();
-    const paths = dataPaths(sahm).filter((p) => /class="line path /.test(p));
-    expect(paths).toHaveLength(3);
-    const dashes = paths.map((p) => attr(p, "stroke-dasharray"));
-    dashes.forEach((d) => expect(d).toBeTruthy());
-    expect(new Set(dashes).size).toBe(3);
-    expect(new Set(paths.map((p) => style(p))).size).toBe(3);
-  });
-
-  it("draws the what-if paths from the last actual point, never red", () => {
-    const last = ptsOf(dataPaths(sahm).find((p) => /line actual/.test(p))!).at(-1)!;
-    for (const cls of ["rba", "flat", "rising"]) {
-      const p = dataPaths(sahm).find((el) => el.includes(`line path ${cls}`))!;
-      expect(ptsOf(p)[0]).toEqual(last);
-      expect(ptsOf(p)).toHaveLength(charts.sahm.paths[cls as "rba"].length + 1);
-      expect(style(p)).not.toMatch(/verdict-yes|B4361F/i);
-    }
-    const colour = (cls: string) => style(dataPaths(sahm).find((el) => el.includes(cls))!);
-    expect(colour("line actual")).toContain("var(--ink)");
-    expect(colour("path rba")).toContain("var(--data)");
-    expect(colour("path flat")).toContain("var(--muted)");
-    expect(colour("path rising")).toContain("var(--text-secondary)");
+  it("has one solid data line and nothing about the future", () => {
+    const lines = dataPaths(sahm);
+    expect(lines).toHaveLength(1);
+    expect(attr(lines[0]!, "stroke-dasharray")).toBeUndefined();
+    expect(style(lines[0]!)).toContain("var(--ink)");
+    expect(ptsOf(lines[0]!)).toHaveLength(charts.sahm.points.length);
+    expect(sahm).not.toMatch(/forecast|could go|line path/i);
   });
 
   it("draws the trigger solid in the verdict colour and the US line dashed", () => {
@@ -56,24 +41,6 @@ describe("sahmChart on the live data", () => {
     const us = tag(sahm, "line", "threshold us")[0]!;
     expect(attr(us, "stroke-dasharray")).toBeTruthy();
     expect(style(us)).toContain("var(--muted)");
-  });
-
-  it("draws the forecast dot with its range and labels it", () => {
-    expect(tag(sahm, "circle", "dot forecast")).toHaveLength(1);
-    const range = tag(sahm, "line", "range")[0]!;
-    expect(style(range)).toContain("var(--forecast)");
-    const f = charts.sahm.forecast;
-    const y = (el: string, k: string) => Number(attr(el, k));
-    // the bar is taller than zero and is centred on the dot's x
-    expect(Math.abs(y(range, "y2") - y(range, "y1"))).toBeGreaterThan(5);
-    expect(y(range, "x1")).toBeCloseTo(y(tag(sahm, "circle", "dot forecast")[0]!, "cx"), 1);
-    expect(f.valueHigh).toBeGreaterThan(f.value);
-    // both ends sit where valueLow and valueHigh belong on the y scale (read from the zero and trigger lines)
-    const zeroY = y(tag(sahm, "line", "zero")[0]!, "y1");
-    const perUnit = (zeroY - y(tag(sahm, "line", "threshold trigger")[0]!, "y1")) / charts.sahm.threshold;
-    expect(Math.abs(Math.min(y(range, "y1"), y(range, "y2")) - (zeroY - f.valueHigh * perUnit))).toBeLessThan(0.5);
-    expect(Math.abs(Math.max(y(range, "y1"), y(range, "y2")) - (zeroY - f.valueLow * perUnit))).toBeLessThan(0.5);
-    expect(labelsOf(sahm)).not.toContain("Nov forecast"); // named in the key, not on the chart
   });
 
   it("prints the latest point as Oct 0.60 and the labels exactly", () => {
@@ -89,18 +56,12 @@ describe("sahmChart on the live data", () => {
     const labels = labelsOf(sahmChart(other));
     expect(labels).toContain("RBA staff trigger 0.80 · used for verdict");
     expect(labels).toContain("US rule 0.45 · reference");
-    const flat = { ...charts.sahm, paths: { ...charts.sahm.paths, flat: charts.sahm.paths.flat.map((p) => ({ ...p, rate: 5.2 })) } };
-    expect(sahmKey(flat)).toContain("If unemployment stays at 5.2%");
   });
 
-  it("puts a title, a desc and role img on it, and says what the RBA path peaks at", () => {
+  it("puts a title, a desc and role img on it, and gives the latest reading", () => {
     expect(sahm).toContain('role="img"');
-    expect(sahm).toMatch(/<title id="[^"]+">Sahm reading since 2023, and where it could go<\/title>/);
-    expect(sahm).toContain("Latest: October 2026, 0.60. The trigger is 0.75. ");
-    const peak = charts.sahm.paths.rba.reduce((a, b) => (b.value > a.value ? b : a));
-    expect(peak.value.toFixed(2)).toBe("0.57");
-    expect(sahm).toContain("If the RBA forecast holds, the highest it reaches from here is 0.57, in November 2026.");
-    expect(sahm).not.toMatch(/peaks at/);
+    expect(sahm).toMatch(/<title id="[^"]+">Sahm reading since 2023<\/title>/);
+    expect(sahm).toMatch(/<desc id="[^"]+">Latest: October 2026, 0\.60\. The trigger is 0\.75\.<\/desc>/);
   });
 
   it("carries data-period and data-value on every monthly point, and uses no script", () => {
@@ -111,12 +72,12 @@ describe("sahmChart on the live data", () => {
   });
 
   it("puts a year label at each January, and escapes and uniquifies ids", () => {
-    expect([...sahm.matchAll(/<text class="year"[^>]*>(\d{4})</g)].map((m) => m[1])).toEqual(["2023", "2024", "2025", "2026", "2027"]);
+    expect([...sahm.matchAll(/<text class="year"[^>]*>(\d{4})</g)].map((m) => m[1])).toEqual(["2023", "2024", "2025", "2026"]);
     const both = sahm + jobs;
     expect(new Set(ids(both)).size).toBe(ids(both).length);
   });
 
-  it("includes zero, both thresholds, the data, the range and every path in the y-domain", () => {
+  it("includes zero, both thresholds, and the data in the y-domain", () => {
     const ys = (svg: string) => dataPaths(svg).flatMap((p) => ptsOf(p).map((q) => q.y));
     const y0 = Number(attr(tag(sahm, "line", "zero")[0]!, "y1"));
     const trig = Number(attr(tag(sahm, "line", "threshold trigger")[0]!, "y1"));
@@ -132,56 +93,13 @@ describe("sahmChart on the live data", () => {
   });
 });
 
-describe("sahmChart without a forecast or paths", () => {
-  it("draws the rest", () => {
-    const bare = sahmChart({ ...charts.sahm, forecast: undefined, paths: undefined } as unknown as Charts["sahm"]);
-    expect(labelsOf(bare)).toContain("Oct 0.60");
-    expect(bare).not.toContain("dot forecast");
-    expect(bare).not.toContain("line path");
-    expect(bare).not.toMatch(/RBA forecast holds, the highest/);
-    const empty = sahmChart({ ...charts.sahm, paths: { rba: [], flat: [], rising: [] } });
-    expect(empty).not.toContain("line path");
-    expect(sahmKey({ ...charts.sahm, paths: { rba: [], flat: [], rising: [] } })).not.toContain("RBA forecast");
-    expect(empty).toContain("dot forecast");
-  });
-  it("copes with no points", () => {
-    expect(sahmChart({ ...charts.sahm, points: [], forecast: undefined, paths: undefined } as unknown as Charts["sahm"])).toContain("No data.");
-  });
+describe("sahmChart with no points", () => {
+  it("says so", () => expect(sahmChart({ ...charts.sahm, points: [] })).toContain("No data."));
 });
 
 describe("the keys", () => {
   const items = (html: string) => [...html.matchAll(/<li>(.*?)<\/li>/g)].map((m) => m[1]!);
   const text = (li: string) => li.replace(/<svg.*?<\/svg>/, "").replace(/<[^>]+>/g, "").replace(/&#39;/g, "'");
-  const key = sahmKey(charts.sahm);
-
-  it("lists the Sahm items with the rate and month from the data", () => {
-    expect(key.startsWith('<ul class="chart-key">')).toBe(true);
-    expect(items(key).map(text)).toEqual(["Actual", "If the RBA's November 2026 forecast holds", "If unemployment stays at 4.9%", "If it rises 0.1 a month", "Our November forecast, 80% range"]);
-  });
-  it("draws each sample with the chart's own colour, dash and width, hidden from readers, no inline styles", () => {
-    const li = items(key);
-    expect(li[0]).toMatch(/stroke="var\(--ink\)" stroke-width="2.5"/);
-    expect(li[1]).toContain('stroke="var(--data)"');
-    expect(li[2]).toContain('stroke="var(--muted)"');
-    expect(li[3]).toContain('stroke="var(--text-secondary)"');
-    expect(li[4]).toContain("<circle");
-    expect(li[4]).toContain("var(--forecast)");
-    const dashes = li.slice(1, 4).map((x) => x.match(/stroke-dasharray="([^"]*)"/)![1]);
-    expect(new Set(dashes).size).toBe(3);
-    expect(li[0]).not.toContain("stroke-dasharray");
-    for (const x of li) expect(x).toContain('aria-hidden="true"');
-    expect(key).not.toMatch(/ style=|<script/);
-  });
-  it("matches the dash patterns drawn in the chart", () => {
-    for (const cls of ["rba", "flat", "rising"]) {
-      const d = attr(dataPaths(sahm).find((p) => p.includes(`path ${cls}`))!, "stroke-dasharray");
-      expect(key).toContain(`stroke-dasharray="${d}"`);
-    }
-  });
-  it("leaves out items whose data is missing, and escapes text", () => {
-    const bare = sahmKey({ ...charts.sahm, forecast: undefined, paths: { rba: charts.sahm.paths.rba } } as unknown as Charts["sahm"]);
-    expect(items(bare).map(text)).toEqual(["Actual", "If the RBA's November 2026 forecast holds"]);
-  });
   it("lists the jobs items", () => {
     const k = jobsKey(charts.jobs);
     expect(items(k).map(text)).toEqual(["Combined (the lower of the two)", "Unemployment", "Job ads"]);
@@ -344,10 +262,6 @@ describe("label geometry", () => {
       const [cx, cy, r] = [Number(attr(c, "cx")), Number(attr(c, "cy")), Number(attr(c, "r"))];
       boxes.push({ box: { x0: cx - r, x1: cx + r, y0: cy - r, y1: cy + r }, name: "a dot" });
     }
-    for (const r of tag(svg, "line", "range")) {
-      const x = Number(attr(r, "x1"));
-      boxes.push({ box: { x0: x - 2, x1: x + 2, y0: Math.min(Number(attr(r, "y1")), Number(attr(r, "y2"))), y1: Math.max(Number(attr(r, "y1")), Number(attr(r, "y2"))) }, name: "the forecast range" });
-    }
     return { segs, boxes };
   }
   function segHits(a: { x: number; y: number }, b: { x: number; y: number }, box: Box) {
@@ -364,6 +278,7 @@ describe("label geometry", () => {
   }
 
   function expectClear(svg: string, strict = true) {
+    const width = Number(svg.match(/viewBox="0 0 (\d+) /)![1]);
     const labels = labelBoxes(svg);
     const { segs, boxes } = obstacles(svg);
     expect(labels.length).toBeGreaterThan(2);
@@ -375,7 +290,7 @@ describe("label geometry", () => {
       if (strict) for (const t of thresholdLines(svg)) expect(t.y > a.box.y0 && t.y < a.box.y1 && a.box.x1 > t.x0 && a.box.x0 < t.x1, `a threshold line runs through "${a.text}"`).toBe(false);
       // and stays inside the picture
       expect(a.box.x0, `"${a.text}" runs off the left`).toBeGreaterThanOrEqual(0);
-      expect(a.box.x1, `"${a.text}" runs off the right`).toBeLessThanOrEqual(380 + 0.5);
+      expect(a.box.x1, `"${a.text}" runs off the right`).toBeLessThanOrEqual(width + 0.5);
     });
   }
 
@@ -384,13 +299,40 @@ describe("label geometry", () => {
     expectClear(jobs);
   });
 
+  it("keeps the newest January label inside the chart when the year has just turned", () => {
+    for (const [data, size] of [[charts.jobs, undefined], [full.jobs, TABLET], [full.jobs, DESKTOP]] as const) {
+      const last = data.points.at(-1)!;
+      const points = [...data.points, { ...last, date: "2027-01-02" }];
+      const svg = jobsChart({ ...data, points }, ...(size ? [size] : []));
+      const x = Number(svg.match(/<text class="year" x="([\d.]+)"[^>]*>Jan 2027</)![1]);
+      const width = Number(svg.match(/viewBox="0 0 (\d+) /)![1]);
+      expect(x + ("Jan 2027".length * 12.5 * 0.56) / 2).toBeLessThanOrEqual(width);
+    }
+  });
+
+  it("keeps them clear on the wider charts, with year labels that never run together", () => {
+    for (const size of [TABLET, DESKTOP]) {
+      const wide = [sahmChart(full.sahm, size), jobsChart(full.jobs, size)];
+      for (const svg of wide) {
+        expect(svg).toContain(`viewBox="0 0 ${size.w} `);
+        expectClear(svg);
+        const xs = [...svg.matchAll(/<text class="year" x="([\d.]+)"/g)].map((m) => Number(m[1]));
+        expect(xs.length).toBeGreaterThan(4);
+        xs.slice(1).forEach((x, i) => expect(x - xs[i]!).toBeGreaterThanOrEqual(36));
+      }
+      expect(wide[0]).toContain("Sahm reading since 2000");
+      expect(wide[1]).toContain("since January 2022");
+      expect(kb(wide[0]!)).toBeLessThan(50);
+      expect(kb(wide[1]!)).toBeLessThan(50);
+      const every = [...wide, sahm, jobs].join("");
+      expect(new Set(ids(every)).size).toBe(ids(every).length);
+    }
+  });
+
   it("keeps them clear when Sahm reaches 3.0", () => {
     const n = charts.sahm.points.length;
     const points = charts.sahm.points.map((p, i) => (i >= n - 8 ? { ...p, value: Math.round((p.value + ((i - (n - 8)) / 7) * (3 - p.value)) * 10000) / 10000 } : p));
-    const ramp = (from: number, to: number) => charts.sahm.paths.rba.map((p, i, a) => ({ ...p, value: from + ((to - from) * (i + 1)) / a.length }));
-    const paths = { rba: ramp(3, 2.2), flat: ramp(3, 2.6), rising: ramp(3, 3.0) };
-    const forecast = { ...charts.sahm.forecast, value: 3, valueLow: 2.8, valueHigh: 3.2 };
-    const svg = sahmChart({ ...charts.sahm, points, paths, forecast });
+    const svg = sahmChart({ ...charts.sahm, points });
     expect(labelsOf(svg)).toContain("Oct 3.00");
     expectClear(svg, false); // data must pass near a label here; the white outline carries it
     // the trigger line is still on the plot

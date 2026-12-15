@@ -32,7 +32,7 @@ describe("loadSite", () => {
     expect(site.verdicts.verdicts.map((v) => v.id)).toEqual(["technical", "per-capita", "sahm"]);
     expect(site.charts.sahm.points.length).toBeGreaterThan(0);
     expect(site.trackRecord.sahm.rows.length).toBeGreaterThan(0);
-    expect(site.changelog.length).toBeGreaterThan(0);
+    expect(site.changelog).toEqual([]); // nothing has changed since launch
   });
 
   it.each([
@@ -84,8 +84,6 @@ describe("loadSite", () => {
       { ...base, kind: "verdict", measure: "sahm", from: "NO", to: "YES", reading: 0.81, period: "2026-11" },
       { ...base, kind: "warning", measure: "jobs-hiring", from: "Quiet", to: "Warning", reading: 0.41, period: "2026-12-04" },
       { ...base, kind: "revision", measure: "technical", period: "2026-06", from: "NO", to: "YES" },
-      { ...base, kind: "forecast", measure: "sahm", month: "2026-11", mean: 4.9, low: 4.7, high: 5.1 },
-      { ...base, kind: "forecast-result", measure: "sahm", month: "2026-11", actual: 4.9, hit: true },
     ];
 
     function withChangelog(entries: unknown[]): string {
@@ -95,12 +93,11 @@ describe("loadSite", () => {
     }
 
     it("loads one valid entry of each kind", () => {
-      expect(loadSite(withChangelog(valid)).changelog).toHaveLength(5);
+      expect(loadSite(withChangelog(valid)).changelog).toHaveLength(valid.length);
     });
 
-    it("names the field when a forecast has no mean", () => {
-      const { mean, ...rest } = valid[3] as any;
-      expect(() => loadSite(withChangelog([rest]))).toThrow("changelog.json: [0].mean is missing");
+    it("names the field when an entry has no period", () => {
+      expect(() => loadSite(withChangelog([{ ...base, kind: "revision", measure: "sahm", from: "NO", to: "YES" }]))).toThrow("changelog.json: [0].period is missing");
     });
 
     it("throws on an unknown kind, naming it", () => {
@@ -138,34 +135,6 @@ describe("loadSite", () => {
 
   it("accepts a dataUpdatedAt equal to generatedAt", () => {
     expect(() => loadSite(copyOf("live", (v) => (v.dataUpdatedAt = v.generatedAt)))).not.toThrow();
-  });
-
-  describe("charts.json forecast fields", () => {
-    function withCharts(edit: (charts: any) => void): string {
-      const dir = copyOf("live");
-      const file = join(dir, "charts.json");
-      const charts = JSON.parse(readFileSync(file, "utf-8"));
-      edit(charts);
-      writeFileSync(file, JSON.stringify(charts));
-      return dir;
-    }
-    it("reads rbaPublished and loggedAt", () => {
-      const site = loadSite(join(FIXTURES, "live"));
-      expect(site.charts.sahm.rbaPublished).toBe("2026-11");
-      expect(site.charts.sahm.forecast.loggedAt).toBe("2026-12-15T06:00:00Z");
-    });
-    it("accepts a null loggedAt and an empty RBA path", () => {
-      expect(() => loadSite(withCharts((c) => { c.sahm.forecast.loggedAt = null; c.sahm.paths.rba = []; }))).not.toThrow();
-    });
-    it.each([
-      ["rbaPublished missing", (c: any) => delete c.sahm.rbaPublished, "charts.json: sahm.rbaPublished is missing"],
-      ["rbaPublished not a month", (c: any) => (c.sahm.rbaPublished = "November"), "charts.json: sahm.rbaPublished is not a month"],
-      ["rbaPublished impossible month", (c: any) => (c.sahm.rbaPublished = "2026-13"), "charts.json: sahm.rbaPublished is not a month"],
-      ["loggedAt missing", (c: any) => delete c.sahm.forecast.loggedAt, "charts.json: sahm.forecast.loggedAt is missing"],
-      ["loggedAt not a date", (c: any) => (c.sahm.forecast.loggedAt = "Tuesday"), "charts.json: sahm.forecast.loggedAt is not a date"],
-    ])("rejects %s", (_name, edit, message) => {
-      expect(() => loadSite(withCharts(edit))).toThrow(message);
-    });
   });
 
   it("accepts a null nextRelease", () => {

@@ -1,0 +1,71 @@
+---
+import type { SiteData } from "../lib/data";
+import { upcomingReleases } from "../lib/timing";
+
+interface Props {
+  site: SiteData;
+}
+const { site } = Astro.props;
+const { labour, gdp } = site.verdicts.sources;
+/** Judged at build time, so the list is right with JavaScript off; live.ts drops a release once it is out. */
+const items = upcomingReleases(new Date(site.verdicts.generatedAt), { labour, gdp });
+---
+
+{
+  items.length > 0 && (
+    <section id="upcoming" class="upcoming" aria-labelledby="upcoming-h" data-upcoming>
+      <h2 id="upcoming-h">What's next</h2>
+      <ul>
+        {items.map((i) => (
+          <li data-release-at={i.at}>
+            <time datetime={i.at}>{i.when}</time>
+            <span>
+              <strong>{i.what}.</strong> {i.updates}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+<style>
+  .upcoming {
+    margin-top: 48px;
+    scroll-margin-top: 16px;
+  }
+  .upcoming[hidden],
+  li[hidden] {
+    display: none;
+  }
+  h2 {
+    margin: 0 0 12px;
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: 28px;
+  }
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px 24px;
+    padding: 12px 0;
+    border-top: 1px solid var(--rule);
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  time {
+    color: var(--muted);
+    font-size: 14px;
+  }
+  @media (min-width: 720px) {
+    li {
+      grid-template-columns: 320px minmax(0, 1fr);
+      align-items: baseline;
+    }
+  }
+</style>

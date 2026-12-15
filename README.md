@@ -14,17 +14,17 @@ The page headline counts how many of the three say YES. Decisions use the publis
 
 ## The early warning
 
-**Jobs and hiring** is an early warning, not a verdict. It reads Quiet or Warning, combines unemployment with Indeed job ads, and never changes the count of verdicts, the page title or its description.
+**Jobs and hiring** is an early warning, not a verdict. It reads Quiet or Warning, combines unemployment with Indeed job ads, and is our own Australian adaptation of the US "Michez rule" (Michaillat and Saez, 2025, https://doi.org/10.1111/obes.12685). Its warning line is our best guess. It never changes the count of verdicts, the page title or its description.
 
 Business conditions (NAB) and consumer confidence (Westpac-Melbourne Institute) may be added later as more early warnings, only with written permission. No data from either is in this repository.
 
 ## Where the data comes from
 
 - Australian Bureau of Statistics: GDP, population and the labour force (unemployment).
-- Reserve Bank of Australia: back-up copies of the same series, and the unemployment forecast the page compares itself to.
+- Reserve Bank of Australia: back-up copies of the same series, and job vacancies.
 - **Indeed Hiring Lab**: Australian job postings. Licensed CC BY 4.0, credited on the page. Data from Indeed Hiring Lab, https://github.com/hiring-lab/job_postings_tracker (CC BY 4.0).
 
-The thresholds live only in `config/measures.json`. Release dates are in `config/releases.json` and the RBA forecast is in `config/rba_forecast.json`.
+The thresholds live only in `config/measures.json`. Release dates are in `config/releases.json`. The page reports published figures only and makes no forecasts.
 
 ## How it works
 

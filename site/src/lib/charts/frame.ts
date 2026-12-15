@@ -1,6 +1,18 @@
-/** Pieces every chart shares: the viewBox width, font size, escaping, and the opening of the svg. */
+/** Pieces every chart shares: its sizes, font size, escaping, and the opening of the svg. */
 
-export const W = 380; // viewBox width; fonts are 12.5 so they stay at least 11 px when drawn 340 px wide
+/**
+ * Each chart is drawn three times and CSS shows the one that fits, so text stays readable at any width without
+ * JavaScript. `w` is the viewBox width. With the widths in Panel.astro where CSS swaps drawings (560 and 820 px), it keeps
+ * chart text between 11 and 17.5 px from a 390 px phone up.
+ */
+export interface ChartSize {
+  name: "phone" | "tablet" | "desktop";
+  w: number;
+}
+export const PHONE: ChartSize = { name: "phone", w: 380 };
+export const TABLET: ChartSize = { name: "tablet", w: 560 };
+export const DESKTOP: ChartSize = { name: "desktop", w: 850 };
+
 export const FONT = 12.5;
 
 export function esc(text: string): string {
@@ -14,12 +26,12 @@ export function slug(title: string): string {
 }
 
 /** The opening <svg>, <title> and <desc>. Ids come from the title, so give each chart its own. */
-export function svgOpen(title: string, desc: string, height: number): string[] {
-  const id = slug(title);
+export function svgOpen(title: string, desc: string, height: number, size: ChartSize = PHONE): string[] {
+  const id = size === PHONE ? slug(title) : `${slug(title)}-${size.name}`;
   const titleId = `${id}-title`;
   const descId = `${id}-desc`;
   return [
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${height}" width="100%" role="img" aria-labelledby="${titleId} ${descId}" style="display:block;overflow:visible;font-family:var(--font-body)">`,
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size.w} ${height}" width="100%" role="img" aria-labelledby="${titleId} ${descId}" style="display:block;overflow:visible;font-family:var(--font-body)">`,
     `<title id="${titleId}">${esc(title)}</title>`,
     `<desc id="${descId}">${esc(desc)}</desc>`,
   ];

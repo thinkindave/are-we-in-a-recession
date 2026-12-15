@@ -2,9 +2,12 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { loadSite } from "../src/lib/data";
 import { barChart, formatLabel, type BarPoint } from "../src/lib/charts/bars";
+import { DESKTOP, TABLET } from "../src/lib/charts/frame";
+import { recent, tablet } from "../src/lib/charts/recent";
 import { linear, sharedDomain, ticks } from "../src/lib/charts/scale";
 
-const charts = loadSite(resolve(__dirname, "..", "fixtures", "live")).charts;
+const full = loadSite(resolve(__dirname, "..", "fixtures", "live")).charts;
+const charts = recent(full); // what phones show
 const domain = sharedDomain(charts.technical.points, charts.perCapita.points);
 const tech = barChart({ points: charts.technical.points, domain, title: "Real GDP, change on previous quarter" });
 const pc = barChart({ points: charts.perCapita.points, domain, title: "Real GDP per person, change on previous quarter" });
@@ -213,5 +216,41 @@ describe("label geometry", () => {
     const svg = barChart({ points: pts, domain, title: "Tiny rise" });
     expect(labels(svg)).toContain("up less than 0.1%");
     expectClear(svg);
+  });
+
+  const height = (svg: string) => Number(svg.match(/viewBox="0 0 \d+ (\d+)"/)![1]);
+
+  it("draws ten years on desktop and six on tablets, with labels clear and the chart no taller than it should be", () => {
+    for (const [data, size, bars] of [[full, DESKTOP, 40], [tablet(full), TABLET, 24]] as const) {
+      const domain = sharedDomain(data.technical.points, data.perCapita.points);
+      for (const points of [data.technical.points, data.perCapita.points]) {
+        const svg = barChart({ points, domain, title: "Wide", size });
+        expect(groups(svg)).toHaveLength(bars);
+        expectClear(svg);
+        expect(height(svg)).toBeLessThan(450);
+        expect(labels(svg)).toHaveLength(points.filter((p, i) => p.value < 0 || i === points.length - 1).length);
+      }
+    }
+  });
+
+  it("stays in shape when the next quarter falls too, on every size", () => {
+    // September 2026 was a fall of less than 0.1%, whose label is wide; a fall right after it used to have nowhere to go.
+    for (const next of [-0.3, -0.004, -2.4]) {
+      for (const [data, size] of [[charts, undefined], [tablet(full), TABLET], [full, DESKTOP]] as const) {
+        const points = [...data.perCapita.points.slice(1), pt("2026-12", next)];
+        const svg = barChart({ points, domain: sharedDomain(data.technical.points, points), title: "Next", ...(size ? { size } : {}) });
+        expectClear(svg);
+        expect(height(svg)).toBeLessThan(450);
+        expect(svg).toContain('class="bar-label latest"');
+      }
+    }
+  });
+
+  it("never grows without end, even with every quarter a tiny fall", () => {
+    const pts = Array.from({ length: 40 }, (_, i) => pt(quarter(i), -0.004));
+    const svg = barChart({ points: pts, domain: [-1, 1], title: "All tiny", size: DESKTOP });
+    expectClear(svg);
+    expect(height(svg)).toBeLessThan(520);
+    expect(svg).toContain('class="bar-label latest"');
   });
 });
