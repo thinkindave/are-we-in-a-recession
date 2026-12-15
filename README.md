@@ -65,4 +65,4 @@ See `docs/LAUNCH.md` (steps for the owner) and `docs/HANDOVER.md` (state of the 
 
 ## Licence
 
-Not chosen yet. This is a decision for the owner (see `docs/LAUNCH.md`). Until one is added, the code is not licensed for reuse. The data keeps its sources' own licences.
+The code is under the MIT licence (see `LICENSE`). The data keeps its sources' own licences.

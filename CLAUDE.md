@@ -35,4 +35,5 @@ A self-updating public page answering "Is Australia in a recession?" with three 
 
 ## Tracking
 GitHub Issues via the `github-liaison` agent. Status labels: `status:todo`, `status:in-dev`, `status:in-review`, `status:po-review`; closed = done.
-Repo: <gh URL once pushed>
+Repo: https://github.com/thinkindave/are-we-in-a-recession
+Commits use the GitHub no-reply address (set in this repo's git config), never a personal email.

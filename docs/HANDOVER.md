@@ -4,8 +4,8 @@ Read this first. It is the re-entry point; do not carry old session history.
 
 ## Current state
 
-- The site is built, tested and approved by Dave, and merged into local `main` on 16 Dec 2026 (his changes after testing are in section 0 of the design spec). **Nothing is pushed, no repository exists, nothing is deployed, the domain is not registered.**
-- Next: going live, following `docs/LAUNCH.md`. Creating the GitHub repository and pushing need Dave's explicit instruction.
+- The site is built, tested and approved by Dave, and merged into local `main` on 16 Dec 2026 (his changes after testing are in section 0 of the design spec). It is public at https://github.com/thinkindave/are-we-in-a-recession (MIT). **Nothing is deployed and the domain is not registered.**
+- Next: going live, following `docs/LAUNCH.md`. Each push needs Dave's explicit instruction.
 - Dave hasn't written the Flat Out Futures article yet. Link it from the page when it exists.
 - The owner's steps are in `docs/LAUNCH.md`. Overview in `README.md`.
 - Data in `data/published/` was generated on 15 Dec 2026 (all three verdicts NO, jobs and hiring early warning Quiet). The labour force release on 17 Dec 2026 will be the first real change.
@@ -76,7 +76,7 @@ Accessibility: axe passed on the first run with no component changes and no rule
 - The hero has the count line only, no answer sentence; "it depends" is banned from the page.
 - Sources are described as the ABS with the RBA copy as fallback, without a provider field in the pipeline.
 - Playwright tests read `site/fixtures/`, not `data/published`.
-- Code licence not chosen: a decision for Dave.
+- Code licence: MIT, agreed by Dave 16 Dec 2026.
 
 ## Deferred minors
 

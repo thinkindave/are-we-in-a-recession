@@ -1,6 +1,6 @@
 # Launch guide
 
-This is for Dave. Nothing here has been done yet: the site is built and tested on this computer only. It is not registered, pushed, deployed or live.
+This is for Dave. The code is on GitHub. The domain is not registered yet, and the site is not deployed or live.
 
 Do the steps in order. Each says what to click, what you should see, and what to do if you don't. I can't see your accounts or the live services, so where a screen might look different from what I describe, the step says **check this on screen**. Screens change names now and then; trust what you see over my wording.
 
@@ -18,18 +18,9 @@ What it should look like when it worked: the domain appears in your VentraIP acc
 
 If it says the name is taken or your details aren't accepted: stop and tell Claude. Don't buy a different name without checking, because the page, the canonical address and the share image all say `areweinarecession.au`.
 
-## 2. Create the GitHub repository (needs your approval)
+## 2. Create the GitHub repository (done, 16 December 2026)
 
-A **public** repository is recommended, because the design promises published code and data.
-
-1. Decide to go ahead. Tell Claude "create the repository" (Claude will not do this without you saying so).
-2. Choose a code licence. This is your decision; none has been chosen. Until you choose one, other people have no permission to reuse the code.
-3. On github.com, create a new repository (public, no README, no licence file added by GitHub, since the project has its own files). Copy its address.
-4. Tell Claude to push the project, or ask for the two commands. Nothing is pushed until you say so.
-
-What it should look like when it worked: the repository page shows the project files, a `.github/workflows` folder, and an Actions tab with three workflows: one that tests the code, "Update data" and "Freshness check".
-
-If you see an error about permissions or sign-in: sign in to GitHub in the terminal as it asks, then try again.
+It's public at https://github.com/thinkindave/are-we-in-a-recession, under the MIT licence.
 
 ### Settings to change on GitHub after the first push
 
