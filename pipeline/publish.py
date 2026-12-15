@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 from typing import Dict, List, Optional
 
-from pipeline import changelog, forecast, gdp, jobs, releases
+from pipeline import changelog, charts, forecast, gdp, jobs, releases, track_record
 from pipeline.periods import month_end, month_key
 from pipeline.sahm import reaches, sahm, to_tenths
 
@@ -66,11 +66,14 @@ def _labour_releases(readings: Dict[int, int], calendar: releases.Calendar):
     return out
 
 
-def _jobs_warning(inputs: Inputs, readings: Dict[int, int], calendar: releases.Calendar,
-                  threshold: float) -> dict:
+def _jobs_points(inputs: Inputs, readings: Dict[int, int], calendar: releases.Calendar) -> list:
     rate = jobs.vacancy_rate(inputs.vacancies, inputs.labour_force)
     leg = jobs.ads_leg(inputs.job_ads, jobs.fit(rate, inputs.job_ads))
-    point = jobs.combined(leg, _labour_releases(readings, calendar))[-1]
+    return jobs.combined(leg, _labour_releases(readings, calendar))
+
+
+def _jobs_warning(inputs: Inputs, points: list, threshold: float) -> dict:
+    point = points[-1]
     ads_day = max(inputs.job_ads)
     last = inputs.job_ads[ads_day]
     try:
@@ -103,13 +106,14 @@ def build(inputs: Inputs, now: datetime, config: dict, previous: Optional[dict] 
     verdicts = [_gdp_verdict("technical", inputs.gdp),
                 _gdp_verdict("per-capita", inputs.gdp_per_person),
                 _sahm_verdict(tenths, readings, sahm_cfg["threshold"])]
+    points = _jobs_points(inputs, readings, calendar)
     latest_ads = max(inputs.job_ads)
     verdict_file = {
         "generatedAt": stamp,
         "yesCount": sum(1 for v in verdicts if v["verdict"] == "YES"),
         "totalCount": len(verdicts),
         "verdicts": verdicts,
-        "warnings": [_jobs_warning(inputs, readings, calendar, jobs_cfg["threshold"])],
+        "warnings": [_jobs_warning(inputs, points, jobs_cfg["threshold"])],
         "sources": {
             "gdp": _source("gdp", max(inputs.gdp), calendar),
             "labour": _source("labour", max(inputs.unemployment), calendar),
@@ -135,8 +139,19 @@ def build(inputs: Inputs, now: datetime, config: dict, previous: Optional[dict] 
     }
     log = changelog.update(previous["changelog"] if previous else [], previous, bundle, now)
 
-    return {
+    chart_file = charts.chart_data(inputs.gdp, inputs.gdp_per_person, tenths, readings, points,
+                                   config["rbaForecast"]["quarters"], sahm_cfg, jobs_cfg)
+    record = track_record.build(
+        inputs.gdp, inputs.gdp_per_person, readings,
+        jobs.vacancy_rate(inputs.vacancies, inputs.labour_force), config["labels"],
+        (sahm_cfg["threshold"], sahm_cfg["usReference"]), inputs.vacancies, jobs_cfg["threshold"], now)
+    files = {
         "verdicts.json": _dump(verdict_file),
         "history.json": _dump(history),
         "changelog.json": _dump(log),
+        "charts.json": _dump(chart_file),
+        "track_record.json": _dump(record),
     }
+    files.update(charts.csv_files(inputs.gdp, inputs.gdp_per_person, tenths, readings, points,
+                                  sahm_cfg["threshold"], jobs_cfg["threshold"]))
+    return files

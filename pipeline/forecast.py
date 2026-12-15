@@ -113,3 +113,11 @@ def paths(tenths: Dict[int, int], rba_quarters: Dict[str, float],
             rows.append((m, r, _reading(series, m)))
         out[name] = rows
     return out
+
+
+def reading_if(tenths: Dict[int, int], rate: float) -> float:
+    """The Sahm reading, in points, if the month after the latest had this unemployment rate."""
+    rates = {m: v / 10 for m, v in tenths.items()}
+    month = max(tenths) + 1
+    rates[month] = rate
+    return _reading(rates, month)

@@ -38,7 +38,7 @@ def inputs(november=None, rates=None):
 def config():
     return {name: json.loads((ROOT / "config" / (file + ".json")).read_text(encoding="utf-8"))
             for name, file in (("measures", "measures"), ("releases", "releases"),
-                               ("rbaForecast", "rba_forecast"))}
+                               ("rbaForecast", "rba_forecast"), ("labels", "history_labels"))}
 
 
 @pytest.fixture(scope="module")
@@ -55,8 +55,8 @@ def no_nan(token):
 
 
 def test_files_and_format(first):
-    assert set(first) == {"verdicts.json", "history.json", "changelog.json"}
-    for text in first.values():
+    assert {"verdicts.json", "history.json", "changelog.json"} <= set(first)
+    for text in (t for n, t in first.items() if n.endswith(".json")):
         assert text.endswith("\n") and text.startswith(("{\n", "[\n"))
         json.loads(text, parse_constant=no_nan)
 
