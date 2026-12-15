@@ -164,3 +164,26 @@ for (const width of [360, 390]) {
     }
   });
 }
+
+test("links inside sentences don't stretch the lines, and chart text stays near body size", async ({ page }) => {
+  for (const width of [390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/");
+    await openAll(page);
+    const stretched = await page.locator(".how .aside, .sources li").evaluateAll((els, width) =>
+      els.filter((e) => {
+        const cs = getComputedStyle(e);
+        const inner = e.getBoundingClientRect().height - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+        const lines = inner / parseFloat(cs.lineHeight);
+        return Math.abs(lines - Math.round(lines)) > 0.1 || (width === 1440 && e.matches(".sources li") && lines > 1.1);
+      }).map((e) => e.textContent), width,
+    );
+    expect(stretched).toEqual([]);
+    const sizes = await page.locator("details.panel .svg svg text").evaluateAll((els) =>
+      els.map((e) => parseFloat(getComputedStyle(e).fontSize) * (e as SVGGraphicsElement).getScreenCTM()!.a),
+    );
+    expect(sizes.length).toBeGreaterThan(0);
+    expect(Math.min(...sizes)).toBeGreaterThanOrEqual(11);
+    expect(Math.max(...sizes)).toBeLessThanOrEqual(16);
+  }
+});

@@ -183,11 +183,10 @@ const sources = sourceList(measure, site);
   .aside {
     color: var(--text-secondary);
   }
-  .aside a {
-    display: inline-block;
-    min-height: 44px;
-    line-height: 44px;
-    vertical-align: middle;
+  /* Padding on an inline link makes it touch-sized without making its line of text any taller. */
+  .aside a,
+  .sources a {
+    padding: 14px 0;
     color: var(--data);
   }
   .chart :global(.chart-key) {
@@ -218,13 +217,7 @@ const sources = sourceList(measure, site);
   }
   .sources li {
     line-height: 1.5;
-    padding: 4px 0;
-  }
-  .sources a {
-    display: inline-block;
-    min-height: 44px;
-    line-height: 44px;
-    color: var(--data);
+    padding: 8px 0;
   }
   .csv {
     display: inline-flex;
@@ -235,6 +228,15 @@ const sources = sourceList(measure, site);
   .csv {
     font-size: 15px;
     font-weight: 600;
+  }
+  /* Charts scale with their width, so on wide screens the text is set smaller to land near body size. */
+  @media (min-width: 700px) {
+    .svg :global(text) {
+      font-size: 8.5px;
+    }
+    .svg :global(text.tick) {
+      transform: translateY(-1.4px);
+    }
   }
   @media (min-width: 900px) {
     .body {
