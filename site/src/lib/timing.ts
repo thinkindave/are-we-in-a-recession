@@ -182,3 +182,15 @@ export function staleShort(days: number | null): string {
   if (days === null || !Number.isFinite(days)) return "may be out of date";
   return `${plural(days)} late`;
 }
+
+// ---------- a tab left open through a release ----------
+
+export const REFRESH_TEXT = "This page has been updated. Refresh to see the latest.";
+export const REFRESH_SHORT = "Page updated. Refresh for the latest.";
+
+/** True only when /status.json parses and its generatedAt is later than the page's own. Anything else is false. */
+export function isNewer(status: unknown, pageGeneratedAt: string | undefined): boolean {
+  const theirs = Date.parse(String((status as { generatedAt?: unknown } | null)?.generatedAt ?? ""));
+  const ours = Date.parse(pageGeneratedAt ?? "");
+  return !Number.isNaN(theirs) && !Number.isNaN(ours) && theirs > ours;
+}

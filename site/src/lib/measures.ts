@@ -1,8 +1,10 @@
 import type { Measure } from "./copy";
+import type { SiteData } from "./data";
+import { daysLate, isStale, staleLine, staleShort, type SourceKind } from "./timing";
 
 export interface MeasureLook {
   name: string;
-  /** Anchor of the measure's panel, which arrives in a later task. */
+  /** Anchor of the measure's panel. */
   anchor: string;
   /** Prefix of the --measure-* colour tokens. */
   token: "technical" | "per-capita" | "sahm" | "jobs-hiring";
@@ -18,9 +20,6 @@ export const LOOK: Record<Measure["id"], MeasureLook> = {
 /** Inline custom properties that give a card its measure colours. */
 export const colours = (id: Measure["id"]): string =>
   `--bg: var(--measure-${LOOK[id].token}-bg); --fg: var(--measure-${LOOK[id].token}-fg);`;
-
-import type { SiteData } from "./data";
-import { daysLate, isStale, staleLine, staleShort, type SourceKind } from "./timing";
 
 /**
  * The data attributes that let live.ts re-judge staleness, plus the text for the moment of the build.

@@ -151,12 +151,12 @@ describe("sahmChart without a forecast or paths", () => {
 
 describe("the keys", () => {
   const items = (html: string) => [...html.matchAll(/<li>(.*?)<\/li>/g)].map((m) => m[1]!);
-  const text = (li: string) => li.replace(/<svg.*?<\/svg>/, "").replace(/<[^>]+>/g, "");
+  const text = (li: string) => li.replace(/<svg.*?<\/svg>/, "").replace(/<[^>]+>/g, "").replace(/&#39;/g, "'");
   const key = sahmKey(charts.sahm);
 
   it("lists the Sahm items with the rate and month from the data", () => {
     expect(key.startsWith('<ul class="chart-key">')).toBe(true);
-    expect(items(key).map(text)).toEqual(["Actual", "If the RBA forecast holds", "If unemployment stays at 4.9%", "If it rises 0.1 a month", "Our November forecast, 80% range"]);
+    expect(items(key).map(text)).toEqual(["Actual", "If the RBA's November 2026 forecast holds", "If unemployment stays at 4.9%", "If it rises 0.1 a month", "Our November forecast, 80% range"]);
   });
   it("draws each sample with the chart's own colour, dash and width, hidden from readers, no inline styles", () => {
     const li = items(key);
@@ -180,7 +180,7 @@ describe("the keys", () => {
   });
   it("leaves out items whose data is missing, and escapes text", () => {
     const bare = sahmKey({ ...charts.sahm, forecast: undefined, paths: { rba: charts.sahm.paths.rba } } as unknown as Charts["sahm"]);
-    expect(items(bare).map(text)).toEqual(["Actual", "If the RBA forecast holds"]);
+    expect(items(bare).map(text)).toEqual(["Actual", "If the RBA's November 2026 forecast holds"]);
   });
   it("lists the jobs items", () => {
     const k = jobsKey(charts.jobs);

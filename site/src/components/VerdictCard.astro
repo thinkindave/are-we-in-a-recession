@@ -1,5 +1,5 @@
 ---
-import { dataLine, meaningLine, needLine, phoneLine, yesExplainer } from "../lib/copy";
+import { dataLine, meaningLine, needLine, phoneLine, phonePeriod, yesExplainer } from "../lib/copy";
 import type { SiteData } from "../lib/data";
 import type { GdpVerdict, SahmVerdict } from "../lib/data";
 import { LOOK, colours, staleInfo } from "../lib/measures";
@@ -28,11 +28,11 @@ const fill = yes ? "var(--verdict-yes)" : "var(--bg)";
       )
     }
     <p class="need">{needLine(measure)}</p>
-    <p class="phone-line">{phoneLine(measure)}<span class="stale-short" data-stale-short>{stale.short}</span></p>
+    <p class="phone-line">{phoneLine(measure)}<span class="phone-period"> · {phonePeriod(measure)}</span><span class="stale-short" data-stale-short>{stale.short}</span></p>
     <p class="meaning">{meaningLine(measure)}</p>
     <p class="data">{dataLine(measure, site)}</p>
     <p class="stale-line" data-stale-line>{stale.line}</p>
-    {yes && <p class="explainer" data-explainer>{yesExplainer(measure)}</p>}
+    {yes && <p class="explainer" data-explainer>{yesExplainer(measure, site.trackRecord)}</p>}
     <a class="more" href={`#${look.anchor}`}>
       <span class="more-text">How we got this ↓</span>
       <span class="sr"> for {look.name}</span>
@@ -110,7 +110,8 @@ const fill = yes ? "var(--verdict-yes)" : "var(--bg)";
     font-weight: 600;
     color: var(--forecast);
   }
-  .stale-short {
+  .stale-short,
+  .phone-period {
     display: none;
   }
 
@@ -152,6 +153,13 @@ const fill = yes ? "var(--verdict-yes)" : "var(--bg)";
 
   /* Phones: compact rows. The whole row is the link. */
   @media (max-width: 559px) {
+    .phone-period {
+      display: inline;
+      white-space: nowrap;
+    }
+    .card[data-stale] .phone-period {
+      display: none;
+    }
     .card,
     .card.yes {
       display: grid;

@@ -1,5 +1,5 @@
 ---
-import { lastUpdatedLine } from "../lib/copy";
+import { lastCheckedLine } from "../lib/copy";
 import type { SiteData } from "../lib/data";
 
 interface Props {
@@ -10,7 +10,7 @@ const { site } = Astro.props;
 
 <footer>
   <div class="inner">
-    <p>{lastUpdatedLine(site)} · A Flat Out Futures tool · Not financial advice</p>
+    <p>{lastCheckedLine(site)} · A Flat Out Futures tool · Not financial advice</p>
     <p>Data: ABS, RBA, Indeed Hiring Lab</p>
   </div>
 </footer>

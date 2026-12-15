@@ -15,11 +15,12 @@ const releases = {
 const state = bannerState(new Date(site.verdicts.generatedAt), releases);
 ---
 
-<div class="banner" role="status" data-banner data-releases={JSON.stringify(releases)} data-kind={state?.kind}>
+<div class="banner" role="status" data-banner data-releases={JSON.stringify(releases)} data-generated-at={site.verdicts.generatedAt} data-kind={state?.kind}>
   <p class="bar" hidden={!state}>
     <span class="inner">
       <span class="long" data-banner-long>{state?.text}</span>
       <span class="short" data-banner-short>{state?.short}</span>
+      <button type="button" class="refresh" data-refresh hidden>Refresh</button>
     </span>
   </p>
 </div>
@@ -49,6 +50,26 @@ const state = bannerState(new Date(site.verdicts.generatedAt), releases);
   .short {
     display: none;
   }
+  .refresh {
+    margin-left: 12px;
+    padding: 4px 12px;
+    min-height: 32px;
+    font: inherit;
+    font-weight: 600;
+    color: inherit;
+    background: transparent;
+    border: 1px solid currentColor;
+    border-radius: var(--radius-control);
+    cursor: pointer;
+  }
+  .refresh[hidden] {
+    display: none;
+  }
+  .banner[data-kind="refresh"] .bar {
+    background: #eef3fa;
+    border-color: #c8d7ec;
+    color: #173e6e;
+  }
   .banner[data-kind="updating"] .bar {
     background: #eef3fa;
     border-color: #c8d7ec;
@@ -63,10 +84,19 @@ const state = bannerState(new Date(site.verdicts.generatedAt), releases);
       font-size: 13px;
     }
     .inner {
+      display: flex;
+      align-items: center;
       padding: 10px 16px;
       white-space: nowrap;
+    }
+    .short {
+      min-width: 0;
       overflow: hidden;
       text-overflow: ellipsis;
+    }
+    .refresh {
+      flex: none;
+      margin-left: 8px;
     }
     .long {
       display: none;

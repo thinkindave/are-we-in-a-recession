@@ -2,7 +2,7 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { metaDescription } from "../src/lib/copy";
 import { datasetJsonLd, scriptJson } from "../src/lib/seo";
-import { answerLine, changelogItems, lastUpdatedLine } from "../src/lib/copy";
+import { answerLine, changelogItems, lastCheckedLine } from "../src/lib/copy";
 import { loadSite, type ChangelogEntry, type SiteData } from "../src/lib/data";
 
 const fixture = (name: string): SiteData => loadSite(resolve(__dirname, "..", "fixtures", name));
@@ -22,11 +22,11 @@ describe("answerLine", () => {
   });
 });
 
-describe("lastUpdatedLine", () => {
+describe("lastCheckedLine", () => {
   it("is in Canberra time with the zone name", () => {
-    expect(lastUpdatedLine(live)).toBe("Last updated 15 Dec 2026, 5:00pm AEDT");
+    expect(lastCheckedLine(live)).toBe("Last checked 15 Dec 2026, 5:00pm AEDT");
     const winter = { ...live, verdicts: { ...live.verdicts, generatedAt: "2026-07-01T12:21:00Z" } };
-    expect(lastUpdatedLine(winter)).toBe("Last updated 1 Jul 2026, 10:21pm AEST");
+    expect(lastCheckedLine(winter)).toBe("Last checked 1 Jul 2026, 10:21pm AEST");
   });
 });
 

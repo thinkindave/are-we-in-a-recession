@@ -1,5 +1,5 @@
 ---
-import { dataLine, meaningLine, needLine, phoneLine } from "../lib/copy";
+import { dataLine, meaningLine, needLine, phoneLine, phonePeriod } from "../lib/copy";
 import type { SiteData } from "../lib/data";
 import { LOOK, colours, staleInfo } from "../lib/measures";
 import { recordLine } from "../lib/record";
@@ -31,7 +31,7 @@ const record = recordLine(site.trackRecord.jobs.rows);
               <Meter progress={w.reading / w.threshold} colour={warn ? "var(--forecast)" : "var(--text-secondary)"} />
             </div>
             <p class="need">{needLine(w)}</p>
-            <p class="phone-line">{phoneLine(w)}<span class="stale-short" data-stale-short>{stale.short}</span></p>
+            <p class="phone-line">{phoneLine(w)}<span class="phone-period"> · {phonePeriod(w)}</span><span class="stale-short" data-stale-short>{stale.short}</span></p>
             <p class="meaning">{meaningLine(w)}</p>
             <p class="data">{dataLine(w, site)}</p>
             <p class="stale-line" data-stale-line>{stale.line}</p>
@@ -154,7 +154,8 @@ const record = recordLine(site.trackRecord.jobs.rows);
     font-weight: 600;
     color: var(--forecast);
   }
-  .stale-short {
+  .stale-short,
+  .phone-period {
     display: none;
   }
   .entry[data-stale] .data {
@@ -209,6 +210,13 @@ const record = recordLine(site.trackRecord.jobs.rows);
   }
 
   @media (max-width: 559px) {
+    .phone-period {
+      display: inline;
+      white-space: nowrap;
+    }
+    .entry[data-stale] .phone-period {
+      display: none;
+    }
     .ew {
       padding-bottom: 20px;
     }

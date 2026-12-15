@@ -105,7 +105,7 @@ test("the changelog shows the November forecast as waiting", async ({ page }) =>
 test("the footer says when it was updated in Canberra time, and who made it", async ({ page }) => {
   await page.goto("/");
   const footer = page.locator("footer");
-  await expect(footer).toContainText("Last updated 15 Dec 2026, 5:00pm AEDT");
+  await expect(footer).toContainText("Last checked 15 Dec 2026, 5:00pm AEDT");
   await expect(footer).toContainText("A Flat Out Futures tool");
   await expect(footer).toContainText("Not financial advice");
   await expect(footer).toContainText("Data: ABS, RBA, Indeed Hiring Lab");

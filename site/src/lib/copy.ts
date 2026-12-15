@@ -1,4 +1,4 @@
-import type { GdpVerdict, JobsWarning, SahmVerdict, SiteData } from "./data";
+import type { GdpVerdict, JobsWarning, SahmVerdict, SiteData, TrackRecord } from "./data";
 
 /** Every sentence the page says about a verdict. Pure: no clock, no I/O. */
 
@@ -74,8 +74,18 @@ export function countLine(site: SiteData): string {
   return `${yesCount} of ${totalCount} measures ${yesCount === 1 ? "says" : "say"} yes.`;
 }
 
-export function updatedLine(site: SiteData): string {
-  return `Updated ${day(site.verdicts.generatedAt, true)}`;
+/** The date the verdicts' data last changed. This is what "updated" means everywhere the page describes the verdicts. */
+export function updatedDate(site: SiteData): string {
+  return day(site.verdicts.dataUpdatedAt, true);
+}
+
+/** "Updated 15 Dec 2026", plus " · Checked 23 Dec 2026" when the last check fell on a later Canberra day. */
+export function updatedLine(site: SiteData, withChecked = true): string {
+  const { dataUpdatedAt, generatedAt } = site.verdicts;
+  const a = ymd(dataUpdatedAt);
+  const b = ymd(generatedAt);
+  const later = b.y * 10000 + b.m * 100 + b.d > a.y * 10000 + a.m * 100 + a.d;
+  return `Updated ${day(dataUpdatedAt, true)}${withChecked && later ? ` · Checked ${day(generatedAt, true)}` : ""}`;
 }
 
 export function closestLine(site: SiteData): string {
@@ -96,17 +106,25 @@ export function disagreeLine(site: SiteData): string | null {
 }
 
 function pastTrigger(m: Measure): boolean {
-  if (m.id === "sahm") return m.verdict === "YES";
   if (m.id === "jobs-hiring") return m.state === "Warning";
   return m.verdict === "YES";
 }
 
+/** A reading that rounds up to its trigger without reaching it shows three decimals (truncated), so it never reads as already there. */
+function shown(reading: number, threshold: number): string {
+  if (reading < threshold && two(reading) === two(threshold)) return (Math.floor(reading * 1000 + 1e-9) / 1000).toFixed(3);
+  return two(reading);
+}
+
+function triggerLine(m: { reading: number; threshold: number }): string {
+  return m.reading === m.threshold
+    ? `${two(m.reading)}, at the ${two(m.threshold)} trigger`
+    : `${two(m.reading)}, past the ${two(m.threshold)} trigger`;
+}
+
 export function needLine(m: Measure): string {
-  if (m.id === "jobs-hiring") {
-    return pastTrigger(m) ? `${two(m.reading)}, past the ${two(m.threshold)} trigger` : `${two(m.reading)} of the ${two(m.threshold)} needed`;
-  }
-  if (m.id === "sahm") {
-    return pastTrigger(m) ? `${two(m.reading)}, past the ${two(m.threshold)} trigger` : `${two(m.reading)} of the ${two(m.threshold)} needed`;
+  if (m.id === "jobs-hiring" || m.id === "sahm") {
+    return pastTrigger(m) ? triggerLine(m) : `${shown(m.reading, m.threshold)} of the ${two(m.threshold)} needed`;
   }
   if (pastTrigger(m)) return cap(`${word(m.falls)} falling quarters in a row`);
   return `${m.falls} of the ${FALLS_NEEDED} falling quarters needed`;
@@ -115,9 +133,16 @@ export function needLine(m: Measure): string {
 /** Compact rows for phones. */
 export function phoneLine(m: Measure): string {
   if (pastTrigger(m)) return needLine(m);
-  if (m.id === "jobs-hiring") return `${two(m.reading)} of ${two(m.threshold)}`;
+  if (m.id === "jobs-hiring") return `${shown(m.reading, m.threshold)} of ${two(m.threshold)}`;
   if (m.id === "sahm") return needLine(m);
   return `${m.falls} of ${FALLS_NEEDED} falls needed`;
+}
+
+/** The period a phone row's figure covers: "Sep quarter", "Oct", "to 4 Dec". */
+export function phonePeriod(m: Measure): string {
+  if (m.id === "jobs-hiring") return `to ${day(m.asOf, false)}`;
+  const { m: mo } = month(m.period);
+  return m.id === "sahm" ? SHORT[mo - 1]! : `${SHORT[mo - 1]} quarter`;
 }
 
 export function meaningLine(m: Measure): string {
@@ -156,7 +181,7 @@ export function dataLine(m: Measure, site: SiteData): string {
 // ---------- page meta ----------
 
 export function metaTitle(site: SiteData): string {
-  return `Is Australia in a recession? ${site.verdicts.totalCount} measures, updated ${day(site.verdicts.generatedAt, true)}`;
+  return `Is Australia in a recession? ${site.verdicts.totalCount} measures, updated ${updatedDate(site)}`;
 }
 
 function readingPhrase(subject: string, m: GdpVerdict): string {
@@ -166,9 +191,9 @@ function readingPhrase(subject: string, m: GdpVerdict): string {
 }
 
 export function metaDescription(site: SiteData): string {
-  const { yesCount, totalCount, generatedAt, verdicts } = site.verdicts;
+  const { yesCount, totalCount, verdicts } = site.verdicts;
   const [tech, perCap, sahm] = verdicts;
-  const date = day(generatedAt, true);
+  const date = updatedDate(site);
   let lead: string;
   if (yesCount === 0) lead = `No on all ${word(totalCount)} measures as of ${date}`;
   else if (yesCount === totalCount) lead = `Yes on all ${word(totalCount)} measures as of ${date}`;
@@ -179,14 +204,75 @@ export function metaDescription(site: SiteData): string {
 
 // ---------- explainers ----------
 
-export function yesExplainer(m: Measure): string {
+const quarterNumber = (period: string): number => {
+  const { y, m } = month(period);
+  return y * 4 + Math.floor((m - 1) / 3);
+};
+const periodOf = (q: number): string => `${Math.floor(q / 4)}-${String((q % 4) * 3 + 3).padStart(2, "0")}`;
+const lastWord = (n: number): string => (n === 1 ? "once" : n === 2 ? "twice" : `${n} times`);
+
+/** The confirming quarters of past runs: the current run of YES quarters is not history. */
+function pastQuarters(m: GdpVerdict, record: TrackRecord): string[] {
+  const periods = m.id === "technical" ? record.technical.periods : record.perCapita.periods;
+  const first = quarterNumber(m.period) - Math.max(m.falls - 1, 0);
+  return periods.filter((p) => quarterNumber(p) < first || m.verdict !== "YES");
+}
+
+/** "March and June quarters of 2020" or "the December quarter of 2019 and the March quarter of 2020" for the last run's two quarters. */
+function lastRunQuarters(last: string): string {
+  const q = quarterNumber(last);
+  const before = month(periodOf(q - 1));
+  const now = month(last);
+  if (before.y === now.y) return `the ${LONG[before.m - 1]} and ${LONG[now.m - 1]} quarters of ${now.y}`;
+  return `the ${LONG[before.m - 1]} quarter of ${before.y} and the ${LONG[now.m - 1]} quarter of ${now.y}`;
+}
+
+/** The years a run of falling quarters touched: "2020", "2023 and 2024", "2022 to 2025". */
+function lastRunYears(past: string[]): string {
+  let start = past.length - 1;
+  while (start > 0 && quarterNumber(past[start]!) - quarterNumber(past[start - 1]!) === 1) start--;
+  const from = month(periodOf(quarterNumber(past[start]!) - 1)).y;
+  const to = month(past[past.length - 1]!).y;
+  if (from === to) return String(to);
+  return to - from === 1 ? `${from} and ${to}` : `${from} to ${to}`;
+}
+
+const sentenceList = (items: string[]): string => (items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`);
+
+/** The Sahm series the page's data starts from (ABS unemployment from 1978); it is a coverage fact, not a past event. */
+const SAHM_SINCE = 1978;
+
+function sahmHistory(record: TrackRecord): string {
+  const rows = record.sahm.rows.filter((r) => r.event !== "Now" && r.event !== "Not yet classified");
+  const fired = rows.filter((r) => r.ours === "Fired");
+  const recessions = fired.filter((r) => /^recession/i.test(r.event)).map((r) => r.years);
+  const slowdowns = fired.filter((r) => !/^recession/i.test(r.event)).map((r) => r.years);
+  const alarmRows = rows.filter((r) => r.ours.startsWith("False alarm"));
+  const alarms = alarmRows.reduce((n, r) => n + Number(/×(\d+)/.exec(r.ours)?.[1] ?? 1), 0);
+  const firedParts: string[] = [];
+  if (recessions.length) firedParts.push(`the ${sentenceList(recessions)} ${recessions.length === 1 ? "recession" : "recessions"}`);
+  if (slowdowns.length) firedParts.push(`the ${sentenceList(slowdowns)} ${slowdowns.length === 1 ? "slowdown" : "slowdowns"}`);
+  const parts: string[] = [];
+  if (firedParts.length) parts.push(`fired in ${firedParts.join(" and ")}`);
+  if (alarms) parts.push(`${firedParts.length ? "" : "fired "}${lastWord(alarms)} with no downturn, in ${sentenceList(alarmRows.map((r) => r.years))}`);
+  if (!parts.length) return `Since ${SAHM_SINCE} this has not fired before.`;
+  return `Since ${SAHM_SINCE} this has ${parts.join(", and ")}.`;
+}
+
+export function yesExplainer(m: Measure, record: TrackRecord): string {
   switch (m.id) {
-    case "technical":
-      return "This is the textbook definition of a recession. It last happened in the March and June quarters of 2020. It looks backwards: the quarters it describes are already over.";
-    case "per-capita":
-      return "Output per person is shrinking even if the whole economy isn't. This last happened in 2023 and 2024, when population growth kept total GDP rising.";
+    case "technical": {
+      const past = pastQuarters(m, record);
+      const when = past.length ? `It last happened in ${lastRunQuarters(past[past.length - 1]!)}.` : `It has not happened since ${record.technical.since}, the start of our data.`;
+      return `This is the textbook definition of a recession. ${when} It looks backwards: the quarters it describes are already over.`;
+    }
+    case "per-capita": {
+      const past = pastQuarters(m, record);
+      const when = past.length ? `This last happened in ${lastRunYears(past)}, when population growth kept total GDP rising.` : `This has not happened since ${record.perCapita.since}, the start of our data.`;
+      return `Output per person is shrinking even if the whole economy isn't. ${when}`;
+    }
     case "sahm":
-      return "Since 1978 this has fired in the 1982, 1990 and 2020 recessions and the 2009 slowdown, and once with no downturn, in 2001.";
+      return sahmHistory(record);
     default:
       return "";
   }
@@ -226,12 +312,12 @@ export function answerLine(site: SiteData): string {
 
 // ---------- footer ----------
 
-/** "Last updated 15 Dec 2026, 11:21pm AEDT", in Canberra time. */
-export function lastUpdatedLine(site: SiteData): string {
+/** "Last checked 15 Dec 2026, 5:00pm AEDT", in Canberra time, from the last time the pipeline ran. */
+export function lastCheckedLine(site: SiteData): string {
   const at = site.verdicts.generatedAt;
   const parts = new Intl.DateTimeFormat("en-AU", { timeZone: TZ, hour: "numeric", minute: "2-digit", hour12: true, timeZoneName: "short" }).formatToParts(new Date(at));
   const pick = (type: string) => parts.find((p) => p.type === type)!.value;
-  return `Last updated ${day(at, true)}, ${pick("hour")}:${pick("minute")}${pick("dayPeriod").toLowerCase().replace(/\./g, "")} ${pick("timeZoneName")}`;
+  return `Last checked ${day(at, true)}, ${pick("hour")}:${pick("minute")}${pick("dayPeriod").toLowerCase().replace(/\./g, "")} ${pick("timeZoneName")}`;
 }
 
 // ---------- changelog ----------

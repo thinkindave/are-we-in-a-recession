@@ -221,12 +221,12 @@ describe("metaTitle and metaDescription", () => {
     );
   });
   it("uses the Sydney date, not the UTC one", () => {
-    const site = edit(live, (s) => (s.verdicts.generatedAt = "2026-12-31T20:00:00Z"));
+    const site = edit(live, (s) => (s.verdicts.generatedAt = s.verdicts.dataUpdatedAt = "2026-12-31T20:00:00Z"));
     expect(metaTitle(site)).toBe("Is Australia in a recession? 3 measures, updated 1 Jan 2027");
   });
   it("uses short month names, never Sept, June or July", () => {
     const months = ["01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12"];
-    const out = months.map((m) => metaTitle(edit(live, (s) => (s.verdicts.generatedAt = `2026-${m}-15T02:00:00Z`))).split("updated ")[1]);
+    const out = months.map((m) => metaTitle(edit(live, (s) => (s.verdicts.generatedAt = s.verdicts.dataUpdatedAt = `2026-${m}-15T02:00:00Z`))).split("updated ")[1]);
     expect(out).toEqual(["15 Jan 2026", "15 Feb 2026", "15 Mar 2026", "15 Apr 2026", "15 May 2026", "15 Jun 2026", "15 Jul 2026", "15 Aug 2026", "15 Sep 2026", "15 Oct 2026", "15 Nov 2026", "15 Dec 2026"]);
   });
 });
@@ -241,13 +241,13 @@ describe("early warnings stay out of the headline copy", () => {
 
 describe("yesExplainer", () => {
   it("has the three explainers", () => {
-    expect(yesExplainer(tech)).toBe(
+    expect(yesExplainer(tech, live.trackRecord)).toBe(
       "This is the textbook definition of a recession. It last happened in the March and June quarters of 2020. It looks backwards: the quarters it describes are already over.",
     );
-    expect(yesExplainer(perCap)).toBe(
+    expect(yesExplainer(perCap, live.trackRecord)).toBe(
       "Output per person is shrinking even if the whole economy isn't. This last happened in 2023 and 2024, when population growth kept total GDP rising.",
     );
-    expect(yesExplainer(sahm)).toBe(
+    expect(yesExplainer(sahm, live.trackRecord)).toBe(
       "Since 1978 this has fired in the 1982, 1990 and 2020 recessions and the 2009 slowdown, and once with no downturn, in 2001.",
     );
   });

@@ -28,10 +28,10 @@ describe("fall runs", () => {
 
 describe("panel wording", () => {
   it("takes the numbers from the data", () => {
-    expect(ruleLine(sahm, site)).toBe("YES when the three-month average unemployment rate is at least 0.75 points above its lowest three-month average of the past 12 months.");
-    expect(ruleLine(jobs, site)).toBe("Warning when both readings reach 0.35 at once: unemployment up, and job ads down from their high of the past year.");
-    expect(ruleLine(tech, site)).toBe("YES when real GDP has fallen for two quarters in a row.");
-    expect(ruleLine(perCap, site)).toBe("YES when real GDP per person has fallen for two quarters in a row.");
+    expect(ruleLine(sahm)).toBe("YES when the three-month average unemployment rate is at least 0.75 points above its lowest three-month average of the past 12 months.");
+    expect(ruleLine(jobs)).toBe("Warning when both readings reach 0.35 at once: unemployment up, and job ads down from their high of the past year.");
+    expect(ruleLine(tech)).toBe("YES when real GDP has fallen for two quarters in a row.");
+    expect(ruleLine(perCap)).toBe("YES when real GDP per person has fallen for two quarters in a row.");
   });
   it("says how we got each state", () => {
     expect(stateWord(tech)).toBe("NO");

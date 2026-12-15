@@ -1,5 +1,5 @@
 /** Keeps the banner and the stale marks honest after the page was built. The page works without it. */
-import { bannerState, daysLate, isStale, staleLine, staleShort, type Releases, type SourceKind } from "../lib/timing";
+import { REFRESH_SHORT, REFRESH_TEXT, bannerState, daysLate, isNewer, isStale, staleLine, staleShort, type Releases, type SourceKind } from "../lib/timing";
 
 function setText(el: Element | null, text: string): void {
   if (el && el.textContent !== text) el.textContent = text;
@@ -50,15 +50,64 @@ function updateStale(now: Date): void {
   });
 }
 
+// ---------- a tab left open through a release ----------
+
+const CHECK_EVERY = 60_000;
+const CHECK_TIMEOUT = 5_000;
+let lastCheck = 0;
+let newer = false;
+
+/** Asks the server whether a newer build is out. Looks at most once a minute; any failure means "no". Never throws. */
+async function pageIsOld(banner: HTMLElement): Promise<boolean> {
+  if (newer) return true;
+  const started = Date.now();
+  if (started - lastCheck < CHECK_EVERY) return false;
+  lastCheck = started;
+  try {
+    const response = await fetch("/status.json", { cache: "no-store", signal: AbortSignal.timeout(CHECK_TIMEOUT) });
+    if (!response.ok) return false;
+    newer = isNewer(await response.json(), banner.dataset.generatedAt);
+  } catch {
+    return false;
+  }
+  return newer;
+}
+
+function showRefresh(banner: HTMLElement): void {
+  const bar = banner.querySelector<HTMLElement>(".bar");
+  setText(banner.querySelector("[data-banner-long]"), REFRESH_TEXT);
+  setText(banner.querySelector("[data-banner-short]"), REFRESH_SHORT);
+  if (banner.dataset.kind !== "refresh") banner.dataset.kind = "refresh";
+  const button = banner.querySelector<HTMLButtonElement>("[data-refresh]");
+  if (button) {
+    button.hidden = false;
+    button.onclick = () => location.reload();
+  }
+  if (bar?.hidden) bar.hidden = false;
+}
+
+async function updateBannerChecked(now: Date): Promise<void> {
+  const banner = document.querySelector<HTMLElement>("[data-banner]");
+  try {
+    if (banner?.dataset.releases) {
+      const state = newer || bannerState(now, JSON.parse(banner.dataset.releases) as Releases);
+      const waiting = state === true || state?.kind === "updating" || state?.kind === "delayed";
+      if (waiting && (await pageIsOld(banner))) {
+        showRefresh(banner);
+        return;
+      }
+    }
+  } catch {}
+  updateBanner(now);
+}
+
 function tick(): void {
   const now = new Date();
-  // The stale check comes first: it matters most. Each part is contained, and the banner keeps its built text if it fails.
+  // The stale check comes first and is synchronous: nothing about the banner or the network can hold it up.
   try {
     updateStale(now);
   } catch {}
-  try {
-    updateBanner(now);
-  } catch {}
+  updateBannerChecked(now).catch(() => {});
 }
 
 // Registered before the first tick, so nothing that goes wrong in it can stop the page from updating later.

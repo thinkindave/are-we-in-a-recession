@@ -25,7 +25,7 @@ export const GET: APIRoute = async () => {
       el("div", { fontFamily: "Newsreader", fontWeight: 500, fontSize: 84, lineHeight: 1.05, color: "#16191D", marginBottom: 32 }, "Is Australia in a recession?"),
       ...rows,
     ]),
-    el("div", { justifyContent: "space-between", fontSize: 26, color: "#3A414A" }, [el("div", {}, "areweinarecession.au"), el("div", {}, updatedLine(site))]),
+    el("div", { justifyContent: "space-between", fontSize: 26, color: "#3A414A" }, [el("div", {}, "areweinarecession.au"), el("div", {}, updatedLine(site, false))]),
   ]);
   const svg = await satori(tree as never, {
     width: 1200,

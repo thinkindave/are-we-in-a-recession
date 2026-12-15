@@ -59,7 +59,7 @@ export function stateWord(m: Measure): string {
   return m.id === "jobs-hiring" ? m.state : m.verdict;
 }
 
-export function ruleLine(m: Measure, _site?: SiteData): string {
+export function ruleLine(m: Measure): string {
   switch (m.id) {
     case "technical":
       return "YES when real GDP has fallen for two quarters in a row.";
@@ -89,7 +89,8 @@ export function formula(m: Measure): string[] {
 export function forecastLine(sahm: SahmVerdict, forecast: Charts["sahm"]["forecast"] | null | undefined): string | null {
   if (!forecast || forecast.month <= sahm.period) return null;
   const month = LONG[monthIndex(forecast.month)];
-  return `${month} needs unemployment of ${one(sahm.rateNeeded)}% to reach ${two(sahm.threshold)}. Our forecast, locked before release: ${one(forecast.rate)}% (${one(forecast.rateLow)}–${one(forecast.rateHigh)}%).`;
+  const ours = forecast.loggedAt ? "Our forecast, locked before release" : "Our forecast";
+  return `${month} needs unemployment of ${one(sahm.rateNeeded)}% to reach ${two(sahm.threshold)}. ${ours}: ${one(forecast.rate)}% (${one(forecast.rateLow)}–${one(forecast.rateHigh)}%).`;
 }
 
 export type Part = string | { text: string; href: string };
@@ -98,6 +99,8 @@ export interface Source {
   text: string;
 }
 
+/** The RBA staff note on the Sahm rule for Australia (FOI release). Its Graph 3 shows the US 0.50 threshold giving false positives in Australia. */
+export const RBA_STAFF_NOTE = "https://www.rba.gov.au/information/foi/disclosure-log/pdf/rba-ar-262742.pdf";
 const SMP = "https://www.rba.gov.au/publications/smp/";
 export const ABS_ANA = "https://www.abs.gov.au/statistics/economy/national-accounts/australian-national-accounts-national-income-expenditure-and-product/latest-release";
 export const ABS_LF = "https://www.abs.gov.au/statistics/labour/employment-and-unemployment/labour-force-australia/latest-release";
@@ -136,4 +139,9 @@ export function sourceList(m: Measure, site: SiteData): Source[] {
         source({ text: "RBA statistical tables (H5)", href: RBA }, ", for the vacancy rate used to rescale job ads."),
       ];
   }
+}
+
+/** "Why 0.75 and not the US 0.50: ..." with the staff note linked. */
+export function whyParts(threshold: number, usReference: number): Part[] {
+  return [`Why ${two(threshold)} and not the US ${two(usReference)}: `, { text: "RBA staff analysis", href: RBA_STAFF_NOTE }, ` found ${two(usReference)} gives too many false alarms in Australia. Both lines are shown.`];
 }

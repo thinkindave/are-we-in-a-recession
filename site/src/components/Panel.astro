@@ -4,7 +4,7 @@ import { jobsChart, jobsKey, sahmChart, sahmKey } from "../lib/charts/lines";
 import { sharedDomain } from "../lib/charts/scale";
 import type { SiteData } from "../lib/data";
 import { LOOK, colours } from "../lib/measures";
-import { forecastLine, formula, lastTimeLine, ruleLine, sourceList, stateWord } from "../lib/panels";
+import { forecastLine, formula, whyParts, lastTimeLine, ruleLine, sourceList, stateWord } from "../lib/panels";
 import type { Measure } from "../lib/copy";
 import TrackRecord from "./TrackRecord.astro";
 
@@ -38,14 +38,12 @@ if (measure.id === "technical") {
   svg = jobsChart(charts.jobs);
 }
 
-const rule = ruleLine(measure, site);
+const rule = ruleLine(measure);
 const extra =
   gdp ? "We compare the published figures, not rounded growth rates, so even a tiny fall counts." : measure.id === "jobs-hiring" ? "This is an early warning. It isn't counted in the answer." : "";
 const sahm = measure.id === "sahm" ? measure : null;
 const forecast = sahm ? forecastLine(sahm, charts.sahm.forecast) : null;
-const why = sahm
-  ? `Why ${charts.sahm.threshold.toFixed(2)} and not the US ${charts.sahm.usReference.toFixed(2)}: RBA staff analysis found ${charts.sahm.usReference.toFixed(2)} gives too many false alarms in Australia. Both lines are shown.`
-  : "";
+const why = sahm ? whyParts(charts.sahm.threshold, charts.sahm.usReference) : [];
 const lastTime = measure.id === "technical" ? lastTimeLine(measure, site.trackRecord.technical.periods) : null;
 const sources = sourceList(measure, site);
 ---
@@ -69,7 +67,7 @@ const sources = sourceList(measure, site);
       </p>
       {lastTime && <p class="aside">{lastTime}</p>}
       {measure.id === "per-capita" && <p class="aside">Why it's here: population growth can keep total GDP rising while each person's share shrinks.</p>}
-      {sahm && <p class="aside">{why}</p>}
+      {sahm && <p class="aside">{why.map((p) => (typeof p === "string" ? p : <a href={p.href}>{p.text}</a>))}</p>}
       {forecast && <p class="aside">{forecast}</p>}
     </div>
     <div class="below">
@@ -184,6 +182,13 @@ const sources = sourceList(measure, site);
   }
   .aside {
     color: var(--text-secondary);
+  }
+  .aside a {
+    display: inline-block;
+    min-height: 44px;
+    line-height: 44px;
+    vertical-align: middle;
+    color: var(--data);
   }
   .chart :global(.chart-key) {
     display: flex;

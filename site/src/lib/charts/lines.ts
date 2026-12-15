@@ -461,7 +461,7 @@ const keyItem = (svg: string, text: string) => `<li>${svg}<span>${esc(text)}</sp
 export function sahmKey(data: SahmData): string {
   const paths = { rba: data.paths?.rba ?? [], flat: data.paths?.flat ?? [], rising: data.paths?.rising ?? [] };
   const items = [keyItem(keyLine("var(--ink)", 2.5), "Actual")];
-  if (paths.rba.length) items.push(keyItem(keyLine("var(--data)", 2, "7 3"), "If the RBA forecast holds"));
+  if (paths.rba.length) items.push(keyItem(keyLine("var(--data)", 2, "7 3"), data.rbaPublished ? `If the RBA's ${longMonth(data.rbaPublished)} forecast holds` : "If the RBA forecast holds"));
   if (paths.flat.length) items.push(keyItem(keyLine("var(--muted)", 2, "1.5 3.5"), `If unemployment stays at ${paths.flat[0]!.rate.toFixed(1)}%`));
   if (paths.rising.length) items.push(keyItem(keyLine("var(--text-secondary)", 2, "10 3 2 3"), "If it rises 0.1 a month"));
   if (data.forecast) {
