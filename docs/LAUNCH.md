@@ -27,7 +27,7 @@ A **public** repository is recommended, because the design promises published co
 3. On github.com, create a new repository (public, no README, no licence file added by GitHub, since the project has its own files). Copy its address.
 4. Tell Claude to push the project, or ask for the two commands. Nothing is pushed until you say so.
 
-What it should look like when it worked: the repository page shows the project files, a `.github/workflows` folder, and an Actions tab with two workflows, "Update data" and "Freshness check".
+What it should look like when it worked: the repository page shows the project files, a `.github/workflows` folder, and an Actions tab with three workflows: one that tests the code, "Update data" and "Freshness check".
 
 If you see an error about permissions or sign-in: sign in to GitHub in the terminal as it asks, then try again.
 
@@ -66,7 +66,7 @@ What it should look like when it worked: in Cloudflare the domain shows as Activ
 
 If it still says pending after a day: check that the two nameservers at VentraIP match Cloudflare's exactly, with no spaces, and that VentraIP's own nameservers are gone. (**check this on screen**: .au domains sometimes need DNSSEC left off at the registrar while you switch.)
 
-Also check that `https://www.areweinarecession.au/` isn't expected to work: only the plain address is the canonical one. If you want `www` to redirect, ask Claude.
+`https://www.areweinarecession.au/` won't work yet, because only the plain address is set up. If you want `www` to redirect to it, ask Claude.
 
 ## 5. Test the failure alert (before switching the daily checks on)
 
@@ -79,6 +79,8 @@ The safe way, changing no code and no settings:
 3. Within a few minutes you should get an email from GitHub saying the run failed.
 
 What it should look like when it worked: a red cross on the run, and the email. Undoing it needs nothing: the failed run is only a record.
+
+This proves emails work for runs you start yourself. GitHub emails failures of the *scheduled* runs to whoever last changed the schedule in the workflow file, so the project must be pushed from your own GitHub account.
 
 If the site is already live, so the check goes green: that proves the site is fresh, not that alerts work. In that case, to test alerts with no code change, open Actions, "Update data", Run workflow on `main`, and watch that it finishes green; then rely on the first genuine failure to prove the email, and check your notification settings in step 2 again.
 
