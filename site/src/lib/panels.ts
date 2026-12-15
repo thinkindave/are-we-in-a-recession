@@ -1,5 +1,5 @@
 import type { Measure } from "./copy";
-import type { Charts, SiteData, SahmVerdict } from "./data";
+import type { Charts, GdpVerdict, SiteData, SahmVerdict } from "./data";
 
 /** Wording for the measure panels. Pure: every number comes from the data passed in. */
 
@@ -25,9 +25,10 @@ export function dayName(iso: string): string {
   return `${d} ${LONG[m! - 1]} ${y}`;
 }
 
+/** Whole quarters since year 0: March is 0, June 1, September 2, December 3. */
 const quarterNumber = (period: string): number => {
   const [y, m] = period.split("-").map(Number);
-  return y! * 4 + (m! - 1) / 3;
+  return y! * 4 + Math.floor((m! - 1) / 3);
 };
 
 /** Quarters that confirmed a second fall, as "June quarter 1991", with runs of consecutive quarters joined by "to". */
@@ -39,6 +40,18 @@ export function fallRuns(periods: string[]): string[] {
     else runs.push([period]);
   }
   return runs.map((run) => (run.length === 1 ? quarterName(run[0]!) : `${quarterName(run[0]!)} to ${quarterName(run[run.length - 1]!)}`));
+}
+
+/** "Last time: March and June quarters 2020." from the last confirming quarter; null while the verdict is YES or there is no history. */
+export function lastTimeLine(m: GdpVerdict, periods: string[]): string | null {
+  const last = periods[periods.length - 1];
+  if (m.verdict === "YES" || !last) return null;
+  const [y, mo] = last.split("-").map(Number);
+  const prevYear = mo! <= 3 ? y! - 1 : y!;
+  const prevMonth = mo! <= 3 ? mo! + 9 : mo! - 3;
+  const first = LONG[prevMonth - 1]!;
+  if (prevYear === y) return `Last time: ${first} and ${LONG[mo! - 1]} quarters ${y}.`;
+  return `Last time: ${quarterName(`${prevYear}-${String(prevMonth).padStart(2, "0")}`)} and ${quarterName(last)}.`;
 }
 
 /** The state word in "how we got NO": the verdict, or Quiet/Warning for the early warning. */
@@ -85,6 +98,7 @@ export interface Source {
   text: string;
 }
 
+const SMP = "https://www.rba.gov.au/publications/smp/";
 const ABS_ANA = "https://www.abs.gov.au/statistics/economy/national-accounts/australian-national-accounts-national-income-expenditure-and-product/latest-release";
 const ABS_LF = "https://www.abs.gov.au/statistics/labour/employment-and-unemployment/labour-force-australia/latest-release";
 const RBA = "https://www.rba.gov.au/statistics/tables/";
@@ -108,11 +122,17 @@ export function sourceList(m: Measure, site: SiteData): Source[] {
       return [
         source({ text: "ABS Labour Force", href: ABS_LF }, `, latest data ${monthName(labour.latest)}.`),
         source("If the ABS can't be reached we use the same series from the ", { text: "RBA statistical tables (H5)", href: RBA }, "."),
+        source({ text: "RBA forecasts, Statement on Monetary Policy", href: SMP }, "."),
       ];
     default:
       return [
         source({ text: "Indeed Hiring Lab", href: INDEED }, ", ", { text: "CC BY 4.0", href: CC }, `, rescaled by us. Latest data ${dayName(job_ads.latest)}.`),
-        source({ text: "ABS Labour Force", href: ABS_LF }, `, for unemployment, latest data ${monthName(labour.latest)}.`),
+        source(
+          { text: "ABS Labour Force", href: ABS_LF },
+          `, for unemployment, latest data ${monthName(labour.latest)}. If the ABS can't be reached we use the same series from the `,
+          { text: "RBA statistical tables (H5)", href: RBA },
+          ".",
+        ),
         source({ text: "RBA statistical tables (H5)", href: RBA }, ", for the vacancy rate used to rescale job ads."),
       ];
   }

@@ -4,7 +4,7 @@ import { jobsChart, jobsKey, sahmChart, sahmKey } from "../lib/charts/lines";
 import { sharedDomain } from "../lib/charts/scale";
 import type { SiteData } from "../lib/data";
 import { LOOK, colours } from "../lib/measures";
-import { forecastLine, formula, ruleLine, sourceList, stateWord } from "../lib/panels";
+import { forecastLine, formula, lastTimeLine, ruleLine, sourceList, stateWord } from "../lib/panels";
 import type { Measure } from "../lib/copy";
 import TrackRecord from "./TrackRecord.astro";
 
@@ -46,6 +46,7 @@ const forecast = sahm ? forecastLine(sahm, charts.sahm.forecast) : null;
 const why = sahm
   ? `Why ${charts.sahm.threshold.toFixed(2)} and not the US ${charts.sahm.usReference.toFixed(2)}: RBA staff analysis found ${charts.sahm.usReference.toFixed(2)} gives too many false alarms in Australia. Both lines are shown.`
   : "";
+const lastTime = measure.id === "technical" ? lastTimeLine(measure, site.trackRecord.technical.periods) : null;
 const sources = sourceList(measure, site);
 ---
 
@@ -66,7 +67,7 @@ const sources = sourceList(measure, site);
       <p class="formula" data-part="formula">
         {formula(measure).map((line) => <span>{line}</span>)}
       </p>
-      {measure.id === "technical" && <p class="aside">Last time: March and June quarters 2020.</p>}
+      {lastTime && <p class="aside">{lastTime}</p>}
       {measure.id === "per-capita" && <p class="aside">Why it's here: population growth can keep total GDP rising while each person's share shrinks.</p>}
       {sahm && <p class="aside">{why}</p>}
       {forecast && <p class="aside">{forecast}</p>}

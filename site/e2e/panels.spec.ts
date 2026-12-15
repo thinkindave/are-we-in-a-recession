@@ -136,3 +136,30 @@ test.describe("with JavaScript off", () => {
     await expect(panel(page, "sahm").locator('[data-part="chart"] svg').first()).toBeVisible();
   });
 });
+
+for (const width of [360, 390]) {
+  test(`at ${width} both history tables show every column without scrolling`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/");
+    await openAll(page);
+    const boxes = page.locator("details.panel .scroll");
+    expect(await boxes.count()).toBe(2);
+    for (let i = 0; i < 2; i++) {
+      const box = boxes.nth(i);
+      const sizes = await box.evaluate((e) => ({ scroll: e.scrollWidth, client: e.clientWidth }));
+      expect(sizes.scroll).toBeLessThanOrEqual(sizes.client);
+      const cells = await box.locator("tr").evaluateAll((rows) =>
+        rows.map((r) => {
+          const last = r.lastElementChild!.getBoundingClientRect();
+          return { right: last.right, left: last.left };
+        }),
+      );
+      for (const c of cells) {
+        expect(c.left).toBeGreaterThanOrEqual(0);
+        expect(c.right).toBeLessThanOrEqual(width);
+      }
+      const fonts = await box.locator("th, td").evaluateAll((els) => els.map((e) => parseFloat(getComputedStyle(e).fontSize)));
+      for (const f of fonts) expect(f).toBeGreaterThanOrEqual(12);
+    }
+  });
+}

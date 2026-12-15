@@ -1,7 +1,7 @@
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { loadSite } from "../src/lib/data";
-import { fallRuns, forecastLine, quarterName, ruleLine, sourceList, stateWord } from "../src/lib/panels";
+import { fallRuns, forecastLine, lastTimeLine, quarterName, ruleLine, sourceList, stateWord } from "../src/lib/panels";
 
 const site = loadSite(resolve(__dirname, "..", "..", "data", "published"));
 const [tech, perCap, sahm] = site.verdicts.verdicts;
@@ -50,5 +50,32 @@ describe("panel wording", () => {
     const j = sourceList(jobs, site).map((x) => x.text).join(" ");
     expect(j).toContain("4 December 2026");
     expect(j).toContain("rescaled by us");
+  });
+});
+
+describe("last time line", () => {
+  it("names the confirming quarter and the one before it, from the data", () => {
+    expect(lastTimeLine(tech, site.trackRecord.technical.periods)).toBe("Last time: March and June quarters 2020.");
+  });
+  it("crosses a year end", () => {
+    expect(lastTimeLine(tech, ["2026-12", "2027-03"])).toBe("Last time: December quarter 2026 and March quarter 2027.");
+  });
+  it("is left out when the verdict is YES, or there is no history", () => {
+    expect(lastTimeLine({ ...tech, verdict: "YES" }, ["2020-06"])).toBeNull();
+    expect(lastTimeLine(tech, [])).toBeNull();
+  });
+});
+
+describe("more sources", () => {
+  it("adds the RBA forecasts to the Sahm panel, linked to the SMP page, with no month", () => {
+    const list = sourceList(sahm, site);
+    const f = list.find((x) => x.text.includes("RBA forecasts, Statement on Monetary Policy"))!;
+    expect(f).toBeTruthy();
+    expect(f.parts).toContainEqual({ text: "RBA forecasts, Statement on Monetary Policy", href: "https://www.rba.gov.au/publications/smp/" });
+  });
+  it("gives the jobs unemployment line the H5 fallback sentence", () => {
+    const list = sourceList(jobs, site);
+    const u = list.find((x) => x.text.startsWith("ABS Labour Force"))!;
+    expect(u.text).toContain("If the ABS can't be reached we use the same series from the RBA statistical tables (H5).");
   });
 });
