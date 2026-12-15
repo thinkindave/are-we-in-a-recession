@@ -57,7 +57,7 @@ jobs:
           echo "Pipeline exit code $code ($kind run)."
           if [ -s "$RUNNER_TEMP/pipeline.err" ]; then
             echo "Pipeline messages:"
-            sed 's/^/    /' "$RUNNER_TEMP/pipeline.err"
+            sed 's/^/    | /' "$RUNNER_TEMP/pipeline.err"
           fi
 
       - name: Decide what to do
@@ -77,7 +77,7 @@ jobs:
               echo
               echo "Pipeline messages:"
               echo
-              sed 's/^/    /' "$RUNNER_TEMP/pipeline.err"
+              sed 's/^/    | /' "$RUNNER_TEMP/pipeline.err"
             fi
           } >> "$GITHUB_STEP_SUMMARY"
           cat "$GITHUB_OUTPUT"

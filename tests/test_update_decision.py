@@ -167,3 +167,11 @@ def test_no_release_can_be_overdue_during_the_polling_window():
     assert overdue(last_poll, held, calendar) == []
     assert overdue(full_run, held, calendar) == []
     assert overdue(next_day, held, calendar) == ["labour"]
+
+
+def test_pipeline_messages_cannot_become_workflow_commands():
+    """The runner trims leading spaces before looking for "::", so logged text needs a visible marker."""
+    lines = (REPO / ".github" / "workflows" / "update.yml").read_text().splitlines()
+    printed = [line.strip() for line in lines if "pipeline.err" in line and line.strip().startswith(("sed", "cat"))]
+    assert len(printed) == 2
+    assert all(line.startswith("sed 's/^/    | /'") for line in printed)
