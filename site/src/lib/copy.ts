@@ -9,8 +9,8 @@ const SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "O
 const LONG = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
 
-/** Used only when no GDP measure has started falling, so the data cannot say how many falls are needed. */
-const DEFAULT_FALLS_NEEDED = 2;
+/** Two falling quarters in a row is the definition of a recession, not a tunable threshold. */
+const FALLS_NEEDED = 2;
 
 // ---------- dates ----------
 
@@ -55,13 +55,6 @@ function size(change: number): { kind: "flat" | "tiny" | "full"; text: string } 
   return { kind: "full", text: `${text}%` };
 }
 
-function fallsNeeded(site: SiteData): number {
-  for (const v of site.verdicts.verdicts) {
-    if (v.id !== "sahm" && v.progress > 0) return Math.round(v.falls / v.progress);
-  }
-  return DEFAULT_FALLS_NEEDED;
-}
-
 function gdpSubject(m: GdpVerdict): string {
   return m.id === "technical" ? "GDP" : "Output per person";
 }
@@ -90,8 +83,7 @@ export function closestLine(site: SiteData): string {
   if (best.id === "sahm") {
     return `The closest to tipping is the Sahm indicator: ${two(best.reading)} of the ${two(best.threshold)} that signals a recession.`;
   }
-  const needed = fallsNeeded(site);
-  return `The closest to tipping is the ${best.id} measure: ${best.falls} of the ${needed} falling quarters needed.`;
+  return `The closest to tipping is the ${best.id} measure: ${best.falls} of the ${FALLS_NEEDED} falling quarters needed.`;
 }
 
 export function disagreeLine(site: SiteData): string | null {
@@ -99,33 +91,32 @@ export function disagreeLine(site: SiteData): string | null {
   return yesCount > 0 && yesCount < totalCount ? "The measures disagree, and this page doesn't pick between them." : null;
 }
 
-function pastTrigger(m: Measure, site: SiteData): boolean {
+function pastTrigger(m: Measure): boolean {
   if (m.id === "sahm") return m.verdict === "YES";
   if (m.id === "jobs-hiring") return m.state === "Warning";
-  return m.falls >= fallsNeeded(site);
+  return m.verdict === "YES";
 }
 
-export function needLine(m: Measure, site: SiteData): string {
+export function needLine(m: Measure): string {
   if (m.id === "jobs-hiring") {
-    return pastTrigger(m, site) ? `${two(m.reading)}, past the ${two(m.threshold)} trigger` : `${two(m.reading)} of the ${two(m.threshold)} needed`;
+    return pastTrigger(m) ? `${two(m.reading)}, past the ${two(m.threshold)} trigger` : `${two(m.reading)} of the ${two(m.threshold)} needed`;
   }
   if (m.id === "sahm") {
-    return pastTrigger(m, site) ? `${two(m.reading)}, past the ${two(m.threshold)} trigger` : `${two(m.reading)} of the ${two(m.threshold)} needed`;
+    return pastTrigger(m) ? `${two(m.reading)}, past the ${two(m.threshold)} trigger` : `${two(m.reading)} of the ${two(m.threshold)} needed`;
   }
-  const needed = fallsNeeded(site);
-  if (pastTrigger(m, site)) return cap(`${word(needed)} falling quarters in a row`);
-  return `${m.falls} of the ${needed} falling quarters needed`;
+  if (pastTrigger(m)) return cap(`${word(m.falls)} falling quarters in a row`);
+  return `${m.falls} of the ${FALLS_NEEDED} falling quarters needed`;
 }
 
 /** Compact rows for phones. */
-export function phoneLine(m: Measure, site: SiteData): string {
-  if (pastTrigger(m, site)) return needLine(m, site);
+export function phoneLine(m: Measure): string {
+  if (pastTrigger(m)) return needLine(m);
   if (m.id === "jobs-hiring") return `${two(m.reading)} of ${two(m.threshold)}`;
-  if (m.id === "sahm") return needLine(m, site);
-  return `${m.falls} of ${fallsNeeded(site)} falls needed`;
+  if (m.id === "sahm") return needLine(m);
+  return `${m.falls} of ${FALLS_NEEDED} falls needed`;
 }
 
-export function meaningLine(m: Measure, _site: SiteData): string {
+export function meaningLine(m: Measure): string {
   if (m.id !== "sahm" && m.id !== "jobs-hiring") {
     const { m: mo } = month(m.period);
     return `${gdpSentence(m)} in the ${LONG[mo - 1]} quarter.`;

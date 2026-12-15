@@ -77,45 +77,62 @@ describe("disagreeLine", () => {
 
 describe("needLine and phoneLine", () => {
   it("reads for live", () => {
-    expect(needLine(tech, live)).toBe("0 of the 2 falling quarters needed");
-    expect(needLine(perCap, live)).toBe("1 of the 2 falling quarters needed");
-    expect(needLine(sahm, live)).toBe("0.60 of the 0.75 needed");
-    expect(needLine(jobs, live)).toBe("0.01 of the 0.35 needed");
-    expect(phoneLine(tech, live)).toBe("0 of 2 falls needed");
-    expect(phoneLine(perCap, live)).toBe("1 of 2 falls needed");
-    expect(phoneLine(sahm, live)).toBe("0.60 of the 0.75 needed");
-    expect(phoneLine(jobs, live)).toBe("0.01 of 0.35");
+    expect(needLine(tech)).toBe("0 of the 2 falling quarters needed");
+    expect(needLine(perCap)).toBe("1 of the 2 falling quarters needed");
+    expect(needLine(sahm)).toBe("0.60 of the 0.75 needed");
+    expect(needLine(jobs)).toBe("0.01 of the 0.35 needed");
+    expect(phoneLine(tech)).toBe("0 of 2 falls needed");
+    expect(phoneLine(perCap)).toBe("1 of 2 falls needed");
+    expect(phoneLine(sahm)).toBe("0.60 of the 0.75 needed");
+    expect(phoneLine(jobs)).toBe("0.01 of 0.35");
   });
   it("reads once past the trigger", () => {
     const [t, p, s] = yes.verdicts.verdicts;
-    expect(needLine(t, yes)).toBe("Two falling quarters in a row");
-    expect(needLine(p, yes)).toBe("Two falling quarters in a row");
-    expect(needLine(s, yes)).toBe("0.81, past the 0.75 trigger");
-    expect(phoneLine(t, yes)).toBe("Two falling quarters in a row");
-    expect(phoneLine(s, yes)).toBe("0.81, past the 0.75 trigger");
-    expect(needLine(warning.verdicts.warnings[0], warning)).toBe("0.41, past the 0.35 trigger");
-    expect(phoneLine(warning.verdicts.warnings[0], warning)).toBe("0.41, past the 0.35 trigger");
+    expect(needLine(t)).toBe("Two falling quarters in a row");
+    expect(needLine(p)).toBe("Two falling quarters in a row");
+    expect(needLine(s)).toBe("0.81, past the 0.75 trigger");
+    expect(phoneLine(t)).toBe("Two falling quarters in a row");
+    expect(phoneLine(s)).toBe("0.81, past the 0.75 trigger");
+    expect(needLine(warning.verdicts.warnings[0])).toBe("0.41, past the 0.35 trigger");
+    expect(phoneLine(warning.verdicts.warnings[0])).toBe("0.41, past the 0.35 trigger");
   });
-  it("still works for a GDP measure when no falls have happened at all", () => {
+  it("counts the real falls once past two, never 3 of 3", () => {
+    const site = edit(live, (s) => {
+      Object.assign(gdp(s, 0), { falls: 3, progress: 1, verdict: "YES" });
+    });
+    expect(needLine(gdp(site, 0))).toBe("Three falling quarters in a row");
+    expect(phoneLine(gdp(site, 0))).toBe("Three falling quarters in a row");
+    const many = edit(site, (s) => (gdp(s, 0).falls = 11));
+    expect(needLine(gdp(many, 0))).toBe("11 falling quarters in a row");
+  });
+  it("measures a NO verdict against two falls whatever the data's progress", () => {
+    const site = edit(live, (s) => {
+      gdp(s, 1).falls = 1;
+      gdp(s, 1).progress = 1;
+    });
+    expect(needLine(gdp(site, 1))).toBe("1 of the 2 falling quarters needed");
+    expect(phoneLine(gdp(site, 1))).toBe("1 of 2 falls needed");
+  });
+  it("says 0 of 2 for a GDP measure when no falls have happened at all", () => {
     const site = edit(live, (s) => {
       gdp(s, 1).falls = 0;
       gdp(s, 1).progress = 0;
     });
-    expect(needLine(gdp(site, 0), site)).toBe("0 of the 2 falling quarters needed");
+    expect(needLine(gdp(site, 0))).toBe("0 of the 2 falling quarters needed");
   });
 });
 
 describe("meaningLine", () => {
   it("reads for live", () => {
-    expect(meaningLine(tech, live)).toBe("GDP grew 0.3% in the September quarter.");
-    expect(meaningLine(perCap, live)).toBe("Output per person slipped by less than 0.1% in the September quarter.");
-    expect(meaningLine(sahm, live)).toBe("Unemployment is 4.9%, up from 4.1% in January.");
-    expect(meaningLine(jobs, live)).toBe("Job ads are up 6.1% on a year ago, so hiring isn't falling.");
+    expect(meaningLine(tech)).toBe("GDP grew 0.3% in the September quarter.");
+    expect(meaningLine(perCap)).toBe("Output per person slipped by less than 0.1% in the September quarter.");
+    expect(meaningLine(sahm)).toBe("Unemployment is 4.9%, up from 4.1% in January.");
+    expect(meaningLine(jobs)).toBe("Job ads are up 6.1% on a year ago, so hiring isn't falling.");
   });
   it("covers every GDP size and direction", () => {
     const withReading = (id: 0 | 1, reading: number) => {
       const site = edit(live, (s) => (gdp(s, id).reading = reading));
-      return meaningLine(gdp(site, id), site).replace(" in the September quarter.", "");
+      return meaningLine(gdp(site, id)).replace(" in the September quarter.", "");
     };
     expect(withReading(0, 0)).toBe("GDP was flat");
     expect(withReading(0, -0.4)).toBe("GDP fell 0.4%");
@@ -132,7 +149,7 @@ describe("meaningLine", () => {
         sah(s).rate = rate;
         sah(s).lowMonth = lowMonth;
       });
-      return meaningLine(sah(site), site);
+      return meaningLine(sah(site));
     };
     expect(withRate(4.1)).toBe("Unemployment is 4.1%, level with its low of the past year.");
     expect(withRate(4.0)).toBe("Unemployment is 4.0%, its lowest in a year.");
@@ -146,7 +163,7 @@ describe("meaningLine", () => {
         s.verdicts.warnings[0].adsYearChange = change;
         s.verdicts.warnings[0].state = state;
       });
-      return meaningLine(site.verdicts.warnings[0], site);
+      return meaningLine(site.verdicts.warnings[0]);
     };
     expect(withAds(-3.2, "Warning")).toBe("Job ads are down 3.2% on a year ago.");
     expect(withAds(-3.2)).toBe("Job ads are down 3.2% on a year ago.");
@@ -191,6 +208,16 @@ describe("metaTitle and metaDescription", () => {
     );
     expect(metaDescription(disagree)).toBe(
       "Yes on 1 of 3 measures as of 15 Dec 2026: GDP up 0.3%, GDP per person down less than 0.1%, Sahm indicator 0.81 (trigger 0.75).",
+    );
+  });
+  it("words a tiny rise and an exactly flat quarter", () => {
+    const tiny = edit(live, (s) => (gdp(s, 0).reading = 0.04));
+    expect(metaDescription(tiny)).toBe(
+      "No on all three measures as of 15 Dec 2026: GDP up less than 0.1%, GDP per person down less than 0.1%, Sahm indicator 0.60 (trigger 0.75).",
+    );
+    const flat = edit(live, (s) => (gdp(s, 0).reading = 0));
+    expect(metaDescription(flat)).toBe(
+      "No on all three measures as of 15 Dec 2026: GDP flat, GDP per person down less than 0.1%, Sahm indicator 0.60 (trigger 0.75).",
     );
   });
   it("uses the Sydney date, not the UTC one", () => {
