@@ -106,3 +106,55 @@ describe("staleness", () => {
     expect(staleShort(1)).toBe("1 day late");
   });
 });
+
+describe("staleness never fails silently", () => {
+  it.each(["garbage", "", undefined as unknown as string])("treats %j as stale", (bad) => {
+    expect(isStale(at("2026-12-15T07:00:00Z"), { staleAfter: bad })).toBe(true);
+  });
+  it("cannot work out days late from a bad date, and says so without NaN", () => {
+    expect(daysLate(at("2026-12-15T07:00:00Z"), { staleAfter: "garbage" })).toBeNull();
+    expect(staleLine("labour", "2026-10", null)).toBe("This data may be out of date.");
+    expect(staleShort(null)).toBe("may be out of date");
+  });
+});
+
+describe("a release already covered by the data", () => {
+  it("shows nothing when latest already covers nextPeriod", () => {
+    const covered = { latest: "2026-11", nextRelease: RELEASE, nextPeriod: "2026-11" };
+    expect(bannerState(at(RELEASE), { labour: covered, gdp: far })).toBeNull();
+    expect(bannerState(at("2026-12-15T07:00:00Z"), { labour: { ...covered, latest: "2026-12" }, gdp: far })).toBeNull();
+  });
+});
+
+describe("daylight saving", () => {
+  const rel = (nextRelease: string) => ({ labour: { latest: "2026-08", nextRelease, nextPeriod: "2026-09" }, gdp: { ...far, nextRelease: "2027-09-01T00:30:00Z" } });
+  // Sydney moves to AEDT at 2am on Sunday 4 October 2026 and back to AEST at 3am on Sunday 4 April 2027.
+  it("October: now is AEST, the release is AEDT", () => {
+    const r = rel("2026-10-05T00:30:00Z"); // 11:30am AEDT, Monday
+    const s = bannerState(at("2026-10-01T00:00:00Z"), r)!;
+    expect(s.kind).toBe("upcoming");
+    expect(s.text).toBe("New jobs data is out Monday 5 October at 11:30am AEDT. The Sahm verdict updates soon after.");
+    expect(bannerState(at("2026-10-04T12:59:59.999Z"), r)?.kind).toBe("upcoming");
+    expect(bannerState(at("2026-10-04T13:00:00Z"), r)?.kind).toBe("today"); // midnight AEDT
+  });
+  it("October: a release still in AEST, the day before the change", () => {
+    const r = rel("2026-10-03T01:30:00Z"); // 11:30am AEST, Saturday
+    expect(bannerState(at("2026-10-01T00:00:00Z"), r)?.text).toContain("Saturday 3 October at 11:30am AEST.");
+    expect(bannerState(at("2026-10-02T13:59:59.999Z"), r)?.kind).toBe("upcoming");
+    expect(bannerState(at("2026-10-02T14:00:00Z"), r)?.kind).toBe("today"); // midnight AEST
+  });
+  it("April: now is AEDT, the release is AEST", () => {
+    const r = rel("2027-04-05T01:30:00Z"); // 11:30am AEST, Monday
+    expect(bannerState(at("2027-04-01T00:00:00Z"), r)?.text).toBe(
+      "New jobs data is out Monday 5 April at 11:30am AEST. The Sahm verdict updates soon after.",
+    );
+    expect(bannerState(at("2027-04-04T13:59:59.999Z"), r)?.kind).toBe("upcoming");
+    expect(bannerState(at("2027-04-04T14:00:00Z"), r)?.kind).toBe("today"); // midnight AEST
+  });
+  it("April: a release still in AEDT, the day before the change", () => {
+    const r = rel("2027-04-03T00:30:00Z"); // 11:30am AEDT, Saturday
+    expect(bannerState(at("2027-04-01T00:00:00Z"), r)?.text).toContain("Saturday 3 April at 11:30am AEDT.");
+    expect(bannerState(at("2027-04-02T12:59:59.999Z"), r)?.kind).toBe("upcoming");
+    expect(bannerState(at("2027-04-02T13:00:00Z"), r)?.kind).toBe("today"); // midnight AEDT
+  });
+});

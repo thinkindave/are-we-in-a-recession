@@ -212,3 +212,94 @@ test("the page's JavaScript, inline included, is under 100 KB", async ({ page })
   expect(total).toBeGreaterThan(0);
   expect(total).toBeLessThan(100 * 1024);
 });
+
+// ---------- a bad date or missing attribute must not switch the warning off ----------
+
+type Pg = import("@playwright/test").Page;
+async function mutateHtml(page: Pg, edit: (html: string) => string) {
+  await page.route("**/", async (route) => {
+    const response = await route.fetch();
+    const { "content-length": _drop, ...headers } = response.headers();
+    await route.fulfill({ status: response.status(), headers, body: edit(await response.text()) });
+  });
+}
+const LABOUR = 'data-stale-after="2026-12-24T00:30:00Z"';
+
+const BROKEN: [string, (html: string) => string][] = [
+  ["an invalid data-stale-after on one card", (h) => h.replace(LABOUR, 'data-stale-after="not a date"')],
+  ["a missing data-stale-after on one card", (h) => h.replace(LABOUR, "")],
+];
+
+for (const [name, edit] of BROKEN) {
+  test.describe(name, () => {
+    test("that card is stale, the others go stale on time, and a tab left open still updates", async ({ page }) => {
+      await mutateHtml(page, edit);
+      await page.goto("/");
+      const sahm = page.locator("[data-verdict-card][data-source='labour']");
+      const gdp = page.locator("[data-verdict-card][data-source='gdp']").first();
+      const ads = page.locator("[data-testid='early-warning']");
+      // 15 Dec: only the broken card is stale, and it says so without NaN or undefined.
+      await expect(sahm).toHaveAttribute("data-stale", "");
+      await expect(sahm.locator("[data-stale-line]")).toHaveText("This data may be out of date.");
+      await expect(sahm.locator("[data-stale-short]")).toHaveText("may be out of date");
+      await expect(gdp).not.toHaveAttribute("data-stale", "");
+      await expect(ads).not.toHaveAttribute("data-stale", "");
+      // The tab stays open; time passes to 13 Feb. Job ads go stale, GDP does not.
+      await page.clock.setFixedTime(new Date("2027-02-13T07:00:00Z"));
+      await page.clock.fastForward(60_000);
+      await expect(ads).toHaveAttribute("data-stale", "");
+      await expect(ads.locator("[data-stale-line]")).toHaveText(/^Data is \d+ days late\. Last good: 4 Dec\.$/);
+      await expect(gdp).not.toHaveAttribute("data-stale", "");
+      // And on to March: GDP goes stale at the right time.
+      await page.clock.setFixedTime(new Date("2027-03-10T00:30:00Z"));
+      await page.clock.fastForward(60_000);
+      await expect(gdp).toHaveAttribute("data-stale", "");
+      await expect(gdp.locator("[data-stale-line]")).toHaveText("Data is 7 days late. Last good: September quarter.");
+      const all = await page.locator("main").innerText();
+      expect(all).not.toMatch(/NaN|undefined/);
+    });
+  });
+}
+
+test.describe("malformed data-releases", () => {
+  test("the banner keeps its built text and the stale warning still works", async ({ page }) => {
+    await mutateHtml(page, (h) => h.replace(/data-releases="[^"]*"/, 'data-releases="{oops"'));
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/");
+    await expect(banner(page)).toHaveText(UPCOMING, { useInnerText: true });
+    await page.clock.setFixedTime(new Date("2027-03-11T00:00:00Z"));
+    await page.clock.fastForward(60_000);
+    await expect(page.locator("[data-verdict-card][data-stale]")).toHaveCount(3);
+    await expect(page.locator("[data-testid='early-warning'][data-stale]")).toHaveCount(1);
+    await expect(banner(page)).toHaveText(UPCOMING, { useInnerText: true }); // built text left alone
+  });
+});
+
+test("the delayed banner is amber, never YES red", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await at(page, "2026-12-17T03:30:00Z");
+  await expect(banner(page)).toHaveText(DELAYED, { useInnerText: true });
+  await expect(banner(page)).toHaveCSS("background-color", "rgb(255, 244, 229)");
+  await expect(banner(page)).toHaveCSS("color", "rgb(92, 58, 0)");
+  await expect(banner(page)).toHaveCSS("font-weight", "600");
+});
+
+test.describe("phone stale notes", () => {
+  test.use({ now: "2027-03-11T00:00:00Z", viewport: { width: 390, height: 844 } });
+  test("each note is a single line, whole", async ({ page }) => {
+    await page.goto("/");
+    const notes = page.locator("[data-stale-short]");
+    await expect(notes).toHaveCount(4);
+    for (let i = 0; i < 4; i++) {
+      const note = notes.nth(i);
+      await expect(note).toBeVisible();
+      const lines = await note.evaluate((el) => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size;
+      });
+      expect(lines).toBe(1);
+    }
+  });
+});

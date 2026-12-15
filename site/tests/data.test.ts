@@ -109,4 +109,19 @@ describe("loadSite", () => {
       );
     });
   });
+
+  it.each([
+    ["generatedAt", (v: any) => (v.generatedAt = "yesterday"), "verdicts.json: generatedAt is not a date"],
+    ["generatedAt (impossible day)", (v: any) => (v.generatedAt = "2026-02-31T00:00:00Z"), "verdicts.json: generatedAt is not a date"],
+    ["labour staleAfter", (v: any) => (v.sources.labour.staleAfter = "soon"), "verdicts.json: sources.labour.staleAfter is not a date"],
+    ["gdp staleAfter", (v: any) => (v.sources.gdp.staleAfter = ""), "verdicts.json: sources.gdp.staleAfter is not a date"],
+    ["job_ads staleAfter", (v: any) => (v.sources.job_ads.staleAfter = "25/12/2026"), "verdicts.json: sources.job_ads.staleAfter is not a date"],
+    ["nextRelease", (v: any) => (v.sources.labour.nextRelease = "Thursday"), "verdicts.json: sources.labour.nextRelease is not a date"],
+  ])("rejects an unparseable %s", (_name, edit, message) => {
+    expect(() => loadSite(copyOf("live", edit))).toThrow(message);
+  });
+
+  it("accepts a null nextRelease", () => {
+    expect(() => loadSite(copyOf("live", (v) => (v.sources.job_ads.nextRelease = null)))).not.toThrow();
+  });
 });

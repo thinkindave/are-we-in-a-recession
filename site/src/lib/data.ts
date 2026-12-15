@@ -197,11 +197,23 @@ function each(file: string, parent: unknown, path: string, key: string, spec: Re
 const IDS = ["technical", "per-capita", "sahm"];
 const SOURCE = { latest: "string", nextRelease: "string?", nextPeriod: "string?", staleAfter: "string" } as const;
 
+/** The page's stale warning and banner are driven by these dates, so a bad one must stop the build. */
+function checkDate(file: string, path: string, value: unknown): void {
+  const m = typeof value === "string" ? /^(\d{4})-(\d{2})-(\d{2})T/.exec(value) : null;
+  // Date.parse rolls "31 February" over to March, so the day is checked as written too.
+  const real = m ? new Date(Date.UTC(+m[1]!, +m[2]! - 1, +m[3]!)) : null;
+  const written = real && real.getUTCMonth() === +m![2]! - 1 && real.getUTCDate() === +m![3]!;
+  if (typeof value !== "string" || !written || Number.isNaN(Date.parse(value))) {
+    fail(file, path, `is not a date (got ${JSON.stringify(value)})`);
+  }
+}
+
 function checkVerdicts(raw: unknown): Verdicts {
   const f = "verdicts.json";
   field(f, { root: raw }, "", "root", "object");
   fields(f, raw, "", { generatedAt: "string", yesCount: "integer", totalCount: "integer" });
   const doc = raw as any;
+  checkDate(f, "generatedAt", doc.generatedAt);
   if (doc.totalCount !== 3) fail(f, "totalCount", `is ${doc.totalCount} but must be 3`);
 
   const list = field(f, doc, "", "verdicts", "array") as any[];
@@ -234,6 +246,8 @@ function checkVerdicts(raw: unknown): Verdicts {
   for (const name of ["gdp", "labour", "job_ads"]) {
     field(f, doc.sources, "sources", name, "object");
     fields(f, doc.sources[name], `sources.${name}`, SOURCE);
+    checkDate(f, `sources.${name}.staleAfter`, doc.sources[name].staleAfter);
+    if (doc.sources[name].nextRelease !== null) checkDate(f, `sources.${name}.nextRelease`, doc.sources[name].nextRelease);
   }
   return doc as Verdicts;
 }

@@ -48,23 +48,25 @@ const formatter = new Intl.DateTimeFormat("en-US", {
   weekday: "short",
   hour: "numeric",
   minute: "numeric",
+  second: "numeric",
   hourCycle: "h23",
-  timeZoneName: "longOffset",
 });
 
 /** The Canberra wall clock at an instant; the zone label comes from the date, never the visitor's settings. */
 function local(at: Date): Local {
   const parts = formatter.formatToParts(at);
   const get = (type: string) => parts.find((p) => p.type === type)!.value;
-  const offset = get("timeZoneName"); // "GMT+11:00"
+  const [y, m, d, hour, minute, second] = ["year", "month", "day", "hour", "minute", "second"].map((t) => Number(get(t)));
+  // Sydney's clock read as if it were UTC, minus the real UTC instant, is Sydney's offset: +11 hours is AEDT, +10 is AEST.
+  const offset = (Date.UTC(y!, m! - 1, d!, hour! % 24, minute!, second!) - Math.floor(at.getTime() / 1000) * 1000) / HOUR;
   return {
-    y: Number(get("year")),
-    m: Number(get("month")),
-    d: Number(get("day")),
+    y: y!,
+    m: m!,
+    d: d!,
     weekday: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(get("weekday")),
-    hour: Number(get("hour")) % 24,
-    minute: Number(get("minute")),
-    zone: offset === "GMT+11:00" ? "AEDT" : "AEST",
+    hour: hour! % 24,
+    minute: minute!,
+    zone: Math.round(offset) === 11 ? "AEDT" : "AEST",
   };
 }
 
@@ -114,6 +116,7 @@ function describe(source: "labour" | "gdp", kind: BannerKind, r: Release, releas
 
 function stateOf(now: Date, r: Release): { kind: BannerKind; release: Date } | null {
   if (!r.nextRelease) return null;
+  if (r.nextPeriod && r.latest >= r.nextPeriod) return null; // the data already covers it
   const release = new Date(r.nextRelease);
   const gap = release.getTime() - now.getTime();
   if (gap <= -DELAYED_AFTER) return { kind: "delayed", release };
@@ -145,13 +148,17 @@ export interface Expiry {
   staleAfter: string;
 }
 
-export function isStale(now: Date, source: Expiry): boolean {
-  return now.getTime() >= Date.parse(source.staleAfter);
+/** Unparseable or missing means stale: a bad date must never switch the warning off. */
+export function isStale(now: Date, source: { staleAfter?: string | undefined }): boolean {
+  const at = Date.parse(source.staleAfter ?? "");
+  return Number.isNaN(at) || now.getTime() >= at;
 }
 
-/** Whole days since the update was expected, which is a week before it goes stale. */
-export function daysLate(now: Date, source: Expiry): number {
-  return Math.max(0, Math.floor((now.getTime() - (Date.parse(source.staleAfter) - STALE_GRACE)) / DAY));
+/** Whole days since the update was expected (a week before it goes stale), or null when that can't be worked out. */
+export function daysLate(now: Date, source: { staleAfter?: string | undefined }): number | null {
+  const at = Date.parse(source.staleAfter ?? "");
+  if (Number.isNaN(at)) return null;
+  return Math.max(0, Math.floor((now.getTime() - (at - STALE_GRACE)) / DAY));
 }
 
 const plural = (n: number): string => `${n} ${n === 1 ? "day" : "days"}`;
@@ -165,11 +172,13 @@ function lastGood(kind: SourceKind, latest: string): string {
   return `${Number(d)} ${MONTHS[Number(m) - 1]!.slice(0, 3)}`;
 }
 
-export function staleLine(kind: SourceKind, latest: string, days: number): string {
+export function staleLine(kind: SourceKind, latest: string, days: number | null): string {
+  if (days === null || !Number.isFinite(days)) return "This data may be out of date.";
   return `Data is ${plural(days)} late. Last good: ${lastGood(kind, latest)}.`;
 }
 
 /** The short note phone rows carry. */
-export function staleShort(days: number): string {
+export function staleShort(days: number | null): string {
+  if (days === null || !Number.isFinite(days)) return "may be out of date";
   return `${plural(days)} late`;
 }

@@ -54,10 +54,9 @@ const state = bannerState(new Date(site.verdicts.generatedAt), releases);
     border-color: #c8d7ec;
     color: #173e6e;
   }
+  /* Red means YES only, so a delay is amber like the other notices, in bold. */
   .banner[data-kind="delayed"] .bar {
-    background: var(--verdict-yes-tint);
-    border-color: #eec5bc;
-    color: #8e2a17;
+    font-weight: 600;
   }
   @media (max-width: 559px) {
     .bar {
