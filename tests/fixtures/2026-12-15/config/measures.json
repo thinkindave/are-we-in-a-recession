@@ -1,0 +1,4 @@
+{
+  "sahm": {"threshold": 0.75, "usReference": 0.5},
+  "jobs-hiring": {"threshold": 0.35, "usReference": 0.29}
+}

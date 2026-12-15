@@ -21,7 +21,7 @@ def t():
 
 @pytest.fixture(scope="module")
 def quarters():
-    return json.loads((ROOT / "config" / "rba_forecast.json").read_text())["quarters"]
+    return json.loads((ROOT / "tests" / "fixtures" / "2026-12-15" / "config" / "rba_forecast.json").read_text())["quarters"]
 
 
 def rates(path):

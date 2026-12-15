@@ -159,7 +159,7 @@ def test_a_status_file_that_does_not_match_the_data_is_reported(tmp_path, status
 # ---- the claim the polling rule rests on -------------------------------------------------------------------------
 def test_no_release_can_be_overdue_during_the_polling_window():
     """Releases are at 11:30 Canberra time (00:30 or 01:30 UTC); overdue is 3 hours later; polling ends 02:45 UTC."""
-    calendar = load_calendar(json.loads((REPO / "config" / "releases.json").read_text()))
+    calendar = load_calendar(json.loads((REPO / "tests" / "fixtures" / "2026-12-15" / "config" / "releases.json").read_text()))
     held = {"labour": parse_month("2026-10"), "gdp": parse_month("2026-09"), "vacancies": parse_month("2026-08")}
     last_poll = datetime(2026, 12, 17, 2, 45, tzinfo=timezone.utc)
     full_run = datetime(2026, 12, 17, 3, 0, tzinfo=timezone.utc)

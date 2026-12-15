@@ -17,7 +17,7 @@ ROOT = Path(__file__).parent.parent
 
 @pytest.fixture(scope="module")
 def config():
-    return {name: json.loads((ROOT / "config" / (file + ".json")).read_text(encoding="utf-8"))
+    return {name: json.loads((ROOT / "tests" / "fixtures" / "2026-12-15" / "config" / (file + ".json")).read_text(encoding="utf-8"))
             for name, file in (("measures", "measures"), ("releases", "releases"),
                                ("rbaForecast", "rba_forecast"), ("labels", "history_labels"))}
 

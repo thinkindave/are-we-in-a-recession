@@ -41,7 +41,7 @@ class Fetcher:
 
 @pytest.fixture
 def root(tmp_path):
-    shutil.copytree(REPO / "config", tmp_path / "config")
+    shutil.copytree(FIX / "config", tmp_path / "config")
     return tmp_path
 
 

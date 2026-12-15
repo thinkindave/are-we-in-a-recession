@@ -1,0 +1,19 @@
+{
+ "sahm": [
+  {"from": 1982, "to": 1982, "years": "1982", "event": "Recession", "downturn": true},
+  {"from": 1986, "to": 1987, "years": "1986–87", "event": "No recession", "downturn": false},
+  {"from": 1990, "to": 1990, "years": "1990", "event": "Recession", "downturn": true},
+  {"from": 2001, "to": 2001, "years": "2001", "event": "Slowdown, no recession", "downturn": false},
+  {"from": 2009, "to": 2009, "years": "2009", "event": "GFC slowdown, no technical recession", "downturn": true},
+  {"from": 2013, "to": 2014, "years": "2013–14", "event": "No recession", "downturn": false},
+  {"from": 2020, "to": 2020, "years": "2020", "event": "Recession (COVID)", "downturn": true},
+  {"from": 2024, "to": 2024, "years": "2024", "event": "No recession", "downturn": false}
+ ],
+ "jobs": [
+  {"from": 1982, "to": 1983, "years": "1982", "event": "Recession", "downturn": true},
+  {"from": 1990, "to": 1991, "years": "1990–91", "event": "Recession", "downturn": true},
+  {"from": 2008, "to": 2009, "years": "2008–09", "event": "GFC slowdown", "downturn": true},
+  {"from": 2020, "to": 2020, "years": "2020", "event": "Recession", "downturn": true},
+  {"from": 2024, "to": 2024, "years": "2024", "event": "No recession", "downturn": false}
+ ]
+}

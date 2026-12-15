@@ -9,7 +9,7 @@ from pipeline.periods import parse_month
 from tests.test_charts import config, files  # noqa: F401
 
 ROOT = Path(__file__).parent.parent
-LABELS = json.loads((ROOT / "config" / "history_labels.json").read_text(encoding="utf-8"))
+LABELS = json.loads((ROOT / "tests" / "fixtures" / "2026-12-15" / "config" / "history_labels.json").read_text(encoding="utf-8"))
 
 
 @pytest.fixture(scope="module")

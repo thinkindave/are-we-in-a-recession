@@ -14,7 +14,7 @@ from pipeline.releases import (
     stale_after,
 )
 
-CONFIG = Path(__file__).resolve().parent.parent / "config" / "releases.json"
+CONFIG = Path(__file__).resolve().parent.parent / "tests" / "fixtures" / "2026-12-15" / "config" / "releases.json"
 cal = load_calendar(json.loads(CONFIG.read_text()))
 
 OCT_2026 = parse_month("2026-10")
