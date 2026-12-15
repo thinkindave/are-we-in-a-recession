@@ -1,0 +1,264 @@
+"""Download, check and publish. Run daily: python3 -m pipeline.run [--raw DIR] [--now ISO] [--only-release-days]
+
+Exit codes: 0 fine, 2 published but needs attention (reasons on stderr), 1 nothing published.
+A bad download never replaces good data: every file is checked, and files are written only after
+build() succeeds.
+"""
+import argparse
+import json
+import os
+import shutil
+import sys
+import tempfile
+import time
+import urllib.request
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Callable, Dict, List, Optional
+
+from pipeline import checks, releases
+from pipeline.periods import parse_month
+from pipeline.publish import Inputs, build
+from pipeline.sources import parse_abs, parse_indeed, parse_rba
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+USER_AGENT = "recession-data-updater/1.0"
+TIMEOUT = 40
+TRIES = 3
+PAUSE = 2.0
+
+_ABS = "https://data.api.abs.gov.au/rest/data/"
+_RBA = "https://www.rba.gov.au/statistics/tables/csv/"
+_SDMX = {"Accept": "application/vnd.sdmx.data+csv;labels=both"}
+
+# file name -> (url, headers)
+SOURCES = {
+    "abs_gdp.csv": (_ABS + "ABS,ANA_AGG/M1.GPM+GPM_PCA.20.AUS.Q?startPeriod=1973-Q3", _SDMX),
+    "abs_unemployment.csv": (_ABS + "ABS,LF/M13.3.1599.20.AUS.M?startPeriod=1978-02", _SDMX),
+    "rba_h5.csv": (_RBA + "h5-data.csv", {}),
+    "rba_h1.csv": (_RBA + "h1-data.csv", {}),
+    "indeed_au.csv": ("https://raw.githubusercontent.com/hiring-lab/job_postings_tracker/master/AU/"
+                      "aggregate_job_postings_AU.csv", {}),
+}
+
+GDP_START = parse_month("1973-Q3")  # where the ABS series starts; RBA H1 runs back to 1959 at values below the limits
+
+
+def _from(start: int, series: dict) -> dict:
+    return {k: v for k, v in series.items() if k >= start}
+
+
+# file name -> series name -> parser of the file text
+PARSERS = {
+    "abs_gdp.csv": {"gdp": lambda t: parse_abs(t, "GPM"), "gdp_per_person": lambda t: parse_abs(t, "GPM_PCA")},
+    "rba_h1.csv": {"gdp": lambda t: _from(GDP_START, parse_rba(t, "GGDPCVGDP"))},
+    "abs_unemployment.csv": {"unemployment": lambda t: parse_abs(t, "M13")},
+    "rba_h5.csv": {"unemployment": lambda t: parse_rba(t, "GLFSURSA"),
+                   "vacancies": lambda t: parse_rba(t, "GLFOSVT"),
+                   "labour_force": lambda t: parse_rba(t, "GLFSLFSA")},
+    "indeed_au.csv": {"job_ads": parse_indeed},
+}
+
+# series name -> files that can hold it, in order of preference
+HOLDERS = {"gdp": ["abs_gdp.csv", "rba_h1.csv"], "unemployment": ["abs_unemployment.csv", "rba_h5.csv"]}
+
+CONFIG_FILES = (("measures", "measures"), ("releases", "releases"),
+                ("rbaForecast", "rba_forecast"), ("labels", "history_labels"))
+
+
+def http_get(url: str, headers: Dict[str, str], pause: float = PAUSE) -> str:
+    request_headers = dict(headers)
+    request_headers["User-Agent"] = USER_AGENT
+    last = None  # type: Optional[Exception]
+    for attempt in range(TRIES):
+        if attempt:
+            time.sleep(pause)
+        try:
+            request = urllib.request.Request(url, headers=request_headers)
+            with urllib.request.urlopen(request, timeout=TIMEOUT) as response:
+                return response.read().decode("utf-8")
+        except Exception as error:  # network, HTTP and decode errors all count as a failed try
+            last = error
+    raise last  # type: ignore[misc]
+
+
+def _utc(text: str) -> datetime:
+    moment = datetime.fromisoformat(text.replace("Z", "+00:00"))
+    return moment.replace(tzinfo=timezone.utc) if moment.tzinfo is None else moment
+
+
+def _read_json(path: Path):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+class _Run:
+    def __init__(self, fetch: Callable[[str, Dict[str, str]], str], raw: Optional[Path], held_dir: Path):
+        self.fetch = fetch
+        self.raw = raw
+        self.held_dir = held_dir
+        self.failures = {}  # type: Dict[str, List[str]]
+        self.saved = {}  # type: Dict[str, str]
+        self._text = {}  # type: Dict[str, Optional[str]]
+        self._accepted = {}  # type: Dict[tuple, Optional[dict]]
+
+    def fail(self, name: str, reason: str) -> None:
+        self.failures.setdefault(name, []).append(reason)
+
+    def fresh_text(self, name: str) -> Optional[str]:
+        if name not in self._text:
+            try:
+                if self.raw is not None:
+                    text = (self.raw / name).read_text(encoding="utf-8")
+                else:
+                    url, headers = SOURCES[name]
+                    text = self.fetch(url, dict(headers))
+                if not isinstance(text, str):
+                    raise TypeError("response was not text")
+                self._text[name] = text
+            except Exception as error:
+                self._text[name] = None
+                self.fail(name, "could not read: %s: %s" % (type(error).__name__, error))
+        return self._text[name]
+
+    def held(self, name: str, series: str) -> Optional[dict]:
+        path = self.held_dir / name
+        try:
+            return PARSERS[name][series](path.read_text(encoding="utf-8")) if path.exists() else None
+        except Exception:
+            return None
+
+    def best_held(self, series: str) -> Optional[dict]:
+        found = [s for s in (self.held(f, series) for f in HOLDERS[series]) if s]
+        return max(found, key=lambda s: max(s)) if found else None
+
+    def accept(self, name: str, wanted: List[str], vs_best: tuple = ()) -> Optional[dict]:
+        """Return {series: data} if every wanted series passes its checks, else None. Remembers the
+        file to be saved on success. vs_best names the series whose old value is the best held file."""
+        key = (name, tuple(wanted))
+        if key in self._accepted:
+            return self._accepted[key]
+        result = None
+        text = self.fresh_text(name)
+        if text is not None:
+            try:
+                parsed = {s: PARSERS[name][s](text) for s in wanted}
+                problems = []  # type: List[str]
+                for series, data in parsed.items():
+                    old = self.best_held(series) if series in vs_best else self.held(name, series)
+                    problems += checks.check(series, data, old)
+                if problems:
+                    self.fail(name, "; ".join(problems))
+                else:
+                    result = parsed
+                    self.saved[name] = text
+            except Exception as error:
+                self.fail(name, "could not parse: %s: %s" % (type(error).__name__, error))
+        self._accepted[key] = result
+        return result
+
+
+def _gather(run: _Run) -> Optional[Inputs]:
+    """Choose each series: fresh, then fallback, then held. None if any series has nothing."""
+    gdp = per_person = unemployment = None
+
+    got = run.accept("abs_gdp.csv", ["gdp", "gdp_per_person"])
+    if got:
+        gdp, per_person = got["gdp"], got["gdp_per_person"]
+    else:
+        per_person = run.held("abs_gdp.csv", "gdp_per_person")
+        fallback = run.accept("rba_h1.csv", ["gdp"], vs_best=("gdp",))
+        gdp = fallback["gdp"] if fallback else run.best_held("gdp")
+
+    got = run.accept("abs_unemployment.csv", ["unemployment"])
+    if got:
+        unemployment = got["unemployment"]
+        h5 = run.accept("rba_h5.csv", ["vacancies", "labour_force"])
+    else:
+        h5 = run.accept("rba_h5.csv", ["unemployment", "vacancies", "labour_force"], vs_best=("unemployment",))
+        unemployment = h5["unemployment"] if h5 else run.best_held("unemployment")
+    vacancies = h5["vacancies"] if h5 else run.held("rba_h5.csv", "vacancies")
+    labour_force = h5["labour_force"] if h5 else run.held("rba_h5.csv", "labour_force")
+
+    ads = run.accept("indeed_au.csv", ["job_ads"])
+    job_ads = ads["job_ads"] if ads else run.held("indeed_au.csv", "job_ads")
+
+    series = {"gdp": gdp, "gdp_per_person": per_person, "unemployment": unemployment,
+              "vacancies": vacancies, "labour_force": labour_force, "job_ads": job_ads}
+    missing = [name for name, data in series.items() if not data]
+    if missing:
+        print("no usable data for: %s" % ", ".join(missing), file=sys.stderr)
+        return None
+    return Inputs(gdp=gdp, gdp_per_person=per_person, unemployment=unemployment,  # type: ignore[arg-type]
+                  vacancies=vacancies, labour_force=labour_force, job_ads=job_ads)  # type: ignore[arg-type]
+
+
+def _previous(published: Path) -> Optional[dict]:
+    names = ("verdicts", "history", "changelog")
+    if not all((published / (n + ".json")).exists() for n in names):
+        return None
+    return {n: _read_json(published / (n + ".json")) for n in names}
+
+
+def _install(tmp: Path, root: Path, folder: str) -> None:
+    source = tmp / folder
+    if not source.is_dir():
+        return
+    for path in source.rglob("*"):
+        if path.is_file():
+            target = root / "data" / folder / path.relative_to(source)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            os.replace(str(path), str(target))
+
+
+def main(argv: Optional[List[str]] = None, fetch: Callable[[str, Dict[str, str]], str] = http_get,
+         root: Path = REPO_ROOT) -> int:
+    parser = argparse.ArgumentParser(prog="pipeline.run")
+    parser.add_argument("--raw", help="read the source files from this folder instead of downloading")
+    parser.add_argument("--now", help="ISO time to use instead of the clock")
+    parser.add_argument("--only-release-days", action="store_true",
+                        help="do nothing unless today has a labour or GDP release")
+    args = parser.parse_args(argv)
+    root = Path(root)
+
+    now = _utc(args.now) if args.now else datetime.now(timezone.utc)
+    config = {name: _read_json(root / "config" / (file + ".json")) for name, file in CONFIG_FILES}
+    calendar = releases.load_calendar(config["releases"])
+    if args.only_release_days and not releases.is_release_day(now, calendar):
+        return 0
+
+    run = _Run(fetch, Path(args.raw) if args.raw else None, root / "data" / "raw")
+    inputs = _gather(run)
+    if inputs is None:
+        return 1
+    try:
+        files = build(inputs, now, config, _previous(root / "data" / "published"))
+    except Exception as error:
+        print("build failed: %s: %s" % (type(error).__name__, error), file=sys.stderr)
+        return 1
+
+    tmp = Path(tempfile.mkdtemp(prefix=".data-tmp-", dir=str(root)))
+    try:
+        for folder, contents in (("raw", run.saved), ("published", files)):
+            (tmp / folder).mkdir()
+            for name, text in contents.items():
+                target = tmp / folder / name
+                target.parent.mkdir(parents=True, exist_ok=True)
+                with open(str(target), "w", encoding="utf-8", newline="") as handle:
+                    handle.write(text)
+        _install(tmp, root, "raw")
+        _install(tmp, root, "published")
+    finally:
+        shutil.rmtree(str(tmp), ignore_errors=True)
+
+    reasons = ["source failed: %s: %s" % (name, "; ".join(why).replace("\n", " "))
+               for name, why in run.failures.items()]
+    latest = {"gdp": max(inputs.gdp), "labour": max(inputs.unemployment), "vacancies": max(inputs.vacancies)}
+    reasons += ["overdue: %s" % source for source in releases.overdue(now, latest, calendar)]
+    reasons += releases.calendar_warnings(now, calendar)
+    for line in reasons:
+        print(line, file=sys.stderr)
+    return 2 if reasons else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

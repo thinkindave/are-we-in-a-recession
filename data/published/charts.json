@@ -1,0 +1,4659 @@
+{
+ "technical": {
+  "points": [
+   {
+    "period": "2022-12",
+    "value": 0.7492
+   },
+   {
+    "period": "2023-03",
+    "value": 0.6607
+   },
+   {
+    "period": "2023-06",
+    "value": 0.397
+   },
+   {
+    "period": "2023-09",
+    "value": 0.1769
+   },
+   {
+    "period": "2023-12",
+    "value": 0.0979
+   },
+   {
+    "period": "2024-03",
+    "value": 0.2933
+   },
+   {
+    "period": "2024-06",
+    "value": 0.1812
+   },
+   {
+    "period": "2024-09",
+    "value": 0.3129
+   },
+   {
+    "period": "2024-12",
+    "value": 0.6771
+   },
+   {
+    "period": "2025-03",
+    "value": 0.4548
+   },
+   {
+    "period": "2025-06",
+    "value": 0.8552
+   },
+   {
+    "period": "2025-09",
+    "value": 0.4179
+   },
+   {
+    "period": "2025-12",
+    "value": 0.7825
+   },
+   {
+    "period": "2026-03",
+    "value": 0.2585
+   },
+   {
+    "period": "2026-06",
+    "value": 0.5181
+   },
+   {
+    "period": "2026-09",
+    "value": 0.3374
+   }
+  ]
+ },
+ "perCapita": {
+  "points": [
+   {
+    "period": "2022-12",
+    "value": 0.1365
+   },
+   {
+    "period": "2023-03",
+    "value": 0.0467
+   },
+   {
+    "period": "2023-06",
+    "value": -0.2452
+   },
+   {
+    "period": "2023-09",
+    "value": -0.4526
+   },
+   {
+    "period": "2023-12",
+    "value": -0.4076
+   },
+   {
+    "period": "2024-03",
+    "value": -0.1653
+   },
+   {
+    "period": "2024-06",
+    "value": -0.2129
+   },
+   {
+    "period": "2024-09",
+    "value": -0.0514
+   },
+   {
+    "period": "2024-12",
+    "value": 0.2925
+   },
+   {
+    "period": "2025-03",
+    "value": 0.0749
+   },
+   {
+    "period": "2025-06",
+    "value": 0.4883
+   },
+   {
+    "period": "2025-09",
+    "value": 0.047
+   },
+   {
+    "period": "2025-12",
+    "value": 0.4465
+   },
+   {
+    "period": "2026-03",
+    "value": -0.0897
+   },
+   {
+    "period": "2026-06",
+    "value": 0.1717
+   },
+   {
+    "period": "2026-09",
+    "value": -0.0078
+   }
+  ]
+ },
+ "sahm": {
+  "points": [
+   {
+    "period": "2023-01",
+    "value": 0.1
+   },
+   {
+    "period": "2023-02",
+    "value": 0.1333
+   },
+   {
+    "period": "2023-03",
+    "value": 0.1667
+   },
+   {
+    "period": "2023-04",
+    "value": 0.1667
+   },
+   {
+    "period": "2023-05",
+    "value": 0.1667
+   },
+   {
+    "period": "2023-06",
+    "value": 0.1333
+   },
+   {
+    "period": "2023-07",
+    "value": 0.1333
+   },
+   {
+    "period": "2023-08",
+    "value": 0.1667
+   },
+   {
+    "period": "2023-09",
+    "value": 0.2
+   },
+   {
+    "period": "2023-10",
+    "value": 0.2333
+   },
+   {
+    "period": "2023-11",
+    "value": 0.3
+   },
+   {
+    "period": "2023-12",
+    "value": 0.4333
+   },
+   {
+    "period": "2024-01",
+    "value": 0.4333
+   },
+   {
+    "period": "2024-02",
+    "value": 0.3333
+   },
+   {
+    "period": "2024-03",
+    "value": 0.3
+   },
+   {
+    "period": "2024-04",
+    "value": 0.3
+   },
+   {
+    "period": "2024-05",
+    "value": 0.4
+   },
+   {
+    "period": "2024-06",
+    "value": 0.4667
+   },
+   {
+    "period": "2024-07",
+    "value": 0.5
+   },
+   {
+    "period": "2024-08",
+    "value": 0.5
+   },
+   {
+    "period": "2024-09",
+    "value": 0.4333
+   },
+   {
+    "period": "2024-10",
+    "value": 0.3667
+   },
+   {
+    "period": "2024-11",
+    "value": 0.2333
+   },
+   {
+    "period": "2024-12",
+    "value": 0.1
+   },
+   {
+    "period": "2025-01",
+    "value": 0.1
+   },
+   {
+    "period": "2025-02",
+    "value": 0.1667
+   },
+   {
+    "period": "2025-03",
+    "value": 0.2
+   },
+   {
+    "period": "2025-04",
+    "value": 0.2
+   },
+   {
+    "period": "2025-05",
+    "value": 0.1
+   },
+   {
+    "period": "2025-06",
+    "value": 0.1667
+   },
+   {
+    "period": "2025-07",
+    "value": 0.2333
+   },
+   {
+    "period": "2025-08",
+    "value": 0.2667
+   },
+   {
+    "period": "2025-09",
+    "value": 0.3
+   },
+   {
+    "period": "2025-10",
+    "value": 0.3
+   },
+   {
+    "period": "2025-11",
+    "value": 0.3333
+   },
+   {
+    "period": "2025-12",
+    "value": 0.2333
+   },
+   {
+    "period": "2026-01",
+    "value": 0.1667
+   },
+   {
+    "period": "2026-02",
+    "value": 0.1
+   },
+   {
+    "period": "2026-03",
+    "value": 0.1333
+   },
+   {
+    "period": "2026-04",
+    "value": 0.2667
+   },
+   {
+    "period": "2026-05",
+    "value": 0.3
+   },
+   {
+    "period": "2026-06",
+    "value": 0.3
+   },
+   {
+    "period": "2026-07",
+    "value": 0.3
+   },
+   {
+    "period": "2026-08",
+    "value": 0.4
+   },
+   {
+    "period": "2026-09",
+    "value": 0.4667
+   },
+   {
+    "period": "2026-10",
+    "value": 0.6
+   }
+  ],
+  "threshold": 0.75,
+  "usReference": 0.5,
+  "forecast": {
+   "month": "2026-11",
+   "rate": 4.9,
+   "rateLow": 4.7,
+   "rateHigh": 5.1,
+   "value": 0.6667,
+   "valueLow": 0.6,
+   "valueHigh": 0.7333
+  },
+  "paths": {
+   "rba": [
+    {
+     "period": "2026-11",
+     "rate": 4.6,
+     "value": 0.5667
+    },
+    {
+     "period": "2026-12",
+     "rate": 4.6,
+     "value": 0.5333
+    },
+    {
+     "period": "2027-01",
+     "rate": 4.8,
+     "value": 0.4833
+    },
+    {
+     "period": "2027-02",
+     "rate": 4.8,
+     "value": 0.5333
+    },
+    {
+     "period": "2027-03",
+     "rate": 4.8,
+     "value": 0.5167
+    },
+    {
+     "period": "2027-04",
+     "rate": 4.8,
+     "value": 0.4
+    }
+   ],
+   "flat": [
+    {
+     "period": "2026-11",
+     "rate": 4.9,
+     "value": 0.6667
+    },
+    {
+     "period": "2026-12",
+     "rate": 4.9,
+     "value": 0.7333
+    },
+    {
+     "period": "2027-01",
+     "rate": 4.9,
+     "value": 0.7333
+    },
+    {
+     "period": "2027-02",
+     "rate": 4.9,
+     "value": 0.7333
+    },
+    {
+     "period": "2027-03",
+     "rate": 4.9,
+     "value": 0.6667
+    },
+    {
+     "period": "2027-04",
+     "rate": 4.9,
+     "value": 0.5333
+    }
+   ],
+   "rising": [
+    {
+     "period": "2026-11",
+     "rate": 5.0,
+     "value": 0.7
+    },
+    {
+     "period": "2026-12",
+     "rate": 5.1,
+     "value": 0.8333
+    },
+    {
+     "period": "2027-01",
+     "rate": 5.2,
+     "value": 0.9333
+    },
+    {
+     "period": "2027-02",
+     "rate": 5.3,
+     "value": 1.0333
+    },
+    {
+     "period": "2027-03",
+     "rate": 5.4,
+     "value": 1.0667
+    },
+    {
+     "period": "2027-04",
+     "rate": 5.5,
+     "value": 1.0333
+    }
+   ]
+  }
+ },
+ "jobs": {
+  "points": [
+   {
+    "date": "2025-01-01",
+    "combined": 0.1137,
+    "unemployment": 0.2333,
+    "ads": 0.1137
+   },
+   {
+    "date": "2025-01-02",
+    "combined": 0.112,
+    "unemployment": 0.2333,
+    "ads": 0.112
+   },
+   {
+    "date": "2025-01-03",
+    "combined": 0.1103,
+    "unemployment": 0.2333,
+    "ads": 0.1103
+   },
+   {
+    "date": "2025-01-04",
+    "combined": 0.1088,
+    "unemployment": 0.2333,
+    "ads": 0.1088
+   },
+   {
+    "date": "2025-01-05",
+    "combined": 0.1072,
+    "unemployment": 0.2333,
+    "ads": 0.1072
+   },
+   {
+    "date": "2025-01-06",
+    "combined": 0.1058,
+    "unemployment": 0.2333,
+    "ads": 0.1058
+   },
+   {
+    "date": "2025-01-07",
+    "combined": 0.1043,
+    "unemployment": 0.2333,
+    "ads": 0.1043
+   },
+   {
+    "date": "2025-01-08",
+    "combined": 0.1028,
+    "unemployment": 0.2333,
+    "ads": 0.1028
+   },
+   {
+    "date": "2025-01-09",
+    "combined": 0.1012,
+    "unemployment": 0.2333,
+    "ads": 0.1012
+   },
+   {
+    "date": "2025-01-10",
+    "combined": 0.0995,
+    "unemployment": 0.2333,
+    "ads": 0.0995
+   },
+   {
+    "date": "2025-01-11",
+    "combined": 0.0977,
+    "unemployment": 0.2333,
+    "ads": 0.0977
+   },
+   {
+    "date": "2025-01-12",
+    "combined": 0.0958,
+    "unemployment": 0.2333,
+    "ads": 0.0958
+   },
+   {
+    "date": "2025-01-13",
+    "combined": 0.0938,
+    "unemployment": 0.2333,
+    "ads": 0.0938
+   },
+   {
+    "date": "2025-01-14",
+    "combined": 0.0919,
+    "unemployment": 0.2333,
+    "ads": 0.0919
+   },
+   {
+    "date": "2025-01-15",
+    "combined": 0.0899,
+    "unemployment": 0.2333,
+    "ads": 0.0899
+   },
+   {
+    "date": "2025-01-16",
+    "combined": 0.0879,
+    "unemployment": 0.2333,
+    "ads": 0.0879
+   },
+   {
+    "date": "2025-01-17",
+    "combined": 0.086,
+    "unemployment": 0.2333,
+    "ads": 0.086
+   },
+   {
+    "date": "2025-01-18",
+    "combined": 0.0841,
+    "unemployment": 0.2333,
+    "ads": 0.0841
+   },
+   {
+    "date": "2025-01-19",
+    "combined": 0.0823,
+    "unemployment": 0.2333,
+    "ads": 0.0823
+   },
+   {
+    "date": "2025-01-20",
+    "combined": 0.0806,
+    "unemployment": 0.1,
+    "ads": 0.0806
+   },
+   {
+    "date": "2025-01-21",
+    "combined": 0.0789,
+    "unemployment": 0.1,
+    "ads": 0.0789
+   },
+   {
+    "date": "2025-01-22",
+    "combined": 0.0773,
+    "unemployment": 0.1,
+    "ads": 0.0773
+   },
+   {
+    "date": "2025-01-23",
+    "combined": 0.0758,
+    "unemployment": 0.1,
+    "ads": 0.0758
+   },
+   {
+    "date": "2025-01-24",
+    "combined": 0.0744,
+    "unemployment": 0.1,
+    "ads": 0.0744
+   },
+   {
+    "date": "2025-01-25",
+    "combined": 0.0731,
+    "unemployment": 0.1,
+    "ads": 0.0731
+   },
+   {
+    "date": "2025-01-26",
+    "combined": 0.0718,
+    "unemployment": 0.1,
+    "ads": 0.0718
+   },
+   {
+    "date": "2025-01-27",
+    "combined": 0.0704,
+    "unemployment": 0.1,
+    "ads": 0.0704
+   },
+   {
+    "date": "2025-01-28",
+    "combined": 0.069,
+    "unemployment": 0.1,
+    "ads": 0.069
+   },
+   {
+    "date": "2025-01-29",
+    "combined": 0.0676,
+    "unemployment": 0.1,
+    "ads": 0.0676
+   },
+   {
+    "date": "2025-01-30",
+    "combined": 0.0663,
+    "unemployment": 0.1,
+    "ads": 0.0663
+   },
+   {
+    "date": "2025-01-31",
+    "combined": 0.0652,
+    "unemployment": 0.1,
+    "ads": 0.0652
+   },
+   {
+    "date": "2025-02-01",
+    "combined": 0.0649,
+    "unemployment": 0.1,
+    "ads": 0.0649
+   },
+   {
+    "date": "2025-02-02",
+    "combined": 0.0648,
+    "unemployment": 0.1,
+    "ads": 0.0648
+   },
+   {
+    "date": "2025-02-03",
+    "combined": 0.0648,
+    "unemployment": 0.1,
+    "ads": 0.0648
+   },
+   {
+    "date": "2025-02-04",
+    "combined": 0.0648,
+    "unemployment": 0.1,
+    "ads": 0.0648
+   },
+   {
+    "date": "2025-02-05",
+    "combined": 0.0649,
+    "unemployment": 0.1,
+    "ads": 0.0649
+   },
+   {
+    "date": "2025-02-06",
+    "combined": 0.065,
+    "unemployment": 0.1,
+    "ads": 0.065
+   },
+   {
+    "date": "2025-02-07",
+    "combined": 0.0651,
+    "unemployment": 0.1,
+    "ads": 0.0651
+   },
+   {
+    "date": "2025-02-08",
+    "combined": 0.0652,
+    "unemployment": 0.1,
+    "ads": 0.0652
+   },
+   {
+    "date": "2025-02-09",
+    "combined": 0.0653,
+    "unemployment": 0.1,
+    "ads": 0.0653
+   },
+   {
+    "date": "2025-02-10",
+    "combined": 0.0654,
+    "unemployment": 0.1,
+    "ads": 0.0654
+   },
+   {
+    "date": "2025-02-11",
+    "combined": 0.0655,
+    "unemployment": 0.1,
+    "ads": 0.0655
+   },
+   {
+    "date": "2025-02-12",
+    "combined": 0.0657,
+    "unemployment": 0.1,
+    "ads": 0.0657
+   },
+   {
+    "date": "2025-02-13",
+    "combined": 0.0659,
+    "unemployment": 0.1,
+    "ads": 0.0659
+   },
+   {
+    "date": "2025-02-14",
+    "combined": 0.0662,
+    "unemployment": 0.1,
+    "ads": 0.0662
+   },
+   {
+    "date": "2025-02-15",
+    "combined": 0.0665,
+    "unemployment": 0.1,
+    "ads": 0.0665
+   },
+   {
+    "date": "2025-02-16",
+    "combined": 0.0668,
+    "unemployment": 0.1,
+    "ads": 0.0668
+   },
+   {
+    "date": "2025-02-17",
+    "combined": 0.0671,
+    "unemployment": 0.1,
+    "ads": 0.0671
+   },
+   {
+    "date": "2025-02-18",
+    "combined": 0.0675,
+    "unemployment": 0.1,
+    "ads": 0.0675
+   },
+   {
+    "date": "2025-02-19",
+    "combined": 0.0678,
+    "unemployment": 0.1,
+    "ads": 0.0678
+   },
+   {
+    "date": "2025-02-20",
+    "combined": 0.0682,
+    "unemployment": 0.1,
+    "ads": 0.0682
+   },
+   {
+    "date": "2025-02-21",
+    "combined": 0.0686,
+    "unemployment": 0.1,
+    "ads": 0.0686
+   },
+   {
+    "date": "2025-02-22",
+    "combined": 0.0689,
+    "unemployment": 0.1,
+    "ads": 0.0689
+   },
+   {
+    "date": "2025-02-23",
+    "combined": 0.0693,
+    "unemployment": 0.1,
+    "ads": 0.0693
+   },
+   {
+    "date": "2025-02-24",
+    "combined": 0.0696,
+    "unemployment": 0.1,
+    "ads": 0.0696
+   },
+   {
+    "date": "2025-02-25",
+    "combined": 0.0701,
+    "unemployment": 0.1,
+    "ads": 0.0701
+   },
+   {
+    "date": "2025-02-26",
+    "combined": 0.0706,
+    "unemployment": 0.1,
+    "ads": 0.0706
+   },
+   {
+    "date": "2025-02-27",
+    "combined": 0.071,
+    "unemployment": 0.1,
+    "ads": 0.071
+   },
+   {
+    "date": "2025-02-28",
+    "combined": 0.0716,
+    "unemployment": 0.1,
+    "ads": 0.0716
+   },
+   {
+    "date": "2025-03-01",
+    "combined": 0.0721,
+    "unemployment": 0.1,
+    "ads": 0.0721
+   },
+   {
+    "date": "2025-03-02",
+    "combined": 0.0727,
+    "unemployment": 0.1,
+    "ads": 0.0727
+   },
+   {
+    "date": "2025-03-03",
+    "combined": 0.0733,
+    "unemployment": 0.1,
+    "ads": 0.0733
+   },
+   {
+    "date": "2025-03-04",
+    "combined": 0.074,
+    "unemployment": 0.1,
+    "ads": 0.074
+   },
+   {
+    "date": "2025-03-05",
+    "combined": 0.0746,
+    "unemployment": 0.1,
+    "ads": 0.0746
+   },
+   {
+    "date": "2025-03-06",
+    "combined": 0.0753,
+    "unemployment": 0.1,
+    "ads": 0.0753
+   },
+   {
+    "date": "2025-03-07",
+    "combined": 0.076,
+    "unemployment": 0.1,
+    "ads": 0.076
+   },
+   {
+    "date": "2025-03-08",
+    "combined": 0.0766,
+    "unemployment": 0.1,
+    "ads": 0.0766
+   },
+   {
+    "date": "2025-03-09",
+    "combined": 0.0772,
+    "unemployment": 0.1,
+    "ads": 0.0772
+   },
+   {
+    "date": "2025-03-10",
+    "combined": 0.0779,
+    "unemployment": 0.1,
+    "ads": 0.0779
+   },
+   {
+    "date": "2025-03-11",
+    "combined": 0.0786,
+    "unemployment": 0.1,
+    "ads": 0.0786
+   },
+   {
+    "date": "2025-03-12",
+    "combined": 0.0794,
+    "unemployment": 0.1,
+    "ads": 0.0794
+   },
+   {
+    "date": "2025-03-13",
+    "combined": 0.0803,
+    "unemployment": 0.1,
+    "ads": 0.0803
+   },
+   {
+    "date": "2025-03-14",
+    "combined": 0.0811,
+    "unemployment": 0.1,
+    "ads": 0.0811
+   },
+   {
+    "date": "2025-03-15",
+    "combined": 0.0821,
+    "unemployment": 0.1,
+    "ads": 0.0821
+   },
+   {
+    "date": "2025-03-16",
+    "combined": 0.083,
+    "unemployment": 0.1,
+    "ads": 0.083
+   },
+   {
+    "date": "2025-03-17",
+    "combined": 0.0839,
+    "unemployment": 0.1,
+    "ads": 0.0839
+   },
+   {
+    "date": "2025-03-18",
+    "combined": 0.0849,
+    "unemployment": 0.1,
+    "ads": 0.0849
+   },
+   {
+    "date": "2025-03-19",
+    "combined": 0.0858,
+    "unemployment": 0.1,
+    "ads": 0.0858
+   },
+   {
+    "date": "2025-03-20",
+    "combined": 0.0867,
+    "unemployment": 0.1667,
+    "ads": 0.0867
+   },
+   {
+    "date": "2025-03-21",
+    "combined": 0.0876,
+    "unemployment": 0.1667,
+    "ads": 0.0876
+   },
+   {
+    "date": "2025-03-22",
+    "combined": 0.0885,
+    "unemployment": 0.1667,
+    "ads": 0.0885
+   },
+   {
+    "date": "2025-03-23",
+    "combined": 0.0894,
+    "unemployment": 0.1667,
+    "ads": 0.0894
+   },
+   {
+    "date": "2025-03-24",
+    "combined": 0.0905,
+    "unemployment": 0.1667,
+    "ads": 0.0905
+   },
+   {
+    "date": "2025-03-25",
+    "combined": 0.0915,
+    "unemployment": 0.1667,
+    "ads": 0.0915
+   },
+   {
+    "date": "2025-03-26",
+    "combined": 0.0927,
+    "unemployment": 0.1667,
+    "ads": 0.0927
+   },
+   {
+    "date": "2025-03-27",
+    "combined": 0.0939,
+    "unemployment": 0.1667,
+    "ads": 0.0939
+   },
+   {
+    "date": "2025-03-28",
+    "combined": 0.0952,
+    "unemployment": 0.1667,
+    "ads": 0.0952
+   },
+   {
+    "date": "2025-03-29",
+    "combined": 0.0964,
+    "unemployment": 0.1667,
+    "ads": 0.0964
+   },
+   {
+    "date": "2025-03-30",
+    "combined": 0.0976,
+    "unemployment": 0.1667,
+    "ads": 0.0976
+   },
+   {
+    "date": "2025-03-31",
+    "combined": 0.0988,
+    "unemployment": 0.1667,
+    "ads": 0.0988
+   },
+   {
+    "date": "2025-04-01",
+    "combined": 0.1,
+    "unemployment": 0.1667,
+    "ads": 0.1
+   },
+   {
+    "date": "2025-04-02",
+    "combined": 0.101,
+    "unemployment": 0.1667,
+    "ads": 0.101
+   },
+   {
+    "date": "2025-04-03",
+    "combined": 0.102,
+    "unemployment": 0.1667,
+    "ads": 0.102
+   },
+   {
+    "date": "2025-04-04",
+    "combined": 0.103,
+    "unemployment": 0.1667,
+    "ads": 0.103
+   },
+   {
+    "date": "2025-04-05",
+    "combined": 0.104,
+    "unemployment": 0.1667,
+    "ads": 0.104
+   },
+   {
+    "date": "2025-04-06",
+    "combined": 0.1048,
+    "unemployment": 0.1667,
+    "ads": 0.1048
+   },
+   {
+    "date": "2025-04-07",
+    "combined": 0.1057,
+    "unemployment": 0.1667,
+    "ads": 0.1057
+   },
+   {
+    "date": "2025-04-08",
+    "combined": 0.1064,
+    "unemployment": 0.1667,
+    "ads": 0.1064
+   },
+   {
+    "date": "2025-04-09",
+    "combined": 0.1072,
+    "unemployment": 0.1667,
+    "ads": 0.1072
+   },
+   {
+    "date": "2025-04-10",
+    "combined": 0.1079,
+    "unemployment": 0.1667,
+    "ads": 0.1079
+   },
+   {
+    "date": "2025-04-11",
+    "combined": 0.1088,
+    "unemployment": 0.1667,
+    "ads": 0.1088
+   },
+   {
+    "date": "2025-04-12",
+    "combined": 0.1096,
+    "unemployment": 0.1667,
+    "ads": 0.1096
+   },
+   {
+    "date": "2025-04-13",
+    "combined": 0.1106,
+    "unemployment": 0.1667,
+    "ads": 0.1106
+   },
+   {
+    "date": "2025-04-14",
+    "combined": 0.1116,
+    "unemployment": 0.1667,
+    "ads": 0.1116
+   },
+   {
+    "date": "2025-04-15",
+    "combined": 0.1126,
+    "unemployment": 0.1667,
+    "ads": 0.1126
+   },
+   {
+    "date": "2025-04-16",
+    "combined": 0.1136,
+    "unemployment": 0.1667,
+    "ads": 0.1136
+   },
+   {
+    "date": "2025-04-17",
+    "combined": 0.1147,
+    "unemployment": 0.1667,
+    "ads": 0.1147
+   },
+   {
+    "date": "2025-04-18",
+    "combined": 0.1157,
+    "unemployment": 0.1667,
+    "ads": 0.1157
+   },
+   {
+    "date": "2025-04-19",
+    "combined": 0.1168,
+    "unemployment": 0.1667,
+    "ads": 0.1168
+   },
+   {
+    "date": "2025-04-20",
+    "combined": 0.1178,
+    "unemployment": 0.2,
+    "ads": 0.1178
+   },
+   {
+    "date": "2025-04-21",
+    "combined": 0.1188,
+    "unemployment": 0.2,
+    "ads": 0.1188
+   },
+   {
+    "date": "2025-04-22",
+    "combined": 0.1198,
+    "unemployment": 0.2,
+    "ads": 0.1198
+   },
+   {
+    "date": "2025-04-23",
+    "combined": 0.1208,
+    "unemployment": 0.2,
+    "ads": 0.1208
+   },
+   {
+    "date": "2025-04-24",
+    "combined": 0.1218,
+    "unemployment": 0.2,
+    "ads": 0.1218
+   },
+   {
+    "date": "2025-04-25",
+    "combined": 0.1228,
+    "unemployment": 0.2,
+    "ads": 0.1228
+   },
+   {
+    "date": "2025-04-26",
+    "combined": 0.1239,
+    "unemployment": 0.2,
+    "ads": 0.1239
+   },
+   {
+    "date": "2025-04-27",
+    "combined": 0.1251,
+    "unemployment": 0.2,
+    "ads": 0.1251
+   },
+   {
+    "date": "2025-04-28",
+    "combined": 0.1265,
+    "unemployment": 0.2,
+    "ads": 0.1265
+   },
+   {
+    "date": "2025-04-29",
+    "combined": 0.1279,
+    "unemployment": 0.2,
+    "ads": 0.1279
+   },
+   {
+    "date": "2025-04-30",
+    "combined": 0.1294,
+    "unemployment": 0.2,
+    "ads": 0.1294
+   },
+   {
+    "date": "2025-05-01",
+    "combined": 0.1309,
+    "unemployment": 0.2,
+    "ads": 0.1309
+   },
+   {
+    "date": "2025-05-02",
+    "combined": 0.1325,
+    "unemployment": 0.2,
+    "ads": 0.1325
+   },
+   {
+    "date": "2025-05-03",
+    "combined": 0.1341,
+    "unemployment": 0.2,
+    "ads": 0.1341
+   },
+   {
+    "date": "2025-05-04",
+    "combined": 0.1356,
+    "unemployment": 0.2,
+    "ads": 0.1356
+   },
+   {
+    "date": "2025-05-05",
+    "combined": 0.137,
+    "unemployment": 0.2,
+    "ads": 0.137
+   },
+   {
+    "date": "2025-05-06",
+    "combined": 0.1383,
+    "unemployment": 0.2,
+    "ads": 0.1383
+   },
+   {
+    "date": "2025-05-07",
+    "combined": 0.1395,
+    "unemployment": 0.2,
+    "ads": 0.1395
+   },
+   {
+    "date": "2025-05-08",
+    "combined": 0.1407,
+    "unemployment": 0.2,
+    "ads": 0.1407
+   },
+   {
+    "date": "2025-05-09",
+    "combined": 0.1418,
+    "unemployment": 0.2,
+    "ads": 0.1418
+   },
+   {
+    "date": "2025-05-10",
+    "combined": 0.1429,
+    "unemployment": 0.2,
+    "ads": 0.1429
+   },
+   {
+    "date": "2025-05-11",
+    "combined": 0.1439,
+    "unemployment": 0.2,
+    "ads": 0.1439
+   },
+   {
+    "date": "2025-05-12",
+    "combined": 0.1449,
+    "unemployment": 0.2,
+    "ads": 0.1449
+   },
+   {
+    "date": "2025-05-13",
+    "combined": 0.1458,
+    "unemployment": 0.2,
+    "ads": 0.1458
+   },
+   {
+    "date": "2025-05-14",
+    "combined": 0.1467,
+    "unemployment": 0.2,
+    "ads": 0.1467
+   },
+   {
+    "date": "2025-05-15",
+    "combined": 0.1476,
+    "unemployment": 0.2,
+    "ads": 0.1476
+   },
+   {
+    "date": "2025-05-16",
+    "combined": 0.1485,
+    "unemployment": 0.2,
+    "ads": 0.1485
+   },
+   {
+    "date": "2025-05-17",
+    "combined": 0.1493,
+    "unemployment": 0.2,
+    "ads": 0.1493
+   },
+   {
+    "date": "2025-05-18",
+    "combined": 0.15,
+    "unemployment": 0.2,
+    "ads": 0.15
+   },
+   {
+    "date": "2025-05-19",
+    "combined": 0.1505,
+    "unemployment": 0.2,
+    "ads": 0.1505
+   },
+   {
+    "date": "2025-05-20",
+    "combined": 0.1509,
+    "unemployment": 0.2,
+    "ads": 0.1509
+   },
+   {
+    "date": "2025-05-21",
+    "combined": 0.1511,
+    "unemployment": 0.2,
+    "ads": 0.1511
+   },
+   {
+    "date": "2025-05-22",
+    "combined": 0.1512,
+    "unemployment": 0.2,
+    "ads": 0.1512
+   },
+   {
+    "date": "2025-05-23",
+    "combined": 0.1512,
+    "unemployment": 0.2,
+    "ads": 0.1512
+   },
+   {
+    "date": "2025-05-24",
+    "combined": 0.1511,
+    "unemployment": 0.2,
+    "ads": 0.1511
+   },
+   {
+    "date": "2025-05-25",
+    "combined": 0.1509,
+    "unemployment": 0.2,
+    "ads": 0.1509
+   },
+   {
+    "date": "2025-05-26",
+    "combined": 0.1508,
+    "unemployment": 0.2,
+    "ads": 0.1508
+   },
+   {
+    "date": "2025-05-27",
+    "combined": 0.1507,
+    "unemployment": 0.2,
+    "ads": 0.1507
+   },
+   {
+    "date": "2025-05-28",
+    "combined": 0.1505,
+    "unemployment": 0.2,
+    "ads": 0.1505
+   },
+   {
+    "date": "2025-05-29",
+    "combined": 0.1503,
+    "unemployment": 0.2,
+    "ads": 0.1503
+   },
+   {
+    "date": "2025-05-30",
+    "combined": 0.15,
+    "unemployment": 0.2,
+    "ads": 0.15
+   },
+   {
+    "date": "2025-05-31",
+    "combined": 0.1498,
+    "unemployment": 0.2,
+    "ads": 0.1498
+   },
+   {
+    "date": "2025-06-01",
+    "combined": 0.1495,
+    "unemployment": 0.2,
+    "ads": 0.1495
+   },
+   {
+    "date": "2025-06-02",
+    "combined": 0.1493,
+    "unemployment": 0.2,
+    "ads": 0.1493
+   },
+   {
+    "date": "2025-06-03",
+    "combined": 0.149,
+    "unemployment": 0.2,
+    "ads": 0.149
+   },
+   {
+    "date": "2025-06-04",
+    "combined": 0.1487,
+    "unemployment": 0.2,
+    "ads": 0.1487
+   },
+   {
+    "date": "2025-06-05",
+    "combined": 0.1483,
+    "unemployment": 0.2,
+    "ads": 0.1483
+   },
+   {
+    "date": "2025-06-06",
+    "combined": 0.148,
+    "unemployment": 0.2,
+    "ads": 0.148
+   },
+   {
+    "date": "2025-06-07",
+    "combined": 0.1475,
+    "unemployment": 0.2,
+    "ads": 0.1475
+   },
+   {
+    "date": "2025-06-08",
+    "combined": 0.1472,
+    "unemployment": 0.2,
+    "ads": 0.1472
+   },
+   {
+    "date": "2025-06-09",
+    "combined": 0.1468,
+    "unemployment": 0.2,
+    "ads": 0.1468
+   },
+   {
+    "date": "2025-06-10",
+    "combined": 0.1463,
+    "unemployment": 0.2,
+    "ads": 0.1463
+   },
+   {
+    "date": "2025-06-11",
+    "combined": 0.1459,
+    "unemployment": 0.2,
+    "ads": 0.1459
+   },
+   {
+    "date": "2025-06-12",
+    "combined": 0.1454,
+    "unemployment": 0.2,
+    "ads": 0.1454
+   },
+   {
+    "date": "2025-06-13",
+    "combined": 0.145,
+    "unemployment": 0.2,
+    "ads": 0.145
+   },
+   {
+    "date": "2025-06-14",
+    "combined": 0.1445,
+    "unemployment": 0.2,
+    "ads": 0.1445
+   },
+   {
+    "date": "2025-06-15",
+    "combined": 0.1439,
+    "unemployment": 0.2,
+    "ads": 0.1439
+   },
+   {
+    "date": "2025-06-16",
+    "combined": 0.1433,
+    "unemployment": 0.2,
+    "ads": 0.1433
+   },
+   {
+    "date": "2025-06-17",
+    "combined": 0.1426,
+    "unemployment": 0.2,
+    "ads": 0.1426
+   },
+   {
+    "date": "2025-06-18",
+    "combined": 0.1419,
+    "unemployment": 0.2,
+    "ads": 0.1419
+   },
+   {
+    "date": "2025-06-19",
+    "combined": 0.1411,
+    "unemployment": 0.2,
+    "ads": 0.1411
+   },
+   {
+    "date": "2025-06-20",
+    "combined": 0.1,
+    "unemployment": 0.1,
+    "ads": 0.1403
+   },
+   {
+    "date": "2025-06-21",
+    "combined": 0.1,
+    "unemployment": 0.1,
+    "ads": 0.1395
+   },
+   {
+    "date": "2025-06-22",
+    "combined": 0.1,
+    "unemployment": 0.1,
+    "ads": 0.1387
+   },
+   {
+    "date": "2025-06-23",
+    "combined": 0.1,
+    "unemployment": 0.1,
+    "ads": 0.1379
+   },
+   {
+    "date": "2025-06-24",
+    "combined": 0.1,
+    "unemployment": 0.1,
+    "ads": 0.1371
+   },
+   {
+    "date": "2025-06-25",
+    "combined": 0.1,
+    "unemployment": 0.1,
+    "ads": 0.1362
+   },
+   {
+    "date": "2025-06-26",
+    "combined": 0.1,
+    "unemployment": 0.1,
+    "ads": 0.1354
+   },
+   {
+    "date": "2025-06-27",
+    "combined": 0.1,
+    "unemployment": 0.1,
+    "ads": 0.1345
+   },
+   {
+    "date": "2025-06-28",
+    "combined": 0.1,
+    "unemployment": 0.1,
+    "ads": 0.1336
+   },
+   {
+    "date": "2025-06-29",
+    "combined": 0.1,
+    "unemployment": 0.1,
+    "ads": 0.1327
+   },
+   {
+    "date": "2025-06-30",
+    "combined": 0.1,
+    "unemployment": 0.1,
+    "ads": 0.1319
+   },
+   {
+    "date": "2025-07-01",
+    "combined": 0.1,
+    "unemployment": 0.1,
+    "ads": 0.1311
+   },
+   {
+    "date": "2025-07-02",
+    "combined": 0.1,
+    "unemployment": 0.1,
+    "ads": 0.1305
+   },
+   {
+    "date": "2025-07-03",
+    "combined": 0.1,
+    "unemployment": 0.1,
+    "ads": 0.13
+   },
+   {
+    "date": "2025-07-04",
+    "combined": 0.1,
+    "unemployment": 0.1,
+    "ads": 0.1296
+   },
+   {
+    "date": "2025-07-05",
+    "combined": 0.1,
+    "unemployment": 0.1,
+    "ads": 0.1293
+   },
+   {
+    "date": "2025-07-06",
+    "combined": 0.1,
+    "unemployment": 0.1,
+    "ads": 0.129
+   },
+   {
+    "date": "2025-07-07",
+    "combined": 0.1,
+    "unemployment": 0.1,
+    "ads": 0.1288
+   },
+   {
+    "date": "2025-07-08",
+    "combined": 0.1,
+    "unemployment": 0.1,
+    "ads": 0.1286
+   },
+   {
+    "date": "2025-07-09",
+    "combined": 0.1,
+    "unemployment": 0.1,
+    "ads": 0.1285
+   },
+   {
+    "date": "2025-07-10",
+    "combined": 0.1,
+    "unemployment": 0.1,
+    "ads": 0.1283
+   },
+   {
+    "date": "2025-07-11",
+    "combined": 0.1,
+    "unemployment": 0.1,
+    "ads": 0.128
+   },
+   {
+    "date": "2025-07-12",
+    "combined": 0.1,
+    "unemployment": 0.1,
+    "ads": 0.1278
+   },
+   {
+    "date": "2025-07-13",
+    "combined": 0.1,
+    "unemployment": 0.1,
+    "ads": 0.1275
+   },
+   {
+    "date": "2025-07-14",
+    "combined": 0.1,
+    "unemployment": 0.1,
+    "ads": 0.1272
+   },
+   {
+    "date": "2025-07-15",
+    "combined": 0.1,
+    "unemployment": 0.1,
+    "ads": 0.1268
+   },
+   {
+    "date": "2025-07-16",
+    "combined": 0.1,
+    "unemployment": 0.1,
+    "ads": 0.1263
+   },
+   {
+    "date": "2025-07-17",
+    "combined": 0.1,
+    "unemployment": 0.1,
+    "ads": 0.1258
+   },
+   {
+    "date": "2025-07-18",
+    "combined": 0.1,
+    "unemployment": 0.1,
+    "ads": 0.1252
+   },
+   {
+    "date": "2025-07-19",
+    "combined": 0.1,
+    "unemployment": 0.1,
+    "ads": 0.1246
+   },
+   {
+    "date": "2025-07-20",
+    "combined": 0.1239,
+    "unemployment": 0.1667,
+    "ads": 0.1239
+   },
+   {
+    "date": "2025-07-21",
+    "combined": 0.1232,
+    "unemployment": 0.1667,
+    "ads": 0.1232
+   },
+   {
+    "date": "2025-07-22",
+    "combined": 0.1224,
+    "unemployment": 0.1667,
+    "ads": 0.1224
+   },
+   {
+    "date": "2025-07-23",
+    "combined": 0.1215,
+    "unemployment": 0.1667,
+    "ads": 0.1215
+   },
+   {
+    "date": "2025-07-24",
+    "combined": 0.1206,
+    "unemployment": 0.1667,
+    "ads": 0.1206
+   },
+   {
+    "date": "2025-07-25",
+    "combined": 0.1196,
+    "unemployment": 0.1667,
+    "ads": 0.1196
+   },
+   {
+    "date": "2025-07-26",
+    "combined": 0.1185,
+    "unemployment": 0.1667,
+    "ads": 0.1185
+   },
+   {
+    "date": "2025-07-27",
+    "combined": 0.1175,
+    "unemployment": 0.1667,
+    "ads": 0.1175
+   },
+   {
+    "date": "2025-07-28",
+    "combined": 0.1163,
+    "unemployment": 0.1667,
+    "ads": 0.1163
+   },
+   {
+    "date": "2025-07-29",
+    "combined": 0.1151,
+    "unemployment": 0.1667,
+    "ads": 0.1151
+   },
+   {
+    "date": "2025-07-30",
+    "combined": 0.1139,
+    "unemployment": 0.1667,
+    "ads": 0.1139
+   },
+   {
+    "date": "2025-07-31",
+    "combined": 0.1127,
+    "unemployment": 0.1667,
+    "ads": 0.1127
+   },
+   {
+    "date": "2025-08-01",
+    "combined": 0.1116,
+    "unemployment": 0.1667,
+    "ads": 0.1116
+   },
+   {
+    "date": "2025-08-02",
+    "combined": 0.1104,
+    "unemployment": 0.1667,
+    "ads": 0.1104
+   },
+   {
+    "date": "2025-08-03",
+    "combined": 0.1093,
+    "unemployment": 0.1667,
+    "ads": 0.1093
+   },
+   {
+    "date": "2025-08-04",
+    "combined": 0.1081,
+    "unemployment": 0.1667,
+    "ads": 0.1081
+   },
+   {
+    "date": "2025-08-05",
+    "combined": 0.1071,
+    "unemployment": 0.1667,
+    "ads": 0.1071
+   },
+   {
+    "date": "2025-08-06",
+    "combined": 0.1062,
+    "unemployment": 0.1667,
+    "ads": 0.1062
+   },
+   {
+    "date": "2025-08-07",
+    "combined": 0.1054,
+    "unemployment": 0.1667,
+    "ads": 0.1054
+   },
+   {
+    "date": "2025-08-08",
+    "combined": 0.1046,
+    "unemployment": 0.1667,
+    "ads": 0.1046
+   },
+   {
+    "date": "2025-08-09",
+    "combined": 0.1039,
+    "unemployment": 0.1667,
+    "ads": 0.1039
+   },
+   {
+    "date": "2025-08-10",
+    "combined": 0.1033,
+    "unemployment": 0.1667,
+    "ads": 0.1033
+   },
+   {
+    "date": "2025-08-11",
+    "combined": 0.1028,
+    "unemployment": 0.1667,
+    "ads": 0.1028
+   },
+   {
+    "date": "2025-08-12",
+    "combined": 0.1023,
+    "unemployment": 0.1667,
+    "ads": 0.1023
+   },
+   {
+    "date": "2025-08-13",
+    "combined": 0.1017,
+    "unemployment": 0.1667,
+    "ads": 0.1017
+   },
+   {
+    "date": "2025-08-14",
+    "combined": 0.1011,
+    "unemployment": 0.1667,
+    "ads": 0.1011
+   },
+   {
+    "date": "2025-08-15",
+    "combined": 0.1005,
+    "unemployment": 0.1667,
+    "ads": 0.1005
+   },
+   {
+    "date": "2025-08-16",
+    "combined": 0.0999,
+    "unemployment": 0.1667,
+    "ads": 0.0999
+   },
+   {
+    "date": "2025-08-17",
+    "combined": 0.0995,
+    "unemployment": 0.1667,
+    "ads": 0.0995
+   },
+   {
+    "date": "2025-08-18",
+    "combined": 0.0992,
+    "unemployment": 0.1667,
+    "ads": 0.0992
+   },
+   {
+    "date": "2025-08-19",
+    "combined": 0.099,
+    "unemployment": 0.1667,
+    "ads": 0.099
+   },
+   {
+    "date": "2025-08-20",
+    "combined": 0.0989,
+    "unemployment": 0.2333,
+    "ads": 0.0989
+   },
+   {
+    "date": "2025-08-21",
+    "combined": 0.099,
+    "unemployment": 0.2333,
+    "ads": 0.099
+   },
+   {
+    "date": "2025-08-22",
+    "combined": 0.0991,
+    "unemployment": 0.2333,
+    "ads": 0.0991
+   },
+   {
+    "date": "2025-08-23",
+    "combined": 0.0992,
+    "unemployment": 0.2333,
+    "ads": 0.0992
+   },
+   {
+    "date": "2025-08-24",
+    "combined": 0.0992,
+    "unemployment": 0.2333,
+    "ads": 0.0992
+   },
+   {
+    "date": "2025-08-25",
+    "combined": 0.0991,
+    "unemployment": 0.2333,
+    "ads": 0.0991
+   },
+   {
+    "date": "2025-08-26",
+    "combined": 0.0989,
+    "unemployment": 0.2333,
+    "ads": 0.0989
+   },
+   {
+    "date": "2025-08-27",
+    "combined": 0.0986,
+    "unemployment": 0.2333,
+    "ads": 0.0986
+   },
+   {
+    "date": "2025-08-28",
+    "combined": 0.0984,
+    "unemployment": 0.2333,
+    "ads": 0.0984
+   },
+   {
+    "date": "2025-08-29",
+    "combined": 0.098,
+    "unemployment": 0.2333,
+    "ads": 0.098
+   },
+   {
+    "date": "2025-08-30",
+    "combined": 0.0976,
+    "unemployment": 0.2333,
+    "ads": 0.0976
+   },
+   {
+    "date": "2025-08-31",
+    "combined": 0.0972,
+    "unemployment": 0.2333,
+    "ads": 0.0972
+   },
+   {
+    "date": "2025-09-01",
+    "combined": 0.0968,
+    "unemployment": 0.2333,
+    "ads": 0.0968
+   },
+   {
+    "date": "2025-09-02",
+    "combined": 0.0963,
+    "unemployment": 0.2333,
+    "ads": 0.0963
+   },
+   {
+    "date": "2025-09-03",
+    "combined": 0.0959,
+    "unemployment": 0.2333,
+    "ads": 0.0959
+   },
+   {
+    "date": "2025-09-04",
+    "combined": 0.0954,
+    "unemployment": 0.2333,
+    "ads": 0.0954
+   },
+   {
+    "date": "2025-09-05",
+    "combined": 0.095,
+    "unemployment": 0.2333,
+    "ads": 0.095
+   },
+   {
+    "date": "2025-09-06",
+    "combined": 0.0946,
+    "unemployment": 0.2333,
+    "ads": 0.0946
+   },
+   {
+    "date": "2025-09-07",
+    "combined": 0.0942,
+    "unemployment": 0.2333,
+    "ads": 0.0942
+   },
+   {
+    "date": "2025-09-08",
+    "combined": 0.0938,
+    "unemployment": 0.2333,
+    "ads": 0.0938
+   },
+   {
+    "date": "2025-09-09",
+    "combined": 0.0933,
+    "unemployment": 0.2333,
+    "ads": 0.0933
+   },
+   {
+    "date": "2025-09-10",
+    "combined": 0.0928,
+    "unemployment": 0.2333,
+    "ads": 0.0928
+   },
+   {
+    "date": "2025-09-11",
+    "combined": 0.0923,
+    "unemployment": 0.2333,
+    "ads": 0.0923
+   },
+   {
+    "date": "2025-09-12",
+    "combined": 0.0919,
+    "unemployment": 0.2333,
+    "ads": 0.0919
+   },
+   {
+    "date": "2025-09-13",
+    "combined": 0.0915,
+    "unemployment": 0.2333,
+    "ads": 0.0915
+   },
+   {
+    "date": "2025-09-14",
+    "combined": 0.0913,
+    "unemployment": 0.2333,
+    "ads": 0.0913
+   },
+   {
+    "date": "2025-09-15",
+    "combined": 0.0912,
+    "unemployment": 0.2333,
+    "ads": 0.0912
+   },
+   {
+    "date": "2025-09-16",
+    "combined": 0.0911,
+    "unemployment": 0.2333,
+    "ads": 0.0911
+   },
+   {
+    "date": "2025-09-17",
+    "combined": 0.0912,
+    "unemployment": 0.2333,
+    "ads": 0.0912
+   },
+   {
+    "date": "2025-09-18",
+    "combined": 0.0914,
+    "unemployment": 0.2333,
+    "ads": 0.0914
+   },
+   {
+    "date": "2025-09-19",
+    "combined": 0.0916,
+    "unemployment": 0.2333,
+    "ads": 0.0916
+   },
+   {
+    "date": "2025-09-20",
+    "combined": 0.0918,
+    "unemployment": 0.2667,
+    "ads": 0.0918
+   },
+   {
+    "date": "2025-09-21",
+    "combined": 0.0919,
+    "unemployment": 0.2667,
+    "ads": 0.0919
+   },
+   {
+    "date": "2025-09-22",
+    "combined": 0.0921,
+    "unemployment": 0.2667,
+    "ads": 0.0921
+   },
+   {
+    "date": "2025-09-23",
+    "combined": 0.0922,
+    "unemployment": 0.2667,
+    "ads": 0.0922
+   },
+   {
+    "date": "2025-09-24",
+    "combined": 0.0923,
+    "unemployment": 0.2667,
+    "ads": 0.0923
+   },
+   {
+    "date": "2025-09-25",
+    "combined": 0.0924,
+    "unemployment": 0.2667,
+    "ads": 0.0924
+   },
+   {
+    "date": "2025-09-26",
+    "combined": 0.0925,
+    "unemployment": 0.2667,
+    "ads": 0.0925
+   },
+   {
+    "date": "2025-09-27",
+    "combined": 0.0926,
+    "unemployment": 0.2667,
+    "ads": 0.0926
+   },
+   {
+    "date": "2025-09-28",
+    "combined": 0.0928,
+    "unemployment": 0.2667,
+    "ads": 0.0928
+   },
+   {
+    "date": "2025-09-29",
+    "combined": 0.0929,
+    "unemployment": 0.2667,
+    "ads": 0.0929
+   },
+   {
+    "date": "2025-09-30",
+    "combined": 0.0931,
+    "unemployment": 0.2667,
+    "ads": 0.0931
+   },
+   {
+    "date": "2025-10-01",
+    "combined": 0.0933,
+    "unemployment": 0.2667,
+    "ads": 0.0933
+   },
+   {
+    "date": "2025-10-02",
+    "combined": 0.0934,
+    "unemployment": 0.2667,
+    "ads": 0.0934
+   },
+   {
+    "date": "2025-10-03",
+    "combined": 0.0935,
+    "unemployment": 0.2667,
+    "ads": 0.0935
+   },
+   {
+    "date": "2025-10-04",
+    "combined": 0.0936,
+    "unemployment": 0.2667,
+    "ads": 0.0936
+   },
+   {
+    "date": "2025-10-05",
+    "combined": 0.0936,
+    "unemployment": 0.2667,
+    "ads": 0.0936
+   },
+   {
+    "date": "2025-10-06",
+    "combined": 0.0935,
+    "unemployment": 0.2667,
+    "ads": 0.0935
+   },
+   {
+    "date": "2025-10-07",
+    "combined": 0.0935,
+    "unemployment": 0.2667,
+    "ads": 0.0935
+   },
+   {
+    "date": "2025-10-08",
+    "combined": 0.0934,
+    "unemployment": 0.2667,
+    "ads": 0.0934
+   },
+   {
+    "date": "2025-10-09",
+    "combined": 0.0934,
+    "unemployment": 0.2667,
+    "ads": 0.0934
+   },
+   {
+    "date": "2025-10-10",
+    "combined": 0.0934,
+    "unemployment": 0.2667,
+    "ads": 0.0934
+   },
+   {
+    "date": "2025-10-11",
+    "combined": 0.0934,
+    "unemployment": 0.2667,
+    "ads": 0.0934
+   },
+   {
+    "date": "2025-10-12",
+    "combined": 0.0934,
+    "unemployment": 0.2667,
+    "ads": 0.0934
+   },
+   {
+    "date": "2025-10-13",
+    "combined": 0.0934,
+    "unemployment": 0.2667,
+    "ads": 0.0934
+   },
+   {
+    "date": "2025-10-14",
+    "combined": 0.0934,
+    "unemployment": 0.2667,
+    "ads": 0.0934
+   },
+   {
+    "date": "2025-10-15",
+    "combined": 0.0934,
+    "unemployment": 0.2667,
+    "ads": 0.0934
+   },
+   {
+    "date": "2025-10-16",
+    "combined": 0.0934,
+    "unemployment": 0.2667,
+    "ads": 0.0934
+   },
+   {
+    "date": "2025-10-17",
+    "combined": 0.0935,
+    "unemployment": 0.2667,
+    "ads": 0.0935
+   },
+   {
+    "date": "2025-10-18",
+    "combined": 0.0936,
+    "unemployment": 0.2667,
+    "ads": 0.0936
+   },
+   {
+    "date": "2025-10-19",
+    "combined": 0.0937,
+    "unemployment": 0.2667,
+    "ads": 0.0937
+   },
+   {
+    "date": "2025-10-20",
+    "combined": 0.0938,
+    "unemployment": 0.3,
+    "ads": 0.0938
+   },
+   {
+    "date": "2025-10-21",
+    "combined": 0.0939,
+    "unemployment": 0.3,
+    "ads": 0.0939
+   },
+   {
+    "date": "2025-10-22",
+    "combined": 0.0941,
+    "unemployment": 0.3,
+    "ads": 0.0941
+   },
+   {
+    "date": "2025-10-23",
+    "combined": 0.0942,
+    "unemployment": 0.3,
+    "ads": 0.0942
+   },
+   {
+    "date": "2025-10-24",
+    "combined": 0.0945,
+    "unemployment": 0.3,
+    "ads": 0.0945
+   },
+   {
+    "date": "2025-10-25",
+    "combined": 0.0948,
+    "unemployment": 0.3,
+    "ads": 0.0948
+   },
+   {
+    "date": "2025-10-26",
+    "combined": 0.0951,
+    "unemployment": 0.3,
+    "ads": 0.0951
+   },
+   {
+    "date": "2025-10-27",
+    "combined": 0.0953,
+    "unemployment": 0.3,
+    "ads": 0.0953
+   },
+   {
+    "date": "2025-10-28",
+    "combined": 0.0955,
+    "unemployment": 0.3,
+    "ads": 0.0955
+   },
+   {
+    "date": "2025-10-29",
+    "combined": 0.0957,
+    "unemployment": 0.3,
+    "ads": 0.0957
+   },
+   {
+    "date": "2025-10-30",
+    "combined": 0.0959,
+    "unemployment": 0.3,
+    "ads": 0.0959
+   },
+   {
+    "date": "2025-10-31",
+    "combined": 0.096,
+    "unemployment": 0.3,
+    "ads": 0.096
+   },
+   {
+    "date": "2025-11-01",
+    "combined": 0.0961,
+    "unemployment": 0.3,
+    "ads": 0.0961
+   },
+   {
+    "date": "2025-11-02",
+    "combined": 0.0961,
+    "unemployment": 0.3,
+    "ads": 0.0961
+   },
+   {
+    "date": "2025-11-03",
+    "combined": 0.0961,
+    "unemployment": 0.3,
+    "ads": 0.0961
+   },
+   {
+    "date": "2025-11-04",
+    "combined": 0.096,
+    "unemployment": 0.3,
+    "ads": 0.096
+   },
+   {
+    "date": "2025-11-05",
+    "combined": 0.096,
+    "unemployment": 0.3,
+    "ads": 0.096
+   },
+   {
+    "date": "2025-11-06",
+    "combined": 0.0959,
+    "unemployment": 0.3,
+    "ads": 0.0959
+   },
+   {
+    "date": "2025-11-07",
+    "combined": 0.0958,
+    "unemployment": 0.3,
+    "ads": 0.0958
+   },
+   {
+    "date": "2025-11-08",
+    "combined": 0.0957,
+    "unemployment": 0.3,
+    "ads": 0.0957
+   },
+   {
+    "date": "2025-11-09",
+    "combined": 0.0956,
+    "unemployment": 0.3,
+    "ads": 0.0956
+   },
+   {
+    "date": "2025-11-10",
+    "combined": 0.0954,
+    "unemployment": 0.3,
+    "ads": 0.0954
+   },
+   {
+    "date": "2025-11-11",
+    "combined": 0.0953,
+    "unemployment": 0.3,
+    "ads": 0.0953
+   },
+   {
+    "date": "2025-11-12",
+    "combined": 0.0951,
+    "unemployment": 0.3,
+    "ads": 0.0951
+   },
+   {
+    "date": "2025-11-13",
+    "combined": 0.095,
+    "unemployment": 0.3,
+    "ads": 0.095
+   },
+   {
+    "date": "2025-11-14",
+    "combined": 0.0948,
+    "unemployment": 0.3,
+    "ads": 0.0948
+   },
+   {
+    "date": "2025-11-15",
+    "combined": 0.0947,
+    "unemployment": 0.3,
+    "ads": 0.0947
+   },
+   {
+    "date": "2025-11-16",
+    "combined": 0.0946,
+    "unemployment": 0.3,
+    "ads": 0.0946
+   },
+   {
+    "date": "2025-11-17",
+    "combined": 0.0945,
+    "unemployment": 0.3,
+    "ads": 0.0945
+   },
+   {
+    "date": "2025-11-18",
+    "combined": 0.0943,
+    "unemployment": 0.3,
+    "ads": 0.0943
+   },
+   {
+    "date": "2025-11-19",
+    "combined": 0.0943,
+    "unemployment": 0.3,
+    "ads": 0.0943
+   },
+   {
+    "date": "2025-11-20",
+    "combined": 0.0943,
+    "unemployment": 0.3,
+    "ads": 0.0943
+   },
+   {
+    "date": "2025-11-21",
+    "combined": 0.0942,
+    "unemployment": 0.3,
+    "ads": 0.0942
+   },
+   {
+    "date": "2025-11-22",
+    "combined": 0.0942,
+    "unemployment": 0.3,
+    "ads": 0.0942
+   },
+   {
+    "date": "2025-11-23",
+    "combined": 0.0943,
+    "unemployment": 0.3,
+    "ads": 0.0943
+   },
+   {
+    "date": "2025-11-24",
+    "combined": 0.0943,
+    "unemployment": 0.3,
+    "ads": 0.0943
+   },
+   {
+    "date": "2025-11-25",
+    "combined": 0.0944,
+    "unemployment": 0.3,
+    "ads": 0.0944
+   },
+   {
+    "date": "2025-11-26",
+    "combined": 0.0945,
+    "unemployment": 0.3,
+    "ads": 0.0945
+   },
+   {
+    "date": "2025-11-27",
+    "combined": 0.0946,
+    "unemployment": 0.3,
+    "ads": 0.0946
+   },
+   {
+    "date": "2025-11-28",
+    "combined": 0.0948,
+    "unemployment": 0.3,
+    "ads": 0.0948
+   },
+   {
+    "date": "2025-11-29",
+    "combined": 0.0949,
+    "unemployment": 0.3,
+    "ads": 0.0949
+   },
+   {
+    "date": "2025-11-30",
+    "combined": 0.095,
+    "unemployment": 0.3,
+    "ads": 0.095
+   },
+   {
+    "date": "2025-12-01",
+    "combined": 0.0951,
+    "unemployment": 0.3,
+    "ads": 0.0951
+   },
+   {
+    "date": "2025-12-02",
+    "combined": 0.0952,
+    "unemployment": 0.3,
+    "ads": 0.0952
+   },
+   {
+    "date": "2025-12-03",
+    "combined": 0.0952,
+    "unemployment": 0.3,
+    "ads": 0.0952
+   },
+   {
+    "date": "2025-12-04",
+    "combined": 0.0951,
+    "unemployment": 0.3,
+    "ads": 0.0951
+   },
+   {
+    "date": "2025-12-05",
+    "combined": 0.095,
+    "unemployment": 0.3,
+    "ads": 0.095
+   },
+   {
+    "date": "2025-12-06",
+    "combined": 0.0949,
+    "unemployment": 0.3,
+    "ads": 0.0949
+   },
+   {
+    "date": "2025-12-07",
+    "combined": 0.0947,
+    "unemployment": 0.3,
+    "ads": 0.0947
+   },
+   {
+    "date": "2025-12-08",
+    "combined": 0.0949,
+    "unemployment": 0.3,
+    "ads": 0.0949
+   },
+   {
+    "date": "2025-12-09",
+    "combined": 0.0951,
+    "unemployment": 0.3,
+    "ads": 0.0951
+   },
+   {
+    "date": "2025-12-10",
+    "combined": 0.0954,
+    "unemployment": 0.3,
+    "ads": 0.0954
+   },
+   {
+    "date": "2025-12-11",
+    "combined": 0.0957,
+    "unemployment": 0.3,
+    "ads": 0.0957
+   },
+   {
+    "date": "2025-12-12",
+    "combined": 0.096,
+    "unemployment": 0.3,
+    "ads": 0.096
+   },
+   {
+    "date": "2025-12-13",
+    "combined": 0.0964,
+    "unemployment": 0.3,
+    "ads": 0.0964
+   },
+   {
+    "date": "2025-12-14",
+    "combined": 0.0967,
+    "unemployment": 0.3,
+    "ads": 0.0967
+   },
+   {
+    "date": "2025-12-15",
+    "combined": 0.097,
+    "unemployment": 0.3,
+    "ads": 0.097
+   },
+   {
+    "date": "2025-12-16",
+    "combined": 0.0974,
+    "unemployment": 0.3,
+    "ads": 0.0974
+   },
+   {
+    "date": "2025-12-17",
+    "combined": 0.0977,
+    "unemployment": 0.3,
+    "ads": 0.0977
+   },
+   {
+    "date": "2025-12-18",
+    "combined": 0.098,
+    "unemployment": 0.3,
+    "ads": 0.098
+   },
+   {
+    "date": "2025-12-19",
+    "combined": 0.0984,
+    "unemployment": 0.3,
+    "ads": 0.0984
+   },
+   {
+    "date": "2025-12-20",
+    "combined": 0.0987,
+    "unemployment": 0.3333,
+    "ads": 0.0987
+   },
+   {
+    "date": "2025-12-21",
+    "combined": 0.099,
+    "unemployment": 0.3333,
+    "ads": 0.099
+   },
+   {
+    "date": "2025-12-22",
+    "combined": 0.0994,
+    "unemployment": 0.3333,
+    "ads": 0.0994
+   },
+   {
+    "date": "2025-12-23",
+    "combined": 0.0997,
+    "unemployment": 0.3333,
+    "ads": 0.0997
+   },
+   {
+    "date": "2025-12-24",
+    "combined": 0.1,
+    "unemployment": 0.3333,
+    "ads": 0.1
+   },
+   {
+    "date": "2025-12-25",
+    "combined": 0.1003,
+    "unemployment": 0.3333,
+    "ads": 0.1003
+   },
+   {
+    "date": "2025-12-26",
+    "combined": 0.1005,
+    "unemployment": 0.3333,
+    "ads": 0.1005
+   },
+   {
+    "date": "2025-12-27",
+    "combined": 0.1007,
+    "unemployment": 0.3333,
+    "ads": 0.1007
+   },
+   {
+    "date": "2025-12-28",
+    "combined": 0.1009,
+    "unemployment": 0.3333,
+    "ads": 0.1009
+   },
+   {
+    "date": "2025-12-29",
+    "combined": 0.1012,
+    "unemployment": 0.3333,
+    "ads": 0.1012
+   },
+   {
+    "date": "2025-12-30",
+    "combined": 0.1013,
+    "unemployment": 0.3333,
+    "ads": 0.1013
+   },
+   {
+    "date": "2025-12-31",
+    "combined": 0.1015,
+    "unemployment": 0.3333,
+    "ads": 0.1015
+   },
+   {
+    "date": "2026-01-01",
+    "combined": 0.1017,
+    "unemployment": 0.3333,
+    "ads": 0.1017
+   },
+   {
+    "date": "2026-01-02",
+    "combined": 0.102,
+    "unemployment": 0.3333,
+    "ads": 0.102
+   },
+   {
+    "date": "2026-01-03",
+    "combined": 0.1023,
+    "unemployment": 0.3333,
+    "ads": 0.1023
+   },
+   {
+    "date": "2026-01-04",
+    "combined": 0.1028,
+    "unemployment": 0.3333,
+    "ads": 0.1028
+   },
+   {
+    "date": "2026-01-05",
+    "combined": 0.1033,
+    "unemployment": 0.3333,
+    "ads": 0.1033
+   },
+   {
+    "date": "2026-01-06",
+    "combined": 0.1039,
+    "unemployment": 0.3333,
+    "ads": 0.1039
+   },
+   {
+    "date": "2026-01-07",
+    "combined": 0.1044,
+    "unemployment": 0.3333,
+    "ads": 0.1044
+   },
+   {
+    "date": "2026-01-08",
+    "combined": 0.1048,
+    "unemployment": 0.3333,
+    "ads": 0.1048
+   },
+   {
+    "date": "2026-01-09",
+    "combined": 0.105,
+    "unemployment": 0.3333,
+    "ads": 0.105
+   },
+   {
+    "date": "2026-01-10",
+    "combined": 0.1051,
+    "unemployment": 0.3333,
+    "ads": 0.1051
+   },
+   {
+    "date": "2026-01-11",
+    "combined": 0.1051,
+    "unemployment": 0.3333,
+    "ads": 0.1051
+   },
+   {
+    "date": "2026-01-12",
+    "combined": 0.105,
+    "unemployment": 0.3333,
+    "ads": 0.105
+   },
+   {
+    "date": "2026-01-13",
+    "combined": 0.1048,
+    "unemployment": 0.3333,
+    "ads": 0.1048
+   },
+   {
+    "date": "2026-01-14",
+    "combined": 0.1046,
+    "unemployment": 0.3333,
+    "ads": 0.1046
+   },
+   {
+    "date": "2026-01-15",
+    "combined": 0.1043,
+    "unemployment": 0.3333,
+    "ads": 0.1043
+   },
+   {
+    "date": "2026-01-16",
+    "combined": 0.1039,
+    "unemployment": 0.3333,
+    "ads": 0.1039
+   },
+   {
+    "date": "2026-01-17",
+    "combined": 0.1034,
+    "unemployment": 0.3333,
+    "ads": 0.1034
+   },
+   {
+    "date": "2026-01-18",
+    "combined": 0.1028,
+    "unemployment": 0.3333,
+    "ads": 0.1028
+   },
+   {
+    "date": "2026-01-19",
+    "combined": 0.1021,
+    "unemployment": 0.3333,
+    "ads": 0.1021
+   },
+   {
+    "date": "2026-01-20",
+    "combined": 0.1013,
+    "unemployment": 0.2333,
+    "ads": 0.1013
+   },
+   {
+    "date": "2026-01-21",
+    "combined": 0.1004,
+    "unemployment": 0.2333,
+    "ads": 0.1004
+   },
+   {
+    "date": "2026-01-22",
+    "combined": 0.0994,
+    "unemployment": 0.2333,
+    "ads": 0.0994
+   },
+   {
+    "date": "2026-01-23",
+    "combined": 0.0983,
+    "unemployment": 0.2333,
+    "ads": 0.0983
+   },
+   {
+    "date": "2026-01-24",
+    "combined": 0.0971,
+    "unemployment": 0.2333,
+    "ads": 0.0971
+   },
+   {
+    "date": "2026-01-25",
+    "combined": 0.0958,
+    "unemployment": 0.2333,
+    "ads": 0.0958
+   },
+   {
+    "date": "2026-01-26",
+    "combined": 0.0945,
+    "unemployment": 0.2333,
+    "ads": 0.0945
+   },
+   {
+    "date": "2026-01-27",
+    "combined": 0.0931,
+    "unemployment": 0.2333,
+    "ads": 0.0931
+   },
+   {
+    "date": "2026-01-28",
+    "combined": 0.0917,
+    "unemployment": 0.2333,
+    "ads": 0.0917
+   },
+   {
+    "date": "2026-01-29",
+    "combined": 0.0903,
+    "unemployment": 0.2333,
+    "ads": 0.0903
+   },
+   {
+    "date": "2026-01-30",
+    "combined": 0.0889,
+    "unemployment": 0.2333,
+    "ads": 0.0889
+   },
+   {
+    "date": "2026-01-31",
+    "combined": 0.0875,
+    "unemployment": 0.2333,
+    "ads": 0.0875
+   },
+   {
+    "date": "2026-02-01",
+    "combined": 0.0861,
+    "unemployment": 0.2333,
+    "ads": 0.0861
+   },
+   {
+    "date": "2026-02-02",
+    "combined": 0.0846,
+    "unemployment": 0.2333,
+    "ads": 0.0846
+   },
+   {
+    "date": "2026-02-03",
+    "combined": 0.0831,
+    "unemployment": 0.2333,
+    "ads": 0.0831
+   },
+   {
+    "date": "2026-02-04",
+    "combined": 0.0816,
+    "unemployment": 0.2333,
+    "ads": 0.0816
+   },
+   {
+    "date": "2026-02-05",
+    "combined": 0.0801,
+    "unemployment": 0.2333,
+    "ads": 0.0801
+   },
+   {
+    "date": "2026-02-06",
+    "combined": 0.0787,
+    "unemployment": 0.2333,
+    "ads": 0.0787
+   },
+   {
+    "date": "2026-02-07",
+    "combined": 0.0772,
+    "unemployment": 0.2333,
+    "ads": 0.0772
+   },
+   {
+    "date": "2026-02-08",
+    "combined": 0.0757,
+    "unemployment": 0.2333,
+    "ads": 0.0757
+   },
+   {
+    "date": "2026-02-09",
+    "combined": 0.0742,
+    "unemployment": 0.2333,
+    "ads": 0.0742
+   },
+   {
+    "date": "2026-02-10",
+    "combined": 0.0727,
+    "unemployment": 0.2333,
+    "ads": 0.0727
+   },
+   {
+    "date": "2026-02-11",
+    "combined": 0.0711,
+    "unemployment": 0.2333,
+    "ads": 0.0711
+   },
+   {
+    "date": "2026-02-12",
+    "combined": 0.0694,
+    "unemployment": 0.2333,
+    "ads": 0.0694
+   },
+   {
+    "date": "2026-02-13",
+    "combined": 0.0677,
+    "unemployment": 0.2333,
+    "ads": 0.0677
+   },
+   {
+    "date": "2026-02-14",
+    "combined": 0.0658,
+    "unemployment": 0.2333,
+    "ads": 0.0658
+   },
+   {
+    "date": "2026-02-15",
+    "combined": 0.0638,
+    "unemployment": 0.2333,
+    "ads": 0.0638
+   },
+   {
+    "date": "2026-02-16",
+    "combined": 0.0617,
+    "unemployment": 0.2333,
+    "ads": 0.0617
+   },
+   {
+    "date": "2026-02-17",
+    "combined": 0.0596,
+    "unemployment": 0.2333,
+    "ads": 0.0596
+   },
+   {
+    "date": "2026-02-18",
+    "combined": 0.0574,
+    "unemployment": 0.2333,
+    "ads": 0.0574
+   },
+   {
+    "date": "2026-02-19",
+    "combined": 0.0551,
+    "unemployment": 0.2333,
+    "ads": 0.0551
+   },
+   {
+    "date": "2026-02-20",
+    "combined": 0.0526,
+    "unemployment": 0.1667,
+    "ads": 0.0526
+   },
+   {
+    "date": "2026-02-21",
+    "combined": 0.0501,
+    "unemployment": 0.1667,
+    "ads": 0.0501
+   },
+   {
+    "date": "2026-02-22",
+    "combined": 0.0476,
+    "unemployment": 0.1667,
+    "ads": 0.0476
+   },
+   {
+    "date": "2026-02-23",
+    "combined": 0.045,
+    "unemployment": 0.1667,
+    "ads": 0.045
+   },
+   {
+    "date": "2026-02-24",
+    "combined": 0.0422,
+    "unemployment": 0.1667,
+    "ads": 0.0422
+   },
+   {
+    "date": "2026-02-25",
+    "combined": 0.0394,
+    "unemployment": 0.1667,
+    "ads": 0.0394
+   },
+   {
+    "date": "2026-02-26",
+    "combined": 0.0365,
+    "unemployment": 0.1667,
+    "ads": 0.0365
+   },
+   {
+    "date": "2026-02-27",
+    "combined": 0.0336,
+    "unemployment": 0.1667,
+    "ads": 0.0336
+   },
+   {
+    "date": "2026-02-28",
+    "combined": 0.0307,
+    "unemployment": 0.1667,
+    "ads": 0.0307
+   },
+   {
+    "date": "2026-03-01",
+    "combined": 0.0276,
+    "unemployment": 0.1667,
+    "ads": 0.0276
+   },
+   {
+    "date": "2026-03-02",
+    "combined": 0.0245,
+    "unemployment": 0.1667,
+    "ads": 0.0245
+   },
+   {
+    "date": "2026-03-03",
+    "combined": 0.0214,
+    "unemployment": 0.1667,
+    "ads": 0.0214
+   },
+   {
+    "date": "2026-03-04",
+    "combined": 0.0183,
+    "unemployment": 0.1667,
+    "ads": 0.0183
+   },
+   {
+    "date": "2026-03-05",
+    "combined": 0.0152,
+    "unemployment": 0.1667,
+    "ads": 0.0152
+   },
+   {
+    "date": "2026-03-06",
+    "combined": 0.0121,
+    "unemployment": 0.1667,
+    "ads": 0.0121
+   },
+   {
+    "date": "2026-03-07",
+    "combined": 0.009,
+    "unemployment": 0.1667,
+    "ads": 0.009
+   },
+   {
+    "date": "2026-03-08",
+    "combined": 0.006,
+    "unemployment": 0.1667,
+    "ads": 0.006
+   },
+   {
+    "date": "2026-03-09",
+    "combined": 0.003,
+    "unemployment": 0.1667,
+    "ads": 0.003
+   },
+   {
+    "date": "2026-03-10",
+    "combined": 0.0,
+    "unemployment": 0.1667,
+    "ads": 0.0
+   },
+   {
+    "date": "2026-03-11",
+    "combined": 0.0,
+    "unemployment": 0.1667,
+    "ads": 0.0
+   },
+   {
+    "date": "2026-03-12",
+    "combined": 0.0,
+    "unemployment": 0.1667,
+    "ads": 0.0
+   },
+   {
+    "date": "2026-03-13",
+    "combined": 0.0,
+    "unemployment": 0.1667,
+    "ads": 0.0
+   },
+   {
+    "date": "2026-03-14",
+    "combined": 0.0,
+    "unemployment": 0.1667,
+    "ads": 0.0
+   },
+   {
+    "date": "2026-03-15",
+    "combined": 0.0,
+    "unemployment": 0.1667,
+    "ads": 0.0
+   },
+   {
+    "date": "2026-03-16",
+    "combined": 0.0,
+    "unemployment": 0.1667,
+    "ads": 0.0
+   },
+   {
+    "date": "2026-03-17",
+    "combined": 0.0,
+    "unemployment": 0.1667,
+    "ads": 0.0
+   },
+   {
+    "date": "2026-03-18",
+    "combined": 0.0,
+    "unemployment": 0.1667,
+    "ads": 0.0
+   },
+   {
+    "date": "2026-03-19",
+    "combined": 0.0,
+    "unemployment": 0.1667,
+    "ads": 0.0
+   },
+   {
+    "date": "2026-03-20",
+    "combined": 0.0,
+    "unemployment": 0.1,
+    "ads": 0.0
+   },
+   {
+    "date": "2026-03-21",
+    "combined": 0.0,
+    "unemployment": 0.1,
+    "ads": 0.0
+   },
+   {
+    "date": "2026-03-22",
+    "combined": 0.0,
+    "unemployment": 0.1,
+    "ads": 0.0
+   },
+   {
+    "date": "2026-03-23",
+    "combined": 0.0,
+    "unemployment": 0.1,
+    "ads": 0.0
+   },
+   {
+    "date": "2026-03-24",
+    "combined": 0.0,
+    "unemployment": 0.1,
+    "ads": 0.0
+   },
+   {
+    "date": "2026-03-25",
+    "combined": 0.0,
+    "unemployment": 0.1,
+    "ads": 0.0
+   },
+   {
+    "date": "2026-03-26",
+    "combined": 0.0,
+    "unemployment": 0.1,
+    "ads": 0.0
+   },
+   {
+    "date": "2026-03-27",
+    "combined": 0.0,
+    "unemployment": 0.1,
+    "ads": 0.0
+   },
+   {
+    "date": "2026-03-28",
+    "combined": 0.0,
+    "unemployment": 0.1,
+    "ads": 0.0
+   },
+   {
+    "date": "2026-03-29",
+    "combined": 0.0,
+    "unemployment": 0.1,
+    "ads": 0.0
+   },
+   {
+    "date": "2026-03-30",
+    "combined": 0.0,
+    "unemployment": 0.1,
+    "ads": 0.0
+   },
+   {
+    "date": "2026-03-31",
+    "combined": 0.0,
+    "unemployment": 0.1,
+    "ads": 0.0
+   },
+   {
+    "date": "2026-04-01",
+    "combined": 0.0,
+    "unemployment": 0.1,
+    "ads": 0.0
+   },
+   {
+    "date": "2026-04-02",
+    "combined": 0.0,
+    "unemployment": 0.1,
+    "ads": 0.0
+   },
+   {
+    "date": "2026-04-03",
+    "combined": 0.0,
+    "unemployment": 0.1,
+    "ads": 0.0
+   },
+   {
+    "date": "2026-04-04",
+    "combined": 0.0,
+    "unemployment": 0.1,
+    "ads": 0.0
+   },
+   {
+    "date": "2026-04-05",
+    "combined": 0.0,
+    "unemployment": 0.1,
+    "ads": 0.0
+   },
+   {
+    "date": "2026-04-06",
+    "combined": 0.0,
+    "unemployment": 0.1,
+    "ads": 0.0
+   },
+   {
+    "date": "2026-04-07",
+    "combined": 0.0,
+    "unemployment": 0.1,
+    "ads": 0.0
+   },
+   {
+    "date": "2026-04-08",
+    "combined": 0.0,
+    "unemployment": 0.1,
+    "ads": 0.0
+   },
+   {
+    "date": "2026-04-09",
+    "combined": 0.0,
+    "unemployment": 0.1,
+    "ads": 0.0
+   },
+   {
+    "date": "2026-04-10",
+    "combined": 0.0,
+    "unemployment": 0.1,
+    "ads": 0.0
+   },
+   {
+    "date": "2026-04-11",
+    "combined": 0.0,
+    "unemployment": 0.1,
+    "ads": 0.0
+   },
+   {
+    "date": "2026-04-12",
+    "combined": 0.0,
+    "unemployment": 0.1,
+    "ads": 0.0
+   },
+   {
+    "date": "2026-04-13",
+    "combined": 0.0,
+    "unemployment": 0.1,
+    "ads": 0.0
+   },
+   {
+    "date": "2026-04-14",
+    "combined": 0.0,
+    "unemployment": 0.1,
+    "ads": 0.0
+   },
+   {
+    "date": "2026-04-15",
+    "combined": 0.0,
+    "unemployment": 0.1,
+    "ads": 0.0
+   },
+   {
+    "date": "2026-04-16",
+    "combined": 0.0,
+    "unemployment": 0.1,
+    "ads": 0.0
+   },
+   {
+    "date": "2026-04-17",
+    "combined": 0.0,
+    "unemployment": 0.1,
+    "ads": 0.0
+   },
+   {
+    "date": "2026-04-18",
+    "combined": 0.0,
+    "unemployment": 0.1,
+    "ads": 0.0
+   },
+   {
+    "date": "2026-04-19",
+    "combined": 0.0,
+    "unemployment": 0.1,
+    "ads": 0.0
+   },
+   {
+    "date": "2026-04-20",
+    "combined": 0.0,
+    "unemployment": 0.1333,
+    "ads": 0.0
+   },
+   {
+    "date": "2026-04-21",
+    "combined": 0.0,
+    "unemployment": 0.1333,
+    "ads": 0.0
+   },
+   {
+    "date": "2026-04-22",
+    "combined": 0.0,
+    "unemployment": 0.1333,
+    "ads": 0.0
+   },
+   {
+    "date": "2026-04-23",
+    "combined": 0.0,
+    "unemployment": 0.1333,
+    "ads": 0.0
+   },
+   {
+    "date": "2026-04-24",
+    "combined": 0.0,
+    "unemployment": 0.1333,
+    "ads": 0.0
+   },
+   {
+    "date": "2026-04-25",
+    "combined": 0.0,
+    "unemployment": 0.1333,
+    "ads": 0.0
+   },
+   {
+    "date": "2026-04-26",
+    "combined": 0.0,
+    "unemployment": 0.1333,
+    "ads": 0.0
+   },
+   {
+    "date": "2026-04-27",
+    "combined": 0.0,
+    "unemployment": 0.1333,
+    "ads": 0.0
+   },
+   {
+    "date": "2026-04-28",
+    "combined": 0.0,
+    "unemployment": 0.1333,
+    "ads": 0.0
+   },
+   {
+    "date": "2026-04-29",
+    "combined": 0.0,
+    "unemployment": 0.1333,
+    "ads": 0.0
+   },
+   {
+    "date": "2026-04-30",
+    "combined": 0.0,
+    "unemployment": 0.1333,
+    "ads": 0.0
+   },
+   {
+    "date": "2026-05-01",
+    "combined": 0.0,
+    "unemployment": 0.1333,
+    "ads": 0.0
+   },
+   {
+    "date": "2026-05-02",
+    "combined": 0.0,
+    "unemployment": 0.1333,
+    "ads": 0.0
+   },
+   {
+    "date": "2026-05-03",
+    "combined": 0.0,
+    "unemployment": 0.1333,
+    "ads": 0.0
+   },
+   {
+    "date": "2026-05-04",
+    "combined": 0.0,
+    "unemployment": 0.1333,
+    "ads": 0.0
+   },
+   {
+    "date": "2026-05-05",
+    "combined": 0.0,
+    "unemployment": 0.1333,
+    "ads": 0.0
+   },
+   {
+    "date": "2026-05-06",
+    "combined": 0.0,
+    "unemployment": 0.1333,
+    "ads": 0.0
+   },
+   {
+    "date": "2026-05-07",
+    "combined": 0.0,
+    "unemployment": 0.1333,
+    "ads": 0.0
+   },
+   {
+    "date": "2026-05-08",
+    "combined": 0.0,
+    "unemployment": 0.1333,
+    "ads": 0.0
+   },
+   {
+    "date": "2026-05-09",
+    "combined": 0.0,
+    "unemployment": 0.1333,
+    "ads": 0.0
+   },
+   {
+    "date": "2026-05-10",
+    "combined": 0.0,
+    "unemployment": 0.1333,
+    "ads": 0.0
+   },
+   {
+    "date": "2026-05-11",
+    "combined": 0.0,
+    "unemployment": 0.1333,
+    "ads": 0.0
+   },
+   {
+    "date": "2026-05-12",
+    "combined": 0.0,
+    "unemployment": 0.1333,
+    "ads": 0.0
+   },
+   {
+    "date": "2026-05-13",
+    "combined": 0.0001,
+    "unemployment": 0.1333,
+    "ads": 0.0001
+   },
+   {
+    "date": "2026-05-14",
+    "combined": 0.0003,
+    "unemployment": 0.1333,
+    "ads": 0.0003
+   },
+   {
+    "date": "2026-05-15",
+    "combined": 0.0005,
+    "unemployment": 0.1333,
+    "ads": 0.0005
+   },
+   {
+    "date": "2026-05-16",
+    "combined": 0.0008,
+    "unemployment": 0.1333,
+    "ads": 0.0008
+   },
+   {
+    "date": "2026-05-17",
+    "combined": 0.0012,
+    "unemployment": 0.1333,
+    "ads": 0.0012
+   },
+   {
+    "date": "2026-05-18",
+    "combined": 0.0016,
+    "unemployment": 0.1333,
+    "ads": 0.0016
+   },
+   {
+    "date": "2026-05-19",
+    "combined": 0.0021,
+    "unemployment": 0.1333,
+    "ads": 0.0021
+   },
+   {
+    "date": "2026-05-20",
+    "combined": 0.0025,
+    "unemployment": 0.2667,
+    "ads": 0.0025
+   },
+   {
+    "date": "2026-05-21",
+    "combined": 0.0031,
+    "unemployment": 0.2667,
+    "ads": 0.0031
+   },
+   {
+    "date": "2026-05-22",
+    "combined": 0.0038,
+    "unemployment": 0.2667,
+    "ads": 0.0038
+   },
+   {
+    "date": "2026-05-23",
+    "combined": 0.0046,
+    "unemployment": 0.2667,
+    "ads": 0.0046
+   },
+   {
+    "date": "2026-05-24",
+    "combined": 0.0056,
+    "unemployment": 0.2667,
+    "ads": 0.0056
+   },
+   {
+    "date": "2026-05-25",
+    "combined": 0.0068,
+    "unemployment": 0.2667,
+    "ads": 0.0068
+   },
+   {
+    "date": "2026-05-26",
+    "combined": 0.0081,
+    "unemployment": 0.2667,
+    "ads": 0.0081
+   },
+   {
+    "date": "2026-05-27",
+    "combined": 0.0095,
+    "unemployment": 0.2667,
+    "ads": 0.0095
+   },
+   {
+    "date": "2026-05-28",
+    "combined": 0.0111,
+    "unemployment": 0.2667,
+    "ads": 0.0111
+   },
+   {
+    "date": "2026-05-29",
+    "combined": 0.0128,
+    "unemployment": 0.2667,
+    "ads": 0.0128
+   },
+   {
+    "date": "2026-05-30",
+    "combined": 0.0144,
+    "unemployment": 0.2667,
+    "ads": 0.0144
+   },
+   {
+    "date": "2026-05-31",
+    "combined": 0.0161,
+    "unemployment": 0.2667,
+    "ads": 0.0161
+   },
+   {
+    "date": "2026-06-01",
+    "combined": 0.0178,
+    "unemployment": 0.2667,
+    "ads": 0.0178
+   },
+   {
+    "date": "2026-06-02",
+    "combined": 0.0196,
+    "unemployment": 0.2667,
+    "ads": 0.0196
+   },
+   {
+    "date": "2026-06-03",
+    "combined": 0.0213,
+    "unemployment": 0.2667,
+    "ads": 0.0213
+   },
+   {
+    "date": "2026-06-04",
+    "combined": 0.0231,
+    "unemployment": 0.2667,
+    "ads": 0.0231
+   },
+   {
+    "date": "2026-06-05",
+    "combined": 0.0248,
+    "unemployment": 0.2667,
+    "ads": 0.0248
+   },
+   {
+    "date": "2026-06-06",
+    "combined": 0.0264,
+    "unemployment": 0.2667,
+    "ads": 0.0264
+   },
+   {
+    "date": "2026-06-07",
+    "combined": 0.028,
+    "unemployment": 0.2667,
+    "ads": 0.028
+   },
+   {
+    "date": "2026-06-08",
+    "combined": 0.0296,
+    "unemployment": 0.2667,
+    "ads": 0.0296
+   },
+   {
+    "date": "2026-06-09",
+    "combined": 0.0311,
+    "unemployment": 0.2667,
+    "ads": 0.0311
+   },
+   {
+    "date": "2026-06-10",
+    "combined": 0.0326,
+    "unemployment": 0.2667,
+    "ads": 0.0326
+   },
+   {
+    "date": "2026-06-11",
+    "combined": 0.034,
+    "unemployment": 0.2667,
+    "ads": 0.034
+   },
+   {
+    "date": "2026-06-12",
+    "combined": 0.0354,
+    "unemployment": 0.2667,
+    "ads": 0.0354
+   },
+   {
+    "date": "2026-06-13",
+    "combined": 0.0367,
+    "unemployment": 0.2667,
+    "ads": 0.0367
+   },
+   {
+    "date": "2026-06-14",
+    "combined": 0.038,
+    "unemployment": 0.2667,
+    "ads": 0.038
+   },
+   {
+    "date": "2026-06-15",
+    "combined": 0.0392,
+    "unemployment": 0.2667,
+    "ads": 0.0392
+   },
+   {
+    "date": "2026-06-16",
+    "combined": 0.0403,
+    "unemployment": 0.2667,
+    "ads": 0.0403
+   },
+   {
+    "date": "2026-06-17",
+    "combined": 0.0415,
+    "unemployment": 0.2667,
+    "ads": 0.0415
+   },
+   {
+    "date": "2026-06-18",
+    "combined": 0.0425,
+    "unemployment": 0.2667,
+    "ads": 0.0425
+   },
+   {
+    "date": "2026-06-19",
+    "combined": 0.0436,
+    "unemployment": 0.2667,
+    "ads": 0.0436
+   },
+   {
+    "date": "2026-06-20",
+    "combined": 0.0446,
+    "unemployment": 0.3,
+    "ads": 0.0446
+   },
+   {
+    "date": "2026-06-21",
+    "combined": 0.0456,
+    "unemployment": 0.3,
+    "ads": 0.0456
+   },
+   {
+    "date": "2026-06-22",
+    "combined": 0.0465,
+    "unemployment": 0.3,
+    "ads": 0.0465
+   },
+   {
+    "date": "2026-06-23",
+    "combined": 0.0474,
+    "unemployment": 0.3,
+    "ads": 0.0474
+   },
+   {
+    "date": "2026-06-24",
+    "combined": 0.0483,
+    "unemployment": 0.3,
+    "ads": 0.0483
+   },
+   {
+    "date": "2026-06-25",
+    "combined": 0.0491,
+    "unemployment": 0.3,
+    "ads": 0.0491
+   },
+   {
+    "date": "2026-06-26",
+    "combined": 0.05,
+    "unemployment": 0.3,
+    "ads": 0.05
+   },
+   {
+    "date": "2026-06-27",
+    "combined": 0.0508,
+    "unemployment": 0.3,
+    "ads": 0.0508
+   },
+   {
+    "date": "2026-06-28",
+    "combined": 0.0516,
+    "unemployment": 0.3,
+    "ads": 0.0516
+   },
+   {
+    "date": "2026-06-29",
+    "combined": 0.0525,
+    "unemployment": 0.3,
+    "ads": 0.0525
+   },
+   {
+    "date": "2026-06-30",
+    "combined": 0.0534,
+    "unemployment": 0.3,
+    "ads": 0.0534
+   },
+   {
+    "date": "2026-07-01",
+    "combined": 0.0542,
+    "unemployment": 0.3,
+    "ads": 0.0542
+   },
+   {
+    "date": "2026-07-02",
+    "combined": 0.0551,
+    "unemployment": 0.3,
+    "ads": 0.0551
+   },
+   {
+    "date": "2026-07-03",
+    "combined": 0.056,
+    "unemployment": 0.3,
+    "ads": 0.056
+   },
+   {
+    "date": "2026-07-04",
+    "combined": 0.0569,
+    "unemployment": 0.3,
+    "ads": 0.0569
+   },
+   {
+    "date": "2026-07-05",
+    "combined": 0.0577,
+    "unemployment": 0.3,
+    "ads": 0.0577
+   },
+   {
+    "date": "2026-07-06",
+    "combined": 0.0584,
+    "unemployment": 0.3,
+    "ads": 0.0584
+   },
+   {
+    "date": "2026-07-07",
+    "combined": 0.059,
+    "unemployment": 0.3,
+    "ads": 0.059
+   },
+   {
+    "date": "2026-07-08",
+    "combined": 0.0596,
+    "unemployment": 0.3,
+    "ads": 0.0596
+   },
+   {
+    "date": "2026-07-09",
+    "combined": 0.06,
+    "unemployment": 0.3,
+    "ads": 0.06
+   },
+   {
+    "date": "2026-07-10",
+    "combined": 0.0603,
+    "unemployment": 0.3,
+    "ads": 0.0603
+   },
+   {
+    "date": "2026-07-11",
+    "combined": 0.0607,
+    "unemployment": 0.3,
+    "ads": 0.0607
+   },
+   {
+    "date": "2026-07-12",
+    "combined": 0.0609,
+    "unemployment": 0.3,
+    "ads": 0.0609
+   },
+   {
+    "date": "2026-07-13",
+    "combined": 0.0612,
+    "unemployment": 0.3,
+    "ads": 0.0612
+   },
+   {
+    "date": "2026-07-14",
+    "combined": 0.0614,
+    "unemployment": 0.3,
+    "ads": 0.0614
+   },
+   {
+    "date": "2026-07-15",
+    "combined": 0.0617,
+    "unemployment": 0.3,
+    "ads": 0.0617
+   },
+   {
+    "date": "2026-07-16",
+    "combined": 0.0619,
+    "unemployment": 0.3,
+    "ads": 0.0619
+   },
+   {
+    "date": "2026-07-17",
+    "combined": 0.062,
+    "unemployment": 0.3,
+    "ads": 0.062
+   },
+   {
+    "date": "2026-07-18",
+    "combined": 0.0622,
+    "unemployment": 0.3,
+    "ads": 0.0622
+   },
+   {
+    "date": "2026-07-19",
+    "combined": 0.0623,
+    "unemployment": 0.3,
+    "ads": 0.0623
+   },
+   {
+    "date": "2026-07-20",
+    "combined": 0.0625,
+    "unemployment": 0.3,
+    "ads": 0.0625
+   },
+   {
+    "date": "2026-07-21",
+    "combined": 0.0626,
+    "unemployment": 0.3,
+    "ads": 0.0626
+   },
+   {
+    "date": "2026-07-22",
+    "combined": 0.0629,
+    "unemployment": 0.3,
+    "ads": 0.0629
+   },
+   {
+    "date": "2026-07-23",
+    "combined": 0.0633,
+    "unemployment": 0.3,
+    "ads": 0.0633
+   },
+   {
+    "date": "2026-07-24",
+    "combined": 0.0638,
+    "unemployment": 0.3,
+    "ads": 0.0638
+   },
+   {
+    "date": "2026-07-25",
+    "combined": 0.0644,
+    "unemployment": 0.3,
+    "ads": 0.0644
+   },
+   {
+    "date": "2026-07-26",
+    "combined": 0.0652,
+    "unemployment": 0.3,
+    "ads": 0.0652
+   },
+   {
+    "date": "2026-07-27",
+    "combined": 0.0661,
+    "unemployment": 0.3,
+    "ads": 0.0661
+   },
+   {
+    "date": "2026-07-28",
+    "combined": 0.0671,
+    "unemployment": 0.3,
+    "ads": 0.0671
+   },
+   {
+    "date": "2026-07-29",
+    "combined": 0.0682,
+    "unemployment": 0.3,
+    "ads": 0.0682
+   },
+   {
+    "date": "2026-07-30",
+    "combined": 0.0694,
+    "unemployment": 0.3,
+    "ads": 0.0694
+   },
+   {
+    "date": "2026-07-31",
+    "combined": 0.0706,
+    "unemployment": 0.3,
+    "ads": 0.0706
+   },
+   {
+    "date": "2026-08-01",
+    "combined": 0.0718,
+    "unemployment": 0.3,
+    "ads": 0.0718
+   },
+   {
+    "date": "2026-08-02",
+    "combined": 0.0729,
+    "unemployment": 0.3,
+    "ads": 0.0729
+   },
+   {
+    "date": "2026-08-03",
+    "combined": 0.074,
+    "unemployment": 0.3,
+    "ads": 0.074
+   },
+   {
+    "date": "2026-08-04",
+    "combined": 0.0751,
+    "unemployment": 0.3,
+    "ads": 0.0751
+   },
+   {
+    "date": "2026-08-05",
+    "combined": 0.0761,
+    "unemployment": 0.3,
+    "ads": 0.0761
+   },
+   {
+    "date": "2026-08-06",
+    "combined": 0.0771,
+    "unemployment": 0.3,
+    "ads": 0.0771
+   },
+   {
+    "date": "2026-08-07",
+    "combined": 0.0781,
+    "unemployment": 0.3,
+    "ads": 0.0781
+   },
+   {
+    "date": "2026-08-08",
+    "combined": 0.0791,
+    "unemployment": 0.3,
+    "ads": 0.0791
+   },
+   {
+    "date": "2026-08-09",
+    "combined": 0.08,
+    "unemployment": 0.3,
+    "ads": 0.08
+   },
+   {
+    "date": "2026-08-10",
+    "combined": 0.0809,
+    "unemployment": 0.3,
+    "ads": 0.0809
+   },
+   {
+    "date": "2026-08-11",
+    "combined": 0.0817,
+    "unemployment": 0.3,
+    "ads": 0.0817
+   },
+   {
+    "date": "2026-08-12",
+    "combined": 0.0824,
+    "unemployment": 0.3,
+    "ads": 0.0824
+   },
+   {
+    "date": "2026-08-13",
+    "combined": 0.0831,
+    "unemployment": 0.3,
+    "ads": 0.0831
+   },
+   {
+    "date": "2026-08-14",
+    "combined": 0.0836,
+    "unemployment": 0.3,
+    "ads": 0.0836
+   },
+   {
+    "date": "2026-08-15",
+    "combined": 0.084,
+    "unemployment": 0.3,
+    "ads": 0.084
+   },
+   {
+    "date": "2026-08-16",
+    "combined": 0.0844,
+    "unemployment": 0.3,
+    "ads": 0.0844
+   },
+   {
+    "date": "2026-08-17",
+    "combined": 0.0848,
+    "unemployment": 0.3,
+    "ads": 0.0848
+   },
+   {
+    "date": "2026-08-18",
+    "combined": 0.0851,
+    "unemployment": 0.3,
+    "ads": 0.0851
+   },
+   {
+    "date": "2026-08-19",
+    "combined": 0.0855,
+    "unemployment": 0.3,
+    "ads": 0.0855
+   },
+   {
+    "date": "2026-08-20",
+    "combined": 0.0859,
+    "unemployment": 0.3,
+    "ads": 0.0859
+   },
+   {
+    "date": "2026-08-21",
+    "combined": 0.0862,
+    "unemployment": 0.3,
+    "ads": 0.0862
+   },
+   {
+    "date": "2026-08-22",
+    "combined": 0.0864,
+    "unemployment": 0.3,
+    "ads": 0.0864
+   },
+   {
+    "date": "2026-08-23",
+    "combined": 0.0864,
+    "unemployment": 0.3,
+    "ads": 0.0864
+   },
+   {
+    "date": "2026-08-24",
+    "combined": 0.0864,
+    "unemployment": 0.3,
+    "ads": 0.0864
+   },
+   {
+    "date": "2026-08-25",
+    "combined": 0.0862,
+    "unemployment": 0.3,
+    "ads": 0.0862
+   },
+   {
+    "date": "2026-08-26",
+    "combined": 0.0858,
+    "unemployment": 0.3,
+    "ads": 0.0858
+   },
+   {
+    "date": "2026-08-27",
+    "combined": 0.0854,
+    "unemployment": 0.3,
+    "ads": 0.0854
+   },
+   {
+    "date": "2026-08-28",
+    "combined": 0.085,
+    "unemployment": 0.3,
+    "ads": 0.085
+   },
+   {
+    "date": "2026-08-29",
+    "combined": 0.0846,
+    "unemployment": 0.3,
+    "ads": 0.0846
+   },
+   {
+    "date": "2026-08-30",
+    "combined": 0.0842,
+    "unemployment": 0.3,
+    "ads": 0.0842
+   },
+   {
+    "date": "2026-08-31",
+    "combined": 0.0839,
+    "unemployment": 0.3,
+    "ads": 0.0839
+   },
+   {
+    "date": "2026-09-01",
+    "combined": 0.0835,
+    "unemployment": 0.3,
+    "ads": 0.0835
+   },
+   {
+    "date": "2026-09-02",
+    "combined": 0.0831,
+    "unemployment": 0.3,
+    "ads": 0.0831
+   },
+   {
+    "date": "2026-09-03",
+    "combined": 0.0827,
+    "unemployment": 0.3,
+    "ads": 0.0827
+   },
+   {
+    "date": "2026-09-04",
+    "combined": 0.0821,
+    "unemployment": 0.3,
+    "ads": 0.0821
+   },
+   {
+    "date": "2026-09-05",
+    "combined": 0.0814,
+    "unemployment": 0.3,
+    "ads": 0.0814
+   },
+   {
+    "date": "2026-09-06",
+    "combined": 0.0807,
+    "unemployment": 0.3,
+    "ads": 0.0807
+   },
+   {
+    "date": "2026-09-07",
+    "combined": 0.0799,
+    "unemployment": 0.3,
+    "ads": 0.0799
+   },
+   {
+    "date": "2026-09-08",
+    "combined": 0.079,
+    "unemployment": 0.3,
+    "ads": 0.079
+   },
+   {
+    "date": "2026-09-09",
+    "combined": 0.078,
+    "unemployment": 0.3,
+    "ads": 0.078
+   },
+   {
+    "date": "2026-09-10",
+    "combined": 0.0769,
+    "unemployment": 0.3,
+    "ads": 0.0769
+   },
+   {
+    "date": "2026-09-11",
+    "combined": 0.0758,
+    "unemployment": 0.3,
+    "ads": 0.0758
+   },
+   {
+    "date": "2026-09-12",
+    "combined": 0.0746,
+    "unemployment": 0.3,
+    "ads": 0.0746
+   },
+   {
+    "date": "2026-09-13",
+    "combined": 0.0734,
+    "unemployment": 0.3,
+    "ads": 0.0734
+   },
+   {
+    "date": "2026-09-14",
+    "combined": 0.0722,
+    "unemployment": 0.3,
+    "ads": 0.0722
+   },
+   {
+    "date": "2026-09-15",
+    "combined": 0.071,
+    "unemployment": 0.3,
+    "ads": 0.071
+   },
+   {
+    "date": "2026-09-16",
+    "combined": 0.0699,
+    "unemployment": 0.3,
+    "ads": 0.0699
+   },
+   {
+    "date": "2026-09-17",
+    "combined": 0.0687,
+    "unemployment": 0.3,
+    "ads": 0.0687
+   },
+   {
+    "date": "2026-09-18",
+    "combined": 0.0676,
+    "unemployment": 0.3,
+    "ads": 0.0676
+   },
+   {
+    "date": "2026-09-19",
+    "combined": 0.0665,
+    "unemployment": 0.3,
+    "ads": 0.0665
+   },
+   {
+    "date": "2026-09-20",
+    "combined": 0.0654,
+    "unemployment": 0.4,
+    "ads": 0.0654
+   },
+   {
+    "date": "2026-09-21",
+    "combined": 0.0643,
+    "unemployment": 0.4,
+    "ads": 0.0643
+   },
+   {
+    "date": "2026-09-22",
+    "combined": 0.0631,
+    "unemployment": 0.4,
+    "ads": 0.0631
+   },
+   {
+    "date": "2026-09-23",
+    "combined": 0.062,
+    "unemployment": 0.4,
+    "ads": 0.062
+   },
+   {
+    "date": "2026-09-24",
+    "combined": 0.0609,
+    "unemployment": 0.4,
+    "ads": 0.0609
+   },
+   {
+    "date": "2026-09-25",
+    "combined": 0.0597,
+    "unemployment": 0.4,
+    "ads": 0.0597
+   },
+   {
+    "date": "2026-09-26",
+    "combined": 0.0584,
+    "unemployment": 0.4,
+    "ads": 0.0584
+   },
+   {
+    "date": "2026-09-27",
+    "combined": 0.0572,
+    "unemployment": 0.4,
+    "ads": 0.0572
+   },
+   {
+    "date": "2026-09-28",
+    "combined": 0.0559,
+    "unemployment": 0.4,
+    "ads": 0.0559
+   },
+   {
+    "date": "2026-09-29",
+    "combined": 0.0547,
+    "unemployment": 0.4,
+    "ads": 0.0547
+   },
+   {
+    "date": "2026-09-30",
+    "combined": 0.0534,
+    "unemployment": 0.4,
+    "ads": 0.0534
+   },
+   {
+    "date": "2026-10-01",
+    "combined": 0.0521,
+    "unemployment": 0.4,
+    "ads": 0.0521
+   },
+   {
+    "date": "2026-10-02",
+    "combined": 0.0509,
+    "unemployment": 0.4,
+    "ads": 0.0509
+   },
+   {
+    "date": "2026-10-03",
+    "combined": 0.0497,
+    "unemployment": 0.4,
+    "ads": 0.0497
+   },
+   {
+    "date": "2026-10-04",
+    "combined": 0.0485,
+    "unemployment": 0.4,
+    "ads": 0.0485
+   },
+   {
+    "date": "2026-10-05",
+    "combined": 0.0473,
+    "unemployment": 0.4,
+    "ads": 0.0473
+   },
+   {
+    "date": "2026-10-06",
+    "combined": 0.0462,
+    "unemployment": 0.4,
+    "ads": 0.0462
+   },
+   {
+    "date": "2026-10-07",
+    "combined": 0.0452,
+    "unemployment": 0.4,
+    "ads": 0.0452
+   },
+   {
+    "date": "2026-10-08",
+    "combined": 0.0441,
+    "unemployment": 0.4,
+    "ads": 0.0441
+   },
+   {
+    "date": "2026-10-09",
+    "combined": 0.043,
+    "unemployment": 0.4,
+    "ads": 0.043
+   },
+   {
+    "date": "2026-10-10",
+    "combined": 0.042,
+    "unemployment": 0.4,
+    "ads": 0.042
+   },
+   {
+    "date": "2026-10-11",
+    "combined": 0.0409,
+    "unemployment": 0.4,
+    "ads": 0.0409
+   },
+   {
+    "date": "2026-10-12",
+    "combined": 0.0398,
+    "unemployment": 0.4,
+    "ads": 0.0398
+   },
+   {
+    "date": "2026-10-13",
+    "combined": 0.0387,
+    "unemployment": 0.4,
+    "ads": 0.0387
+   },
+   {
+    "date": "2026-10-14",
+    "combined": 0.0377,
+    "unemployment": 0.4,
+    "ads": 0.0377
+   },
+   {
+    "date": "2026-10-15",
+    "combined": 0.0367,
+    "unemployment": 0.4,
+    "ads": 0.0367
+   },
+   {
+    "date": "2026-10-16",
+    "combined": 0.0357,
+    "unemployment": 0.4,
+    "ads": 0.0357
+   },
+   {
+    "date": "2026-10-17",
+    "combined": 0.0348,
+    "unemployment": 0.4,
+    "ads": 0.0348
+   },
+   {
+    "date": "2026-10-18",
+    "combined": 0.0339,
+    "unemployment": 0.4,
+    "ads": 0.0339
+   },
+   {
+    "date": "2026-10-19",
+    "combined": 0.0331,
+    "unemployment": 0.4,
+    "ads": 0.0331
+   },
+   {
+    "date": "2026-10-20",
+    "combined": 0.0323,
+    "unemployment": 0.4667,
+    "ads": 0.0323
+   },
+   {
+    "date": "2026-10-21",
+    "combined": 0.0314,
+    "unemployment": 0.4667,
+    "ads": 0.0314
+   },
+   {
+    "date": "2026-10-22",
+    "combined": 0.0306,
+    "unemployment": 0.4667,
+    "ads": 0.0306
+   },
+   {
+    "date": "2026-10-23",
+    "combined": 0.0297,
+    "unemployment": 0.4667,
+    "ads": 0.0297
+   },
+   {
+    "date": "2026-10-24",
+    "combined": 0.0289,
+    "unemployment": 0.4667,
+    "ads": 0.0289
+   },
+   {
+    "date": "2026-10-25",
+    "combined": 0.0281,
+    "unemployment": 0.4667,
+    "ads": 0.0281
+   },
+   {
+    "date": "2026-10-26",
+    "combined": 0.0273,
+    "unemployment": 0.4667,
+    "ads": 0.0273
+   },
+   {
+    "date": "2026-10-27",
+    "combined": 0.0265,
+    "unemployment": 0.4667,
+    "ads": 0.0265
+   },
+   {
+    "date": "2026-10-28",
+    "combined": 0.0258,
+    "unemployment": 0.4667,
+    "ads": 0.0258
+   },
+   {
+    "date": "2026-10-29",
+    "combined": 0.0251,
+    "unemployment": 0.4667,
+    "ads": 0.0251
+   },
+   {
+    "date": "2026-10-30",
+    "combined": 0.0243,
+    "unemployment": 0.4667,
+    "ads": 0.0243
+   },
+   {
+    "date": "2026-10-31",
+    "combined": 0.0236,
+    "unemployment": 0.4667,
+    "ads": 0.0236
+   },
+   {
+    "date": "2026-11-01",
+    "combined": 0.0229,
+    "unemployment": 0.4667,
+    "ads": 0.0229
+   },
+   {
+    "date": "2026-11-02",
+    "combined": 0.0222,
+    "unemployment": 0.4667,
+    "ads": 0.0222
+   },
+   {
+    "date": "2026-11-03",
+    "combined": 0.0214,
+    "unemployment": 0.4667,
+    "ads": 0.0214
+   },
+   {
+    "date": "2026-11-04",
+    "combined": 0.0207,
+    "unemployment": 0.4667,
+    "ads": 0.0207
+   },
+   {
+    "date": "2026-11-05",
+    "combined": 0.02,
+    "unemployment": 0.4667,
+    "ads": 0.02
+   },
+   {
+    "date": "2026-11-06",
+    "combined": 0.0194,
+    "unemployment": 0.4667,
+    "ads": 0.0194
+   },
+   {
+    "date": "2026-11-07",
+    "combined": 0.0187,
+    "unemployment": 0.4667,
+    "ads": 0.0187
+   },
+   {
+    "date": "2026-11-08",
+    "combined": 0.018,
+    "unemployment": 0.4667,
+    "ads": 0.018
+   },
+   {
+    "date": "2026-11-09",
+    "combined": 0.0173,
+    "unemployment": 0.4667,
+    "ads": 0.0173
+   },
+   {
+    "date": "2026-11-10",
+    "combined": 0.0167,
+    "unemployment": 0.4667,
+    "ads": 0.0167
+   },
+   {
+    "date": "2026-11-11",
+    "combined": 0.016,
+    "unemployment": 0.4667,
+    "ads": 0.016
+   },
+   {
+    "date": "2026-11-12",
+    "combined": 0.0153,
+    "unemployment": 0.4667,
+    "ads": 0.0153
+   },
+   {
+    "date": "2026-11-13",
+    "combined": 0.0147,
+    "unemployment": 0.4667,
+    "ads": 0.0147
+   },
+   {
+    "date": "2026-11-14",
+    "combined": 0.014,
+    "unemployment": 0.4667,
+    "ads": 0.014
+   },
+   {
+    "date": "2026-11-15",
+    "combined": 0.0134,
+    "unemployment": 0.4667,
+    "ads": 0.0134
+   },
+   {
+    "date": "2026-11-16",
+    "combined": 0.0128,
+    "unemployment": 0.4667,
+    "ads": 0.0128
+   },
+   {
+    "date": "2026-11-17",
+    "combined": 0.0123,
+    "unemployment": 0.4667,
+    "ads": 0.0123
+   },
+   {
+    "date": "2026-11-18",
+    "combined": 0.0118,
+    "unemployment": 0.4667,
+    "ads": 0.0118
+   },
+   {
+    "date": "2026-11-19",
+    "combined": 0.0113,
+    "unemployment": 0.6,
+    "ads": 0.0113
+   },
+   {
+    "date": "2026-11-20",
+    "combined": 0.0109,
+    "unemployment": 0.6,
+    "ads": 0.0109
+   },
+   {
+    "date": "2026-11-21",
+    "combined": 0.0105,
+    "unemployment": 0.6,
+    "ads": 0.0105
+   },
+   {
+    "date": "2026-11-22",
+    "combined": 0.0101,
+    "unemployment": 0.6,
+    "ads": 0.0101
+   },
+   {
+    "date": "2026-11-23",
+    "combined": 0.0097,
+    "unemployment": 0.6,
+    "ads": 0.0097
+   },
+   {
+    "date": "2026-11-24",
+    "combined": 0.0093,
+    "unemployment": 0.6,
+    "ads": 0.0093
+   },
+   {
+    "date": "2026-11-25",
+    "combined": 0.009,
+    "unemployment": 0.6,
+    "ads": 0.009
+   },
+   {
+    "date": "2026-11-26",
+    "combined": 0.0086,
+    "unemployment": 0.6,
+    "ads": 0.0086
+   },
+   {
+    "date": "2026-11-27",
+    "combined": 0.0082,
+    "unemployment": 0.6,
+    "ads": 0.0082
+   },
+   {
+    "date": "2026-11-28",
+    "combined": 0.0079,
+    "unemployment": 0.6,
+    "ads": 0.0079
+   },
+   {
+    "date": "2026-11-29",
+    "combined": 0.0075,
+    "unemployment": 0.6,
+    "ads": 0.0075
+   },
+   {
+    "date": "2026-11-30",
+    "combined": 0.0072,
+    "unemployment": 0.6,
+    "ads": 0.0072
+   },
+   {
+    "date": "2026-12-01",
+    "combined": 0.0068,
+    "unemployment": 0.6,
+    "ads": 0.0068
+   },
+   {
+    "date": "2026-12-02",
+    "combined": 0.0067,
+    "unemployment": 0.6,
+    "ads": 0.0067
+   },
+   {
+    "date": "2026-12-03",
+    "combined": 0.0066,
+    "unemployment": 0.6,
+    "ads": 0.0066
+   },
+   {
+    "date": "2026-12-04",
+    "combined": 0.0068,
+    "unemployment": 0.6,
+    "ads": 0.0068
+   }
+  ],
+  "threshold": 0.35,
+  "usReference": 0.29
+ }
+}
