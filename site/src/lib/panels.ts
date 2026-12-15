@@ -141,7 +141,7 @@ export function sourceList(m: Measure, site: SiteData): Source[] {
   }
 }
 
-/** "Why 0.75 and not the US 0.50: ..." with the staff note linked. */
+/** "Why <threshold> and not the US <reference>: ..." with the staff note linked. */
 export function whyParts(threshold: number, usReference: number): Part[] {
   return [`Why ${two(threshold)} and not the US ${two(usReference)}: `, { text: "RBA staff analysis", href: RBA_STAFF_NOTE }, ` found ${two(usReference)} gives too many false alarms in Australia. Both lines are shown.`];
 }
