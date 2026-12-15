@@ -1,4 +1,5 @@
 import json
+import os
 import shutil
 import urllib.error
 from pathlib import Path
@@ -131,7 +132,11 @@ def test_gdp_and_per_person_stand_or_fall_together(root, capsys):
 def test_everything_down_with_nothing_held(root, capsys):
     down = Fetcher(**{name[:-4]: None for name in run.SOURCES})
     assert go(root, down) == 1
-    assert "no usable data" in capsys.readouterr().err
+    err = capsys.readouterr().err
+    assert "no usable data" in err
+    for name in run.SOURCES:
+        if name != "rba_h1.csv":
+            assert "source failed: %s" % name in err
     assert [p.name for p in root.iterdir()] == ["config"]
 
 
@@ -165,6 +170,146 @@ def test_only_release_days_runs_on_release_day(root):
     fetch = Fetcher()
     assert go(root, fetch, "--only-release-days", now="2026-12-17T01:00:00Z") in (0, 2)
     assert fetch.calls and (root / "data" / "published" / "verdicts.json").exists()
+
+
+LATER = "2026-12-17T01:00:00Z"
+
+
+def snapshot(root):
+    data = root / "data"
+    return {str(p.relative_to(data)): p.read_bytes() for p in data.rglob("*") if p.is_file()}
+
+
+def november():
+    return extend(text("abs_unemployment.csv"), "2026-10,", "2026-10,4.86483265", "2026-11,5.0")
+
+
+def kinds(root):
+    log = json.loads((root / "data" / "published" / "changelog.json").read_text())
+    return [e["kind"] for e in log]
+
+
+def test_failed_swap_changes_nothing_and_next_run_logs_the_change_once(root, monkeypatch, capsys):
+    assert go(root, Fetcher()) == 0
+    before = snapshot(root)
+    real = run._rename
+
+    def flaky(src, dst):
+        if Path(src).name == "data" and Path(src).parent.name.startswith(".data-tmp-"):
+            raise OSError("disk full")
+        real(src, dst)
+
+    monkeypatch.setattr(run, "_rename", flaky)
+    assert go(root, Fetcher(abs_unemployment=november()), now=LATER) == 1
+    assert "disk full" in capsys.readouterr().err
+    assert snapshot(root) == before
+    assert not (root / "data.old").exists()
+    assert sorted(p.name for p in root.iterdir()) == ["config", "data"]
+    monkeypatch.setattr(run, "_rename", real)
+    assert go(root, Fetcher(abs_unemployment=november()), now=LATER) in (0, 2)
+    assert kinds(root).count("forecast-result") == 1
+
+
+def test_run_recovers_data_old_when_data_is_missing(root):
+    assert go(root, Fetcher()) == 0
+    os.rename(str(root / "data"), str(root / "data.old"))
+    assert go(root, Fetcher(abs_unemployment=november()), now=LATER) in (0, 2)
+    assert not (root / "data.old").exists()
+    assert kinds(root).count("forecast-result") == 1  # it carried on from the recovered changelog
+
+
+def test_run_clears_leftovers(root):
+    assert go(root, Fetcher()) == 0
+    (root / "data.old").mkdir()
+    (root / "data.old" / "stale.txt").write_text("x")
+    (root / ".data-tmp-abc").mkdir()
+    assert go(root, Fetcher()) == 0
+    assert sorted(p.name for p in root.iterdir()) == ["config", "data"]
+    assert (root / "data" / "published" / "verdicts.json").exists()
+
+
+def test_install_failure_before_swap_returns_one(root, monkeypatch, capsys):
+    assert go(root, Fetcher()) == 0
+    before = snapshot(root)
+
+    def broken(*args):
+        raise OSError("cannot rename")
+
+    monkeypatch.setattr(run, "_rename", broken)
+    assert go(root, Fetcher(), now=LATER) == 1
+    assert snapshot(root) == before
+
+
+def test_lagging_rba_unemployment_does_not_block_vacancies_or_beat_held_abs(root, capsys):
+    assert go(root, Fetcher(abs_unemployment=november())) in (0, 2)
+    assert verdicts(root)["verdicts"][2]["period"] == "2026-11"
+    newer_h5 = text("rba_h5.csv") + "\n"
+    assert go(root, Fetcher(abs_unemployment=None, rba_h5=newer_h5)) == 2
+    err = capsys.readouterr().err
+    assert "abs_unemployment.csv" in err and "unemployment: latest period" in err
+    assert raw(root, "rba_h5.csv") == newer_h5.encode()  # saved: vacancies and labour force passed
+    assert verdicts(root)["verdicts"][2]["period"] == "2026-11"  # still the newer ABS file
+    # and a later run with both down still prefers the held ABS file over the held RBA one
+    assert go(root, Fetcher(abs_unemployment=None, rba_h5=None)) == 2
+    assert verdicts(root)["verdicts"][2]["period"] == "2026-11"
+
+
+def test_corrupt_held_file_does_not_crash(root):
+    assert go(root, Fetcher()) == 0
+    (root / "data" / "raw" / "abs_gdp.csv").write_text("garbage\n\x00\xff")
+    (root / "data" / "raw" / "rba_h5.csv").write_text("")
+    assert go(root, Fetcher()) == 0
+
+
+def test_both_gdp_sources_down_uses_held_gdp(root, capsys):
+    assert go(root, Fetcher()) == 0
+    assert go(root, Fetcher(abs_gdp=None, rba_h1=None)) == 2
+    err = capsys.readouterr().err
+    assert "abs_gdp.csv" in err and "rba_h1.csv" in err
+    assert verdicts(root)["verdicts"][0]["period"] == "2026-09"
+
+
+def test_vacancies_source_down_uses_held_file(root, capsys):
+    assert go(root, Fetcher()) == 0
+    assert go(root, Fetcher(rba_h5=None)) == 2
+    assert "rba_h5.csv" in capsys.readouterr().err
+    assert verdicts(root)["verdicts"][0]["period"] == "2026-09"
+
+
+def test_older_rba_gdp_does_not_replace_newer_held_abs(root, capsys):
+    newer = extend(extend(text("abs_gdp.csv"), "GPM_PCA", "2026-Q3,25664", "2026-Q4,25700"),
+                   "GPM:", "2026-Q3,720867", "2026-Q4,722000")
+    assert go(root, Fetcher(abs_gdp=newer)) in (0, 2)
+    assert verdicts(root)["sources"]["gdp"]["latest"] == "2026-12"
+    assert go(root, Fetcher(abs_gdp=None)) == 2
+    assert verdicts(root)["sources"]["gdp"]["latest"] == "2026-12"
+    assert "rba_h1.csv" in capsys.readouterr().err
+    assert not (root / "data" / "raw" / "rba_h1.csv").exists()
+
+
+def test_missing_raw_file_is_a_failed_source(root, tmp_path_factory, capsys):
+    assert go(root, Fetcher()) == 0
+    folder = tmp_path_factory.mktemp("raw")
+    for name in run.SOURCES:
+        if name != "indeed_au.csv":
+            shutil.copy(str(FIX / name), str(folder / name))
+    assert run.main(["--now", NOW, "--raw", str(folder)], fetch=Fetcher(), root=root) == 2
+    assert "indeed_au.csv" in capsys.readouterr().err
+    assert verdicts(root)["sources"]["job_ads"]["latest"] == "2026-12-04"
+
+
+def test_previous_needs_all_three_published_files(root):
+    assert go(root, Fetcher()) == 0
+    changed = Fetcher(abs_unemployment=november())
+    assert go(root, changed, now=LATER) in (0, 2)
+    assert "forecast-result" in kinds(root)
+    for missing in ("verdicts", "history", "changelog"):
+        # start again from the first run, then remove one file
+        shutil.rmtree(str(root / "data"))
+        assert go(root, Fetcher()) == 0
+        (root / "data" / "published" / (missing + ".json")).unlink()
+        assert go(root, changed, now=LATER) in (0, 2)
+        assert "forecast-result" not in kinds(root)
 
 
 class FakeResponse:

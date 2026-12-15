@@ -11,3 +11,5 @@ site/.astro/
 site/public/data/
 site/test-results/
 site/playwright-report/
+data.old/
+.data-tmp-*/

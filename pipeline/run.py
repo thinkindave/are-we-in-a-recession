@@ -22,6 +22,7 @@ from pipeline.publish import Inputs, build
 from pipeline.sources import parse_abs, parse_indeed, parse_rba
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+TEMP_PREFIX = ".data-tmp-"
 USER_AGENT = "recession-data-updater/1.0"
 TIMEOUT = 40
 TRIES = 3
@@ -128,13 +129,20 @@ class _Run:
             return None
 
     def best_held(self, series: str) -> Optional[dict]:
-        found = [s for s in (self.held(f, series) for f in HOLDERS[series]) if s]
+        found = []
+        for name in HOLDERS[series]:
+            data = self.held(name, series)
+            # an RBA file is saved for its vacancies, so its unemployment may never have been checked
+            if data and name == "rba_h5.csv" and checks.check(series, data, None):
+                data = None
+            if data:
+                found.append(data)
         return max(found, key=lambda s: max(s)) if found else None
 
-    def accept(self, name: str, wanted: List[str], vs_best: tuple = ()) -> Optional[dict]:
+    def accept(self, name: str, wanted: List[str], vs_best: tuple = (), save: bool = True) -> Optional[dict]:
         """Return {series: data} if every wanted series passes its checks, else None. Remembers the
-        file to be saved on success. vs_best names the series whose old value is the best held file."""
-        key = (name, tuple(wanted))
+        file to be saved on success unless save is False. vs_best names the series whose old value is the best held file."""
+        key = (name, tuple(wanted), save)
         if key in self._accepted:
             return self._accepted[key]
         result = None
@@ -150,7 +158,8 @@ class _Run:
                     self.fail(name, "; ".join(problems))
                 else:
                     result = parsed
-                    self.saved[name] = text
+                    if save:
+                        self.saved[name] = text
             except Exception as error:
                 self.fail(name, "could not parse: %s: %s" % (type(error).__name__, error))
         self._accepted[key] = result
@@ -174,8 +183,9 @@ def _gather(run: _Run) -> Optional[Inputs]:
         unemployment = got["unemployment"]
         h5 = run.accept("rba_h5.csv", ["vacancies", "labour_force"])
     else:
-        h5 = run.accept("rba_h5.csv", ["unemployment", "vacancies", "labour_force"], vs_best=("unemployment",))
-        unemployment = h5["unemployment"] if h5 else run.best_held("unemployment")
+        h5 = run.accept("rba_h5.csv", ["vacancies", "labour_force"])
+        rate = run.accept("rba_h5.csv", ["unemployment"], vs_best=("unemployment",), save=False)
+        unemployment = rate["unemployment"] if rate else run.best_held("unemployment")
     vacancies = h5["vacancies"] if h5 else run.held("rba_h5.csv", "vacancies")
     labour_force = h5["labour_force"] if h5 else run.held("rba_h5.csv", "labour_force")
 
@@ -187,9 +197,20 @@ def _gather(run: _Run) -> Optional[Inputs]:
     missing = [name for name, data in series.items() if not data]
     if missing:
         print("no usable data for: %s" % ", ".join(missing), file=sys.stderr)
+        _print_failures(run)
         return None
     return Inputs(gdp=gdp, gdp_per_person=per_person, unemployment=unemployment,  # type: ignore[arg-type]
                   vacancies=vacancies, labour_force=labour_force, job_ads=job_ads)  # type: ignore[arg-type]
+
+
+def _failure_lines(run: _Run) -> List[str]:
+    return ["source failed: %s: %s" % (name, "; ".join(why).replace("\n", " "))
+            for name, why in run.failures.items()]
+
+
+def _print_failures(run: _Run) -> None:
+    for line in _failure_lines(run):
+        print(line, file=sys.stderr)
 
 
 def _previous(published: Path) -> Optional[dict]:
@@ -199,15 +220,50 @@ def _previous(published: Path) -> Optional[dict]:
     return {n: _read_json(published / (n + ".json")) for n in names}
 
 
-def _install(tmp: Path, root: Path, folder: str) -> None:
-    source = tmp / folder
-    if not source.is_dir():
-        return
-    for path in source.rglob("*"):
-        if path.is_file():
-            target = root / "data" / folder / path.relative_to(source)
-            target.parent.mkdir(parents=True, exist_ok=True)
-            os.replace(str(path), str(target))
+def _rename(src: Path, dst: Path) -> None:
+    os.rename(str(src), str(dst))
+
+
+def _recover(root: Path) -> None:
+    """Undo an interrupted swap and clear our leftovers. Runs before anything is read."""
+    data, old = root / "data", root / "data.old"
+    if old.exists():
+        if data.exists():
+            shutil.rmtree(str(old), ignore_errors=True)
+        else:
+            _rename(old, data)
+    for path in root.glob(TEMP_PREFIX + "*"):
+        shutil.rmtree(str(path), ignore_errors=True)
+
+
+def _install(root: Path, raw: Dict[str, str], published: Dict[str, str]) -> None:
+    """Replace data/ with a complete new copy, all at once. data/ is unchanged if this raises."""
+    tmp = Path(tempfile.mkdtemp(prefix=TEMP_PREFIX, dir=str(root)))
+    data, old = root / "data", root / "data.old"
+    try:
+        new = tmp / "data"
+        if data.is_dir():
+            shutil.copytree(str(data), str(new))
+        else:
+            new.mkdir()
+        for folder, contents in (("raw", raw), ("published", published)):
+            for name, text in contents.items():
+                target = new / folder / name
+                target.parent.mkdir(parents=True, exist_ok=True)
+                with open(str(target), "w", encoding="utf-8", newline="") as handle:
+                    handle.write(text)
+        had_data = data.exists()
+        if had_data:
+            _rename(data, old)
+        try:
+            _rename(new, data)
+        except BaseException:
+            if had_data:
+                _rename(old, data)
+            raise
+        shutil.rmtree(str(old), ignore_errors=True)
+    finally:
+        shutil.rmtree(str(tmp), ignore_errors=True)
 
 
 def main(argv: Optional[List[str]] = None, fetch: Callable[[str, Dict[str, str]], str] = http_get,
@@ -219,6 +275,7 @@ def main(argv: Optional[List[str]] = None, fetch: Callable[[str, Dict[str, str]]
                         help="do nothing unless today has a labour or GDP release")
     args = parser.parse_args(argv)
     root = Path(root)
+    _recover(root)
 
     now = _utc(args.now) if args.now else datetime.now(timezone.utc)
     config = {name: _read_json(root / "config" / (file + ".json")) for name, file in CONFIG_FILES}
@@ -234,24 +291,16 @@ def main(argv: Optional[List[str]] = None, fetch: Callable[[str, Dict[str, str]]
         files = build(inputs, now, config, _previous(root / "data" / "published"))
     except Exception as error:
         print("build failed: %s: %s" % (type(error).__name__, error), file=sys.stderr)
+        _print_failures(run)
         return 1
 
-    tmp = Path(tempfile.mkdtemp(prefix=".data-tmp-", dir=str(root)))
     try:
-        for folder, contents in (("raw", run.saved), ("published", files)):
-            (tmp / folder).mkdir()
-            for name, text in contents.items():
-                target = tmp / folder / name
-                target.parent.mkdir(parents=True, exist_ok=True)
-                with open(str(target), "w", encoding="utf-8", newline="") as handle:
-                    handle.write(text)
-        _install(tmp, root, "raw")
-        _install(tmp, root, "published")
-    finally:
-        shutil.rmtree(str(tmp), ignore_errors=True)
+        _install(root, run.saved, files)
+    except Exception as error:
+        print("install failed, data/ left as it was: %s: %s" % (type(error).__name__, error), file=sys.stderr)
+        return 1
 
-    reasons = ["source failed: %s: %s" % (name, "; ".join(why).replace("\n", " "))
-               for name, why in run.failures.items()]
+    reasons = _failure_lines(run)
     latest = {"gdp": max(inputs.gdp), "labour": max(inputs.unemployment), "vacancies": max(inputs.vacancies)}
     reasons += ["overdue: %s" % source for source in releases.overdue(now, latest, calendar)]
     reasons += releases.calendar_warnings(now, calendar)
