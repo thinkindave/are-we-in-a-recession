@@ -245,3 +245,11 @@ def test_a_revision_to_an_old_figure_counts(config, first):
 def test_without_the_previous_series_the_data_is_called_new(config, first):
     files = build(inputs(), LATER, config, stamped(first))
     assert json.loads(files["verdicts.json"])["dataUpdatedAt"] == "2026-12-17T01:00:00Z"
+
+
+def test_a_rate_equal_to_a_tenth_is_not_a_change(config, first):
+    """The ABS says 4.86483265 and the RBA copy 4.9: the same to a tenth, which is all a verdict uses."""
+    rba_like = inputs(rates={"2026-10": 4.9})
+    assert updated(config, first, rba_like) == "2026-12-15T06:00:00Z"
+    assert updated(config, first, inputs(), previous_inputs=rba_like) == "2026-12-15T06:00:00Z"
+    assert updated(config, first, inputs(rates={"2026-10": 5.0})) == "2026-12-17T01:00:00Z"

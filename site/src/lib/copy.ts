@@ -211,11 +211,28 @@ const quarterNumber = (period: string): number => {
 const periodOf = (q: number): string => `${Math.floor(q / 4)}-${String((q % 4) * 3 + 3).padStart(2, "0")}`;
 const lastWord = (n: number): string => (n === 1 ? "once" : n === 2 ? "twice" : `${n} times`);
 
-/** The confirming quarters of past runs: the current run of YES quarters is not history. */
+/** The confirming quarters of past runs: the current run of YES quarters is not history. The pipeline caps falls
+ * at 2, so the start of the current run is found by walking back through consecutive confirming quarters. */
 function pastQuarters(m: GdpVerdict, record: TrackRecord): string[] {
   const periods = m.id === "technical" ? record.technical.periods : record.perCapita.periods;
-  const first = quarterNumber(m.period) - Math.max(m.falls - 1, 0);
-  return periods.filter((p) => quarterNumber(p) < first || m.verdict !== "YES");
+  if (m.verdict !== "YES") return periods;
+  const have = new Set(periods.map(quarterNumber));
+  let first = quarterNumber(m.period);
+  while (have.has(first - 1)) first--;
+  return periods.filter((p) => quarterNumber(p) < first);
+}
+
+/** True when a technical recession quarter (a confirming quarter or the fall before it) lies inside the per-capita run ending at `past`'s last quarter. */
+function overlapsTechnical(past: string[], record: TrackRecord): boolean {
+  if (!past.length) return false;
+  let start = past.length - 1;
+  while (start > 0 && quarterNumber(past[start]!) - quarterNumber(past[start - 1]!) === 1) start--;
+  const from = quarterNumber(past[start]!) - 1;
+  const to = quarterNumber(past[past.length - 1]!);
+  return record.technical.periods.some((p) => {
+    const q = quarterNumber(p);
+    return q >= from && q - 1 <= to;
+  });
 }
 
 /** "March and June quarters of 2020" or "the December quarter of 2019 and the March quarter of 2020" for the last run's two quarters. */
@@ -268,7 +285,8 @@ export function yesExplainer(m: Measure, record: TrackRecord): string {
     }
     case "per-capita": {
       const past = pastQuarters(m, record);
-      const when = past.length ? `This last happened in ${lastRunYears(past)}, when population growth kept total GDP rising.` : `This has not happened since ${record.perCapita.since}, the start of our data.`;
+      const why = overlapsTechnical(past, record) ? "" : ", when population growth kept total GDP rising";
+      const when = past.length ? `This last happened in ${lastRunYears(past)}${why}.` : `This has not happened since ${record.perCapita.since}, the start of our data.`;
       return `Output per person is shrinking even if the whole economy isn't. ${when}`;
     }
     case "sahm":

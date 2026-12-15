@@ -37,7 +37,7 @@ export function datasetJsonLd(site: SiteData): Record<string, unknown> {
     name: "Is Australia in a recession? Verdicts and the data behind them",
     description: t.description,
     url: SITE_URL,
-    dateModified: site.verdicts.generatedAt,
+    dateModified: site.verdicts.dataUpdatedAt,
     creator: { "@type": "Organization", name: "Flat Out Futures" },
     isBasedOn: [ABS_ANA, ABS_LF, RBA, INDEED],
     distribution: CSVS.map((name) => ({
@@ -52,5 +52,5 @@ export function datasetJsonLd(site: SiteData): Record<string, unknown> {
 export const scriptJson = (value: unknown): string => JSON.stringify(value).replace(/</g, "\\u003c");
 
 export function sitemapXml(site: SiteData): string {
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url>\n    <loc>${SITE_URL}</loc>\n    <lastmod>${site.verdicts.generatedAt}</lastmod>\n  </url>\n</urlset>\n`;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url>\n    <loc>${SITE_URL}</loc>\n    <lastmod>${site.verdicts.dataUpdatedAt}</lastmod>\n  </url>\n</urlset>\n`;
 }

@@ -6,10 +6,11 @@ interface Props {
   site: SiteData;
 }
 const { site } = Astro.props;
-const { labour, gdp } = site.verdicts.sources;
+const { labour, gdp, gdp_per_person } = site.verdicts.sources;
 const releases = {
   labour: { latest: labour.latest, nextRelease: labour.nextRelease, nextPeriod: labour.nextPeriod },
   gdp: { latest: gdp.latest, nextRelease: gdp.nextRelease, nextPeriod: gdp.nextPeriod },
+  gdp_per_person: { latest: gdp_per_person.latest, nextRelease: gdp_per_person.nextRelease, nextPeriod: gdp_per_person.nextPeriod },
 };
 /** Judged at build time, so the page is right with JavaScript off; live.ts corrects it. */
 const state = bannerState(new Date(site.verdicts.generatedAt), releases);

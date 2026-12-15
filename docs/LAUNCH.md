@@ -128,6 +128,8 @@ The page only knows about release dates written in `config/releases.json`. When 
 
 **How the reminders work:** for each of the three lists (labour force, GDP, job vacancies) the job checks the last date you have listed. When that date is 45 days away or less (or already past), it adds a reminder to the run. A reminder on its own turns the run red (and so emails you) **once a week, on Mondays (UTC)**; on other days the run stays green and shows only a yellow warning on the run page. Any other problem still turns the run red every day.
 
+**The RBA forecast has a reminder too.** When the `published` month in `config/rba_forecast.json` is more than 3 months old, the run adds a reminder to update it (it behaves like the date reminders above). The statements come out in February, May, August and November, so a missed February statement is noticed in March, not April. **Right now** `published` is `2026-11`, so there is no RBA reminder today; it would start in March 2027 if the February statement has not been added by then.
+
 **Right now:** the last dates listed are 3 March 2027 for GDP, 1 April 2027 for job vacancies and 20 May 2027 for labour force. So the reminders start on **17 January 2027** (GDP), **15 February 2027** (vacancies) and **5 April 2027** (labour force), and the emails then come on each Monday after that until you add the next date. That's expected.
 
 Where to find the dates: the ABS release calendar on abs.gov.au (**check this on screen**): look up "Labour Force, Australia" (monthly), "Australian National Accounts: National Income, Expenditure and Product" (quarterly GDP) and "Job Vacancies, Australia". The ABS usually publishes the calendar a few months ahead. All releases are at 11:30am Canberra time.
@@ -156,7 +158,7 @@ What it should look like when it worked: the next "Update data" run goes green a
 
 ### After each quarterly RBA Statement on Monetary Policy
 
-The RBA publishes this four times a year (February, May, August, November). It contains the unemployment forecast. Copy the new numbers into `config/rba_forecast.json`.
+The RBA publishes this four times a year (February, May, August, November). It contains the unemployment forecast. Copy the new numbers into `config/rba_forecast.json`. If you are more than 3 months behind, the daily run reminds you (see "How the reminders work" above): a statement missed in February shows up in March.
 
 **Worked example** (a new statement; the figures are made up):
 

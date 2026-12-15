@@ -1,6 +1,7 @@
 import json
 import os
 import shutil
+import subprocess
 import urllib.error
 from pathlib import Path
 
@@ -471,12 +472,66 @@ def test_stale_rba_forecast_gets_a_reminder(root, capsys):
     assert capsys.readouterr().err == ""  # published 2026-11, now 2026-12
     path = root / "config" / "rba_forecast.json"
     data = json.loads(path.read_text())
-    data["published"] = "2026-08"
+    data["published"] = "2026-09"
     path.write_text(json.dumps(data))
     assert go(root, Fetcher()) == 0
-    assert capsys.readouterr().err == ""  # exactly four months back is not more than four
+    assert capsys.readouterr().err == ""  # exactly three months back is not more than three
     go(root, Fetcher(), now="2027-01-05T06:00:00Z")
     err = capsys.readouterr().err
     lines = [line for line in err.splitlines() if "forecast" in line and line.startswith("reminder: ")]
     assert len(lines) == 1
     assert "Statement on Monetary Policy" in lines[0] and "config/rba_forecast.json" in lines[0]
+
+
+def test_a_missed_february_statement_is_noticed_in_march(root, capsys):
+    path = root / "config" / "rba_forecast.json"
+    data = json.loads(path.read_text())
+    data["published"] = "2026-11"
+    path.write_text(json.dumps(data))
+    go(root, Fetcher(), now="2027-02-20T06:00:00Z")
+    assert "reminder: The RBA forecast" not in capsys.readouterr().err
+    go(root, Fetcher(), now="2027-03-02T06:00:00Z")
+    assert capsys.readouterr().err.count("reminder: The RBA forecast") == 1
+
+
+PUBLISHED_NAMES = ("verdicts.json", "history.json", "changelog.json", "charts.json", "track_record.json",
+                   "technical.csv", "per-capita.csv", "sahm.csv", "jobs-hiring.csv")
+
+
+def published_text(root):
+    return {n: (root / "data" / "published" / n).read_text() for n in PUBLISHED_NAMES}
+
+
+def git(root, *args):
+    return subprocess.run(["git", "-C", str(root), "-c", "user.name=t", "-c", "user.email=t@example.com", *args],
+                          capture_output=True, text=True, check=True).stdout
+
+
+def test_an_abs_outage_does_not_move_data_updated_at(root, capsys):
+    from scripts import update_decision as ud
+    down = Fetcher(abs_unemployment=None)
+    assert go(root, Fetcher()) == 0
+    assert verdicts(root)["dataUpdatedAt"] == NOW
+    git(root, "init", "-q")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "first")
+    # the ABS is down: the RBA copy gives 4.9 where the ABS gave 4.86483265, the same to a tenth
+    assert go(root, down, now="2026-12-16T01:00:00Z") == 2
+    assert verdicts(root)["dataUpdatedAt"] == NOW
+    day_one = published_text(root)
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "outage day one")
+    assert go(root, down, now="2026-12-17T01:00:00Z") == 2
+    v = verdicts(root)
+    assert v["generatedAt"] == "2026-12-17T01:00:00Z" and v["dataUpdatedAt"] == NOW
+    day_two = published_text(root)
+    assert day_two["verdicts.json"].replace("2026-12-17T01:00:00Z", "2026-12-16T01:00:00Z") == day_one["verdicts.json"]
+    assert {n: t for n, t in day_two.items() if n != "verdicts.json"} == {n: t for n, t in day_one.items() if n != "verdicts.json"}
+    assert ud.git_change(root) == "generated_at_only"
+    # the ABS comes back with the same figures: still nothing new
+    assert go(root, Fetcher(), now="2026-12-18T01:00:00Z") in (0, 2)  # 2: a labour release is overdue that day
+    assert verdicts(root)["dataUpdatedAt"] == NOW
+    # and with a new month: the data really did change
+    newer = extend(text("abs_unemployment.csv"), "2026-10,", "2026-10,4.86483265", "2026-11,5.0")
+    assert go(root, Fetcher(abs_unemployment=newer), now="2026-12-19T01:00:00Z") in (0, 2)
+    assert verdicts(root)["dataUpdatedAt"] == "2026-12-19T01:00:00Z"

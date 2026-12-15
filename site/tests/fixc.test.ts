@@ -31,11 +31,12 @@ describe("item 1: updated is dataUpdatedAt", () => {
     expect(metaTitle(live)).toContain("15 Dec 2026");
     expect(metaDescription(live)).toContain("as of 15 Dec 2026");
   });
-  it("footer, JSON-LD and sitemap use generatedAt", () => {
+  it("the footer uses generatedAt; JSON-LD and sitemap use dataUpdatedAt", () => {
     expect(lastCheckedLine(live)).toBe("Last checked 15 Dec 2026, 5:00pm AEDT");
     expect(lastCheckedLine(later)).toBe("Last checked 23 Dec 2026, 5:00pm AEDT");
-    expect(datasetJsonLd(later).dateModified).toBe("2026-12-23T06:00:00Z");
-    expect(sitemapXml(later)).toContain("<lastmod>2026-12-23T06:00:00Z</lastmod>");
+    expect(datasetJsonLd(later).dateModified).toBe(live.verdicts.dataUpdatedAt);
+    expect(sitemapXml(later)).toContain(`<lastmod>${live.verdicts.dataUpdatedAt}</lastmod>`);
+    expect(sitemapXml(later)).not.toContain("2026-12-23");
   });
 });
 
@@ -87,7 +88,8 @@ describe("item 5: yesExplainer from the track record", () => {
   it("technical after a 2027 recession leaves out the current run", () => {
     const r = rec((t) => t.technical.periods.push("2027-03"));
     expect(yesExplainer(yesTech, r)).toContain("It last happened in the March and June quarters of 2020.");
-    expect(yesExplainer({ ...yesTech, falls: 3 }, rec((t) => t.technical.periods.push("2027-03", "2027-06")))).toContain("quarters of 2020.");
+    const three = { ...yesTech, period: "2027-06" } as GdpVerdict; // three falling quarters: falls stays at the pipeline's cap of 2
+    expect(yesExplainer(three, rec((t) => t.technical.periods.push("2027-03", "2027-06")))).toContain("quarters of 2020.");
     const crossYear = rec((t) => t.technical.periods.push("2019-03"));
     expect(yesExplainer(tech, crossYear)).toContain("It last happened in the December quarter of 2018 and the March quarter of 2019. ");
   });

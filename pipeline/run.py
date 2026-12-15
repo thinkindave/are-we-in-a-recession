@@ -5,6 +5,7 @@ A bad download never replaces good data: every file is checked, and files are wr
 build() succeeds.
 """
 import argparse
+import csv
 import json
 import os
 import shutil
@@ -44,7 +45,7 @@ SOURCES = {
 
 REMINDER = "reminder: "  # starts every calendar reminder on stderr; scripts/update_decision.py relies on it
 
-RBA_STALE_MONTHS = 4  # remind when the RBA forecast file is older than this
+RBA_STALE_MONTHS = 3  # remind when the RBA forecast file is older than this: a missed February statement is noticed in March
 
 GDP_START = parse_month("1973-Q3")  # where the ABS series starts; RBA H1 runs back to 1959 at values below the limits
 
@@ -207,15 +208,24 @@ def _gather(run: _Run) -> Optional[Inputs]:
                   vacancies=vacancies, labour_force=labour_force, job_ads=job_ads)  # type: ignore[arg-type]
 
 
-def _held_inputs(run: _Run) -> Optional[Inputs]:
-    """The series the last run published, read from the saved files before this run replaces them. Only the
-    three behind the verdicts matter here; None if any is missing."""
-    gdp, per_person = run.best_held("gdp"), run.held("abs_gdp.csv", "gdp_per_person")
-    unemployment = run.best_held("unemployment")
-    if not (gdp and per_person and unemployment):
-        return None
-    return Inputs(gdp=gdp, gdp_per_person=per_person, unemployment=unemployment, vacancies={}, labour_force={},
-                  job_ads={})
+def _published_inputs(published: Path) -> Optional[Inputs]:
+    """The three series behind the verdicts as the last run published them, read back from its CSV files, so
+    dataUpdatedAt compares with what visitors were shown and not with whichever raw file is preferred.
+    None if any is missing."""
+    series = {}  # type: Dict[str, dict]
+    for name, key, column in (("technical.csv", "gdp", "real_gdp_millions"),
+                              ("per-capita.csv", "gdp_per_person", "gdp_per_person_dollars"),
+                              ("sahm.csv", "unemployment", "unemployment_rate")):
+        try:
+            with open(str(published / name), encoding="utf-8", newline="") as handle:
+                rows = list(csv.DictReader(handle))
+            series[key] = {parse_month(row[next(iter(row))]): float(row[column]) for row in rows}
+        except (OSError, ValueError, KeyError, TypeError, StopIteration):
+            return None
+        if not series[key]:
+            return None
+    return Inputs(gdp=series["gdp"], gdp_per_person=series["gdp_per_person"], unemployment=series["unemployment"],
+                  vacancies={}, labour_force={}, job_ads={})
 
 
 def _rba_reminder(now: datetime, rba: dict) -> List[str]:
@@ -333,7 +343,7 @@ def main(argv: Optional[List[str]] = None, fetch: Callable[[str, Dict[str, str]]
         return 1
     try:
         previous, previous_problem = _previous(root / "data" / "published")
-        files = build(inputs, now, config, previous, _held_inputs(run))
+        files = build(inputs, now, config, previous, _published_inputs(root / "data" / "published"))
     except Exception as error:
         print("build failed: %s: %s" % (type(error).__name__, error), file=sys.stderr)
         _print_failures(run)

@@ -95,21 +95,29 @@ def _source(source: str, latest: int, calendar: releases.Calendar) -> dict:
             "staleAfter": _utc(releases.stale_after(source, latest, calendar))}
 
 
+def _published_form(inputs: Inputs):
+    """The three series as they are published: levels to the four places the CSVs show, rates in tenths."""
+    return ({q: round(v, 4) for q, v in inputs.gdp.items()},
+            {q: round(v, 4) for q, v in inputs.gdp_per_person.items()},
+            to_tenths(inputs.unemployment))
+
+
 def _data_updated_at(inputs: Inputs, stamp: str, previous: Optional[dict],
                      previous_inputs: Optional[Inputs]) -> str:
     """When the data behind a verdict last changed: GDP, GDP per person or unemployment, including any revision.
-    Job ads and vacancies do not count. Without the last run's verdicts and series to compare, it is now."""
+    Job ads and vacancies do not count. Without the last run's verdicts and series to compare, it is now.
+    The comparison is in published terms (unemployment in tenths, the only precision a verdict uses), so a
+    source that gives 4.9 where another gave 4.86483265 is not a change."""
     last = (previous or {}).get("verdicts", {}).get("dataUpdatedAt")
     if not isinstance(last, str) or previous_inputs is None:
         return stamp
-    same = all(getattr(inputs, name) == getattr(previous_inputs, name)
-               for name in ("gdp", "gdp_per_person", "unemployment"))
-    return last if same else stamp
+    return last if _published_form(inputs) == _published_form(previous_inputs) else stamp
 
 
 def build(inputs: Inputs, now: datetime, config: dict, previous: Optional[dict] = None,
           previous_inputs: Optional[Inputs] = None) -> Dict[str, str]:
-    """previous_inputs: the series the last run published, for dataUpdatedAt."""
+    """previous_inputs: the series the last run published (read back from its files, not from a raw source file),
+    for dataUpdatedAt."""
     stamp = _utc(now)
     calendar = releases.load_calendar(config["releases"])
     sahm_cfg = config["measures"]["sahm"]

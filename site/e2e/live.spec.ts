@@ -303,3 +303,28 @@ test.describe("phone stale notes", () => {
     }
   });
 });
+
+test("GDP per person alone behind: updating, then delayed, with a phone version; both behind shows only GDP", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const set = (gdpLatest: string) =>
+    page.evaluate((latest) => {
+      const el = document.querySelector<HTMLElement>("[data-banner]")!;
+      const r = JSON.parse(el.dataset.releases!);
+      r.labour = { latest: "2027-01", nextRelease: "2027-03-18T00:30:00Z", nextPeriod: "2027-02" };
+      r.gdp.latest = latest;
+      el.dataset.releases = JSON.stringify(r);
+    }, gdpLatest);
+  await set("2026-12"); // GDP has moved; GDP per person has not
+  await at(page, "2027-03-03T00:30:00Z");
+  await expect(banner(page)).toHaveText("December quarter GDP per person data is out. Recalculating the per-capita verdict now; the number below is still the September quarter's.", { useInnerText: true });
+  await at(page, "2027-03-03T03:30:00Z");
+  await expect(banner(page)).toHaveText("GDP per person is delayed. The per-capita verdict uses September quarter figures until it arrives.", { useInnerText: true });
+  await expect(page.locator("[data-banner]")).toHaveAttribute("data-kind", "delayed");
+  await page.setViewportSize({ width: 375, height: 800 });
+  await expect(banner(page)).toHaveText("GDP per person delayed. Showing September quarter.", { useInnerText: true });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await set("2026-09"); // both behind
+  await at(page, "2027-03-03T03:31:00Z");
+  await expect(banner(page)).toHaveText("We couldn't process the latest GDP data yet. The verdicts below are from the September quarter and will update once fixed.", { useInnerText: true });
+});

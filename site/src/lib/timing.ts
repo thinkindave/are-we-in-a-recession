@@ -19,11 +19,13 @@ export interface Release {
 export interface Releases {
   labour: Release;
   gdp: Release;
+  /** GDP per person has its own release record; it matters on its own only when GDP has moved and it has not. */
+  gdp_per_person?: Release;
 }
 export type BannerKind = "upcoming" | "today" | "updating" | "delayed";
 export interface Banner {
   kind: BannerKind;
-  source: "labour" | "gdp";
+  source: "labour" | "gdp" | "gdp_per_person";
   /** The full sentence. */
   text: string;
   /** The one-line form for phones. */
@@ -77,6 +79,26 @@ function clock(l: Local): string {
 
 const periodMonth = (period: string): string => MONTHS[Number(period.split("-")[1]) - 1] ?? period;
 const periodQuarter = (period: string): string => `${periodMonth(period)} quarter`;
+
+/** GDP has moved but GDP per person has not: only the per-capita verdict is waiting. Only updating or delayed apply. */
+function describePerPerson(kind: BannerKind, r: Release): Banner {
+  const was = periodQuarter(r.latest);
+  if (kind === "delayed") {
+    return {
+      kind,
+      source: "gdp_per_person",
+      text: `GDP per person is delayed. The per-capita verdict uses ${was} figures until it arrives.`,
+      short: `GDP per person delayed. Showing ${was}.`,
+    };
+  }
+  const fresh = r.nextPeriod ? `${periodQuarter(r.nextPeriod)} ` : "";
+  return {
+    kind,
+    source: "gdp_per_person",
+    text: `${fresh}GDP per person data is out. Recalculating the per-capita verdict now; the number below is still the ${was}'s.`,
+    short: "GDP per person data is out. Updating.",
+  };
+}
 
 function describe(source: "labour" | "gdp", kind: BannerKind, r: Release, release: Date): Banner {
   const jobs = source === "labour";
@@ -138,6 +160,15 @@ export function bannerState(now: Date, releases: Releases): Banner | null {
     if (!s) continue;
     const better = !best || RANK[s.kind] < RANK[best.kind] || (s.kind === best.kind && s.release.getTime() < best.at);
     if (better) best = { banner: describe(source, s.kind, r, s.release), kind: s.kind, at: s.release.getTime() };
+  }
+  // When GDP is itself behind, its message already covers both GDP verdicts; this one is only for GDP per person alone.
+  const pc = releases.gdp_per_person;
+  if (pc && !stateOf(now, releases.gdp)) {
+    const s = stateOf(now, pc);
+    if (s && (s.kind === "updating" || s.kind === "delayed")) {
+      const better = !best || RANK[s.kind] < RANK[best.kind] || (s.kind === best.kind && s.release.getTime() < best.at);
+      if (better) best = { banner: describePerPerson(s.kind, pc), kind: s.kind, at: s.release.getTime() };
+    }
   }
   return best ? best.banner : null;
 }
