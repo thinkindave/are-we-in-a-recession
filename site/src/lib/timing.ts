@@ -1,0 +1,175 @@
+/** Release banner and staleness. Pure: the caller passes `now`. All wording for both lives here. */
+
+const TZ = "Australia/Sydney";
+const HOUR = 3_600_000;
+const DAY = 24 * HOUR;
+const UPCOMING_WINDOW = 7 * DAY;
+const DELAYED_AFTER = 3 * HOUR;
+/** Data is expected a week before it counts as stale. */
+const STALE_GRACE = 7 * DAY;
+
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+export interface Release {
+  latest: string;
+  nextRelease: string | null;
+  nextPeriod: string | null;
+}
+export interface Releases {
+  labour: Release;
+  gdp: Release;
+}
+export type BannerKind = "upcoming" | "today" | "updating" | "delayed";
+export interface Banner {
+  kind: BannerKind;
+  source: "labour" | "gdp";
+  /** The full sentence. */
+  text: string;
+  /** The one-line form for phones. */
+  short: string;
+}
+
+interface Local {
+  y: number;
+  m: number; // 1-12
+  d: number;
+  weekday: number; // 0 = Sunday
+  hour: number;
+  minute: number;
+  zone: "AEDT" | "AEST";
+}
+
+const formatter = new Intl.DateTimeFormat("en-US", {
+  timeZone: TZ,
+  year: "numeric",
+  month: "numeric",
+  day: "numeric",
+  weekday: "short",
+  hour: "numeric",
+  minute: "numeric",
+  hourCycle: "h23",
+  timeZoneName: "longOffset",
+});
+
+/** The Canberra wall clock at an instant; the zone label comes from the date, never the visitor's settings. */
+function local(at: Date): Local {
+  const parts = formatter.formatToParts(at);
+  const get = (type: string) => parts.find((p) => p.type === type)!.value;
+  const offset = get("timeZoneName"); // "GMT+11:00"
+  return {
+    y: Number(get("year")),
+    m: Number(get("month")),
+    d: Number(get("day")),
+    weekday: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(get("weekday")),
+    hour: Number(get("hour")) % 24,
+    minute: Number(get("minute")),
+    zone: offset === "GMT+11:00" ? "AEDT" : "AEST",
+  };
+}
+
+function clock(l: Local): string {
+  const h = l.hour % 12 === 0 ? 12 : l.hour % 12;
+  return `${h}:${String(l.minute).padStart(2, "0")}${l.hour < 12 ? "am" : "pm"} ${l.zone}`;
+}
+
+const periodMonth = (period: string): string => MONTHS[Number(period.split("-")[1]) - 1] ?? period;
+const periodQuarter = (period: string): string => `${periodMonth(period)} quarter`;
+
+function describe(source: "labour" | "gdp", kind: BannerKind, r: Release, release: Date): Banner {
+  const jobs = source === "labour";
+  const noun = jobs ? "jobs" : "GDP";
+  const upper = jobs ? "Jobs" : "GDP";
+  const rel = local(release);
+  const when = clock(rel);
+  const tail = jobs ? "The Sahm verdict updates soon after." : "The two GDP verdicts update soon after.";
+  const text = (kindName: BannerKind): { text: string; short: string } => {
+    switch (kindName) {
+      case "upcoming":
+        return {
+          text: `New ${noun} data is out ${WEEKDAYS[rel.weekday]} ${rel.d} ${MONTHS[rel.m - 1]} at ${when}. ${tail}`,
+          short: `New ${noun} data ${WEEKDAYS[rel.weekday]!.slice(0, 3)} ${rel.d} ${MONTHS[rel.m - 1]!.slice(0, 3)}, ${when}.`,
+        };
+      case "today":
+        return { text: `New ${noun} data is out today at ${when}. ${tail}`, short: `New ${noun} data today, ${when}.` };
+      case "updating": {
+        const fresh = r.nextPeriod ? (jobs ? periodMonth(r.nextPeriod) : periodQuarter(r.nextPeriod)) : "New";
+        const old = jobs ? `${periodMonth(r.latest)}'s` : `the ${periodQuarter(r.latest)}'s`;
+        return {
+          text: `${fresh} ${noun} data is out. Recalculating ${jobs ? "the Sahm verdict" : "the two GDP verdicts"} now; the numbers below are still ${old}.`,
+          short: `${upper} data is out. Updating ${jobs ? "the Sahm verdict" : "the GDP verdicts"}.`,
+        };
+      }
+      case "delayed": {
+        const was = jobs ? periodMonth(r.latest) : `the ${periodQuarter(r.latest)}`;
+        return {
+          text: `We couldn't process the latest ${noun} data yet. ${jobs ? "The verdict below is" : "The verdicts below are"} from ${was} and will update once fixed.`,
+          short: `Latest ${noun} data delayed. Showing ${jobs ? periodMonth(r.latest) : periodQuarter(r.latest)}.`,
+        };
+      }
+    }
+  };
+  return { kind, source, ...text(kind) };
+}
+
+function stateOf(now: Date, r: Release): { kind: BannerKind; release: Date } | null {
+  if (!r.nextRelease) return null;
+  const release = new Date(r.nextRelease);
+  const gap = release.getTime() - now.getTime();
+  if (gap <= -DELAYED_AFTER) return { kind: "delayed", release };
+  if (gap <= 0) return { kind: "updating", release };
+  if (gap > UPCOMING_WINDOW) return null;
+  const a = local(now);
+  const b = local(release);
+  return { kind: a.y === b.y && a.m === b.m && a.d === b.d ? "today" : "upcoming", release };
+}
+
+const RANK: Record<BannerKind, number> = { delayed: 0, updating: 1, today: 2, upcoming: 3 };
+
+/** The one banner to show, or null. Delayed beats updating beats today beats the nearest upcoming. */
+export function bannerState(now: Date, releases: Releases): Banner | null {
+  let best: { banner: Banner; kind: BannerKind; at: number } | null = null;
+  for (const source of ["labour", "gdp"] as const) {
+    const r = releases[source];
+    const s = stateOf(now, r);
+    if (!s) continue;
+    const better = !best || RANK[s.kind] < RANK[best.kind] || (s.kind === best.kind && s.release.getTime() < best.at);
+    if (better) best = { banner: describe(source, s.kind, r, s.release), kind: s.kind, at: s.release.getTime() };
+  }
+  return best ? best.banner : null;
+}
+
+// ---------- staleness ----------
+
+export interface Expiry {
+  staleAfter: string;
+}
+
+export function isStale(now: Date, source: Expiry): boolean {
+  return now.getTime() >= Date.parse(source.staleAfter);
+}
+
+/** Whole days since the update was expected, which is a week before it goes stale. */
+export function daysLate(now: Date, source: Expiry): number {
+  return Math.max(0, Math.floor((now.getTime() - (Date.parse(source.staleAfter) - STALE_GRACE)) / DAY));
+}
+
+const plural = (n: number): string => `${n} ${n === 1 ? "day" : "days"}`;
+
+export type SourceKind = "labour" | "gdp" | "job_ads";
+
+function lastGood(kind: SourceKind, latest: string): string {
+  if (kind === "labour") return periodMonth(latest);
+  if (kind === "gdp") return periodQuarter(latest);
+  const [, m, d] = latest.split("-");
+  return `${Number(d)} ${MONTHS[Number(m) - 1]!.slice(0, 3)}`;
+}
+
+export function staleLine(kind: SourceKind, latest: string, days: number): string {
+  return `Data is ${plural(days)} late. Last good: ${lastGood(kind, latest)}.`;
+}
+
+/** The short note phone rows carry. */
+export function staleShort(days: number): string {
+  return `${plural(days)} late`;
+}

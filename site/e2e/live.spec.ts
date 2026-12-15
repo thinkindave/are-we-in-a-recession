@@ -1,0 +1,214 @@
+import { expect, test } from "./fixtures";
+
+const UPCOMING = "New jobs data is out Thursday 17 December at 11:30am AEDT. The Sahm verdict updates soon after.";
+const TODAY = "New jobs data is out today at 11:30am AEDT. The Sahm verdict updates soon after.";
+const UPDATING = "November jobs data is out. Recalculating the Sahm verdict now; the numbers below are still October's.";
+const DELAYED = "We couldn't process the latest jobs data yet. The verdict below is from October and will update once fixed.";
+
+/** Moves the page's clock and makes the page look again, as it does when the tab comes back. */
+async function at(page: import("@playwright/test").Page, iso: string) {
+  await page.clock.setFixedTime(new Date(iso));
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+}
+const banner = (page: import("@playwright/test").Page) => page.locator("[data-banner] .bar");
+
+for (const timezoneId of ["Australia/Perth", "Europe/London", "Australia/Sydney"]) {
+  test.describe(`browser set to ${timezoneId}`, () => {
+    test.use({ timezoneId });
+
+    test("the banner changes state at the same instants and always says AEDT", async ({ page }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto("/");
+      await expect(banner(page)).toHaveText(UPCOMING, { useInnerText: true });
+      await at(page, "2026-12-16T12:59:59.999Z");
+      await expect(banner(page)).toHaveText(UPCOMING, { useInnerText: true });
+      await at(page, "2026-12-16T13:00:00Z"); // midnight in Canberra
+      await expect(banner(page)).toHaveText(TODAY, { useInnerText: true });
+      await at(page, "2026-12-17T00:29:59.999Z");
+      await expect(banner(page)).toHaveText(TODAY, { useInnerText: true });
+      await at(page, "2026-12-17T00:30:00Z");
+      await expect(banner(page)).toHaveText(UPDATING, { useInnerText: true });
+      await at(page, "2026-12-17T03:29:59.999Z");
+      await expect(banner(page)).toHaveText(UPDATING, { useInnerText: true });
+      await at(page, "2026-12-17T03:30:00Z");
+      await expect(banner(page)).toHaveText(DELAYED, { useInnerText: true });
+    });
+  });
+}
+
+test("the banner corrects itself every 60 seconds", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await expect(banner(page)).toHaveText(UPCOMING, { useInnerText: true });
+  await page.clock.setFixedTime(new Date("2026-12-17T00:30:00Z"));
+  await page.clock.fastForward(60_000);
+  await expect(banner(page)).toHaveText(UPDATING, { useInnerText: true });
+});
+
+test("the banner text is only touched when it really changes", async ({ page }) => {
+  await page.goto("/");
+  await expect(banner(page)).toHaveText(UPCOMING, { useInnerText: true });
+  await page.evaluate(() => {
+    (window as any).__changes = 0;
+    new MutationObserver((records) => ((window as any).__changes += records.length)).observe(document.querySelector("[data-banner]")!, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+      attributes: true,
+    });
+  });
+  await page.clock.fastForward(60_000);
+  await page.clock.fastForward(60_000);
+  await at(page, "2026-12-15T07:02:00Z");
+  expect(await page.evaluate(() => (window as any).__changes)).toBe(0);
+});
+
+test.describe("on a phone", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+  test("the short form fits on one line and is the only one read out", async ({ page }) => {
+    await page.goto("/");
+    const bar = banner(page);
+    await expect(bar).toBeVisible();
+    expect(await bar.evaluate((el) => (el as HTMLElement).innerText)).toBe("New jobs data Thu 17 Dec, 11:30am AEDT.");
+    const fit = await page.locator("[data-banner] .inner").evaluate((el) => ({ scroll: el.scrollWidth, client: el.clientWidth, height: el.getBoundingClientRect().height }));
+    expect(fit.scroll).toBeLessThanOrEqual(fit.client);
+    expect(fit.height).toBeLessThan(44);
+    await expect(page.locator("[data-banner-long]")).toBeHidden();
+    for (const [iso, text] of [
+      ["2026-12-16T13:00:00Z", "New jobs data today, 11:30am AEDT."],
+      ["2026-12-17T00:30:00Z", "Jobs data is out. Updating the Sahm verdict."],
+      ["2026-12-17T03:30:00Z", "Latest jobs data delayed. Showing October."],
+    ] as const) {
+      await at(page, iso);
+      expect(await bar.evaluate((el) => (el as HTMLElement).innerText)).toBe(text);
+      const one = await page.locator("[data-banner] .inner").evaluate((el) => el.scrollWidth <= el.clientWidth);
+      expect(one).toBe(true);
+    }
+  });
+});
+
+test.describe("when no release is near", () => {
+  test.use({ now: "2026-11-01T00:00:00Z" });
+  test("the banner takes no space", async ({ page }) => {
+    await page.goto("/");
+    await expect(banner(page)).toBeHidden();
+    const height = await page.locator("[data-banner]").evaluate((el) => el.getBoundingClientRect().height);
+    expect(height).toBe(0);
+  });
+});
+
+test.describe("60 days on (labour and job ads stale, GDP not yet)", () => {
+  test.use({ now: "2027-02-13T07:00:00Z" });
+  test("only the data past its stale time greys out", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator("[data-verdict-card][data-stale]")).toHaveCount(1);
+    await expect(page.locator("[data-verdict-card][data-source='labour']")).toHaveAttribute("data-stale", "");
+    await expect(page.locator("[data-verdict-card][data-source='gdp'][data-stale]")).toHaveCount(0);
+  });
+});
+
+test.describe("when the daily update has died", () => {
+  test.use({ now: "2027-03-11T00:00:00Z" });
+
+  test("every card is stale with no rebuild, and the verdict words stay", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/");
+    const cards = page.locator("[data-verdict-card]");
+    await expect(page.locator("[data-verdict-card][data-stale]")).toHaveCount(3);
+    await expect(page.locator("[data-testid='early-warning'][data-stale]")).toHaveCount(1);
+    const lines = page.locator("[data-stale-line]");
+    await expect(lines).toHaveText([
+      "Data is 7 days late. Last good: September quarter.",
+      "Data is 7 days late. Last good: September quarter.",
+      "Data is 83 days late. Last good: October.",
+      "Data is 83 days late. Last good: 4 Dec.",
+    ]);
+    const words = await page.locator("[data-verdict]").allInnerTexts();
+    expect(words).toHaveLength(3);
+    for (const w of words) expect(["YES", "NO"]).toContain(w);
+    await expect(cards.first().locator("h2")).toHaveCSS("background-color", "rgb(107, 115, 126)");
+    await expect(banner(page)).toHaveText(DELAYED, { useInnerText: true });
+  });
+
+  test("a YES stays red", async ({ page }) => {
+    test.skip(test.info().project.name !== "yes", "yes fixture only");
+    await page.goto("/");
+    const verdicts = page.locator("[data-verdict]");
+    await expect(page.locator("[data-verdict-card][data-stale]")).toHaveCount(3);
+    for (let i = 0; i < 3; i++) await expect(verdicts.nth(i)).toHaveCSS("color", "rgb(180, 54, 31)");
+  });
+
+  test("phone rows carry a short stale note", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+    const notes = page.locator("[data-stale-short]");
+    await expect(notes).toHaveText(["7 days late", "7 days late", "83 days late", "83 days late"]);
+    for (let i = 0; i < 4; i++) await expect(notes.nth(i)).toBeVisible();
+    await expect(page.locator("[data-stale-line]").first()).toBeHidden();
+  });
+});
+
+test.describe("chart tooltips", () => {
+  test.use({ hasTouch: true });
+
+  test("tapping a point shows its period and value", async ({ page }) => {
+    await page.setViewportSize({ width: 1200, height: 900 });
+    await page.goto("/");
+    await page.evaluate(() => ((document.querySelector("#sahm") as HTMLDetailsElement).open = true));
+    const svg = page.locator("#sahm .chart svg");
+    const last = svg.locator("circle[data-period]").last();
+    await last.tap();
+    await expect(page.locator(".chart-tip")).toHaveText(/^October 2026: \d\.\d\d$/);
+    await expect(svg.locator("text.latest")).toHaveCount(1); // the printed label is still there
+    await page.touchscreen.tap(5, 5);
+    await expect(page.locator(".chart-tip")).toBeHidden();
+  });
+
+  test("a chart takes one tab stop, arrow keys move between bars and Escape closes", async ({ page }) => {
+    await page.setViewportSize({ width: 1200, height: 900 });
+    await page.goto("/");
+    await page.evaluate(() => ((document.querySelector("#technical") as HTMLDetailsElement).open = true));
+    const svg = page.locator("#technical .chart svg");
+    expect(await page.locator("#technical [tabindex='0']").count()).toBe(1);
+    await svg.focus();
+    const tip = page.locator(".chart-tip");
+    await expect(tip).toHaveText(/^September quarter 2026: (up|down|no change)/);
+    await page.keyboard.press("ArrowLeft");
+    await expect(tip).toHaveText(/^June quarter 2026: (up|down|no change)/);
+    await page.keyboard.press("Home");
+    await expect(tip).toContainText("quarter");
+    await page.keyboard.press("Escape");
+    await expect(tip).toBeHidden();
+  });
+
+  test("the tooltip stays inside a 320 px screen at both ends of every chart", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 700 });
+    await page.goto("/");
+    await page.evaluate(() => document.querySelectorAll("details.panel").forEach((d) => ((d as HTMLDetailsElement).open = true)));
+    const svgs = page.locator(".chart svg[data-tip-chart]");
+    expect(await svgs.count()).toBe(4);
+    for (let i = 0; i < 4; i++) {
+      await svgs.nth(i).focus();
+      for (const key of ["Home", "End"]) {
+        await page.keyboard.press(key);
+        const box = (await page.locator(".chart-tip").boundingBox())!;
+        expect(box.x).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width).toBeLessThanOrEqual(320);
+      }
+    }
+  });
+});
+
+test("the page's JavaScript, inline included, is under 100 KB", async ({ page }) => {
+  let total = 0;
+  page.on("response", async (response) => {
+    if (response.request().resourceType() === "script") total += (await response.body()).length;
+  });
+  await page.goto("/", { waitUntil: "networkidle" });
+  total += await page.evaluate(() =>
+    [...document.scripts].filter((s) => !s.src).reduce((n, s) => n + new TextEncoder().encode(s.textContent ?? "").length, 0),
+  );
+  console.log(`total page JavaScript: ${total} bytes`);
+  expect(total).toBeGreaterThan(0);
+  expect(total).toBeLessThan(100 * 1024);
+});

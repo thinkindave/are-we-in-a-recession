@@ -1,6 +1,7 @@
 ---
 import "../styles/global.css";
 import { loadSite } from "../lib/data";
+import Banner from "../components/Banner.astro";
 import EarlyWarnings from "../components/EarlyWarnings.astro";
 import Header from "../components/Header.astro";
 import Hero from "../components/Hero.astro";
@@ -19,7 +20,7 @@ const site = loadSite();
   </head>
   <body>
     <Header />
-    {/* The release banner goes here (a later task). */}
+    <Banner site={site} />
     <main id="top">
       <div class="band">
         <div class="inner">
@@ -36,6 +37,8 @@ const site = loadSite();
     </main>
     <script>
       import "../scripts/panels";
+      import "../scripts/live";
+      import "../scripts/tooltips";
     </script>
   </body>
 </html>

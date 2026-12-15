@@ -191,3 +191,25 @@ export function yesExplainer(m: Measure): string {
       return "";
   }
 }
+
+// ---------- chart tooltips ----------
+
+/** A GDP bar: "September quarter 2026: down less than 0.1%". */
+export function barTip(period: string, value: number): string {
+  const { y, m } = month(period);
+  const when = `${LONG[m - 1]} quarter ${y}`;
+  const s = size(value);
+  if (s.kind === "flat") return `${when}: no change`;
+  return `${when}: ${value < 0 ? "down" : "up"} ${s.text}`;
+}
+
+/** A point on the Sahm chart: "October 2026: 0.60". */
+export function monthTip(period: string, value: number): string {
+  const { y, m } = month(period);
+  return `${LONG[m - 1]} ${y}: ${two(value)}`;
+}
+
+/** A point on the jobs chart: "4 Dec 2026: 0.01". */
+export function dayTip(date: string, value: number): string {
+  return `${day(date, true)}: ${two(value)}`;
+}

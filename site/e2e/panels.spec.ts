@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import { type Page } from "@playwright/test";
+import { expect, test } from "./fixtures";
 
 const IDS = ["technical", "per-capita", "sahm", "jobs-hiring"];
 const HEADERS: Record<string, string> = {

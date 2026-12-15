@@ -2,7 +2,7 @@
 import { dataLine, meaningLine, needLine, phoneLine, yesExplainer } from "../lib/copy";
 import type { SiteData } from "../lib/data";
 import type { GdpVerdict, SahmVerdict } from "../lib/data";
-import { LOOK, colours } from "../lib/measures";
+import { LOOK, colours, staleInfo } from "../lib/measures";
 import Meter from "./Meter.astro";
 
 interface Props {
@@ -12,10 +12,11 @@ interface Props {
 const { site, measure } = Astro.props;
 const look = LOOK[measure.id];
 const yes = measure.verdict === "YES";
+const stale = staleInfo(site, measure.source);
 const fill = yes ? "var(--verdict-yes)" : "var(--bg)";
 ---
 
-<article class:list={["card", { yes }]} data-verdict-card style={colours(measure.id)}>
+<article class:list={["card", { yes }]} data-verdict-card style={colours(measure.id)} {...stale.attrs}>
   <h2>{look.name}</h2>
   <div class="body">
     <p class="verdict" data-verdict>{measure.verdict}</p>
@@ -27,9 +28,10 @@ const fill = yes ? "var(--verdict-yes)" : "var(--bg)";
       )
     }
     <p class="need">{needLine(measure)}</p>
-    <p class="phone-line">{phoneLine(measure)}</p>
+    <p class="phone-line">{phoneLine(measure)}<span class="stale-short" data-stale-short>{stale.short}</span></p>
     <p class="meaning">{meaningLine(measure)}</p>
     <p class="data">{dataLine(measure, site)}</p>
+    <p class="stale-line" data-stale-line>{stale.line}</p>
     {yes && <p class="explainer" data-explainer>{yesExplainer(measure)}</p>}
     <a class="more" href={`#${look.anchor}`}>
       <span class="more-text">How we got this ↓</span>
@@ -101,6 +103,37 @@ const fill = yes ? "var(--verdict-yes)" : "var(--bg)";
   }
   .phone-line {
     display: none;
+  }
+  .stale-line {
+    display: none;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--forecast);
+  }
+  .stale-short {
+    display: none;
+  }
+
+  /* Stale: the header greys out as in the design; a YES keeps its red word, border and tint. */
+  .card[data-stale] .data {
+    display: none;
+  }
+  .card[data-stale] .stale-line {
+    display: block;
+  }
+  .card[data-stale] h2 {
+    background: var(--stale);
+    color: #fff;
+  }
+  .card[data-stale]:not(.yes) {
+    border: 1px dashed var(--stale-rule);
+    background: var(--panel);
+  }
+  .card[data-stale]:not(.yes) .verdict {
+    color: var(--stale);
+  }
+  .card[data-stale]:not(.yes) :global(.meter) {
+    --fill: var(--stale) !important;
   }
   .more {
     margin-top: auto;
@@ -181,8 +214,34 @@ const fill = yes ? "var(--verdict-yes)" : "var(--bg)";
     .need,
     .meaning,
     .data,
-    .explainer {
+    .explainer,
+    .stale-line,
+    .card[data-stale] .stale-line {
       display: none;
+    }
+    .card[data-stale] h2 {
+      background: none;
+      color: var(--ink);
+    }
+    .card[data-stale] h2::before {
+      background: var(--stale);
+    }
+    .card[data-stale]:not(.yes) {
+      border: 0;
+      border-bottom: 1px solid var(--rule);
+      background: var(--ground);
+    }
+    .card[data-stale] .stale-short {
+      white-space: nowrap;
+      display: inline;
+      font-weight: 600;
+      color: var(--forecast);
+    }
+    .card[data-stale] .stale-short::before {
+      content: "\00b7\00a0";
+      margin-left: 6px;
+      font-weight: 400;
+      color: var(--text-secondary);
     }
     .more {
       position: absolute;

@@ -1,7 +1,7 @@
 ---
 import { dataLine, meaningLine, needLine, phoneLine } from "../lib/copy";
 import type { SiteData } from "../lib/data";
-import { LOOK, colours } from "../lib/measures";
+import { LOOK, colours, staleInfo } from "../lib/measures";
 import { recordLine } from "../lib/record";
 import Meter from "./Meter.astro";
 
@@ -9,6 +9,7 @@ interface Props {
   site: SiteData;
 }
 const { site } = Astro.props;
+const stale = staleInfo(site, "job_ads");
 const record = recordLine(site.trackRecord.jobs.rows);
 ---
 
@@ -23,16 +24,17 @@ const record = recordLine(site.trackRecord.jobs.rows);
         const look = LOOK[w.id];
         const warn = w.state === "Warning";
         return (
-          <article class:list={["entry", { warn }]} data-testid="early-warning" style={colours(w.id)}>
+          <article class:list={["entry", { warn }]} data-testid="early-warning" style={colours(w.id)} {...stale.attrs}>
             <h3 class="chip">{look.name}</h3>
             <p class="state" data-testid="warning-state">{w.state}</p>
             <div class="meter-wrap">
               <Meter progress={w.reading / w.threshold} colour={warn ? "var(--forecast)" : "var(--text-secondary)"} />
             </div>
             <p class="need">{needLine(w)}</p>
-            <p class="phone-line">{phoneLine(w)}</p>
+            <p class="phone-line">{phoneLine(w)}<span class="stale-short" data-stale-short>{stale.short}</span></p>
             <p class="meaning">{meaningLine(w)}</p>
             <p class="data">{dataLine(w, site)}</p>
+            <p class="stale-line" data-stale-line>{stale.line}</p>
             {record && <p class="record">{record}</p>}
             <a class="more" href={`#${look.anchor}`}>
               <span class="more-text">How we got this ↓</span>
@@ -145,6 +147,37 @@ const record = recordLine(site.trackRecord.jobs.rows);
   .phone-line {
     display: none;
   }
+  .stale-line {
+    display: none;
+    grid-area: data;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--forecast);
+  }
+  .stale-short {
+    display: none;
+  }
+  .entry[data-stale] .data {
+    display: none;
+  }
+  .entry[data-stale] .stale-line {
+    display: block;
+  }
+  .entry[data-stale] .chip {
+    background: var(--stale);
+    color: #fff;
+  }
+  .entry[data-stale]:not(.warn) .state {
+    color: var(--stale);
+  }
+  .entry[data-stale]:not(.warn) {
+    border-style: dashed;
+    border-color: var(--stale-rule);
+    background: var(--panel);
+  }
+  .entry[data-stale]:not(.warn) :global(.meter) {
+    --fill: var(--stale) !important;
+  }
   .more {
     grid-area: more;
     justify-self: start;
@@ -202,8 +235,23 @@ const record = recordLine(site.trackRecord.jobs.rows);
     }
     .need,
     .meaning,
-    .data {
+    .data,
+    .entry[data-stale] .data,
+    .stale-line,
+    .entry[data-stale] .stale-line {
       display: none;
+    }
+    .entry[data-stale] .stale-short {
+      white-space: nowrap;
+      display: inline;
+      font-weight: 600;
+      color: var(--forecast);
+    }
+    .entry[data-stale] .stale-short::before {
+      content: "\00b7\00a0";
+      margin-left: 6px;
+      font-weight: 400;
+      color: var(--text-secondary);
     }
     .record {
       font-size: 12px;

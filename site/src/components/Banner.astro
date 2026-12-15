@@ -1,0 +1,79 @@
+---
+import type { SiteData } from "../lib/data";
+import { bannerState } from "../lib/timing";
+
+interface Props {
+  site: SiteData;
+}
+const { site } = Astro.props;
+const { labour, gdp } = site.verdicts.sources;
+const releases = {
+  labour: { latest: labour.latest, nextRelease: labour.nextRelease, nextPeriod: labour.nextPeriod },
+  gdp: { latest: gdp.latest, nextRelease: gdp.nextRelease, nextPeriod: gdp.nextPeriod },
+};
+/** Judged at build time, so the page is right with JavaScript off; live.ts corrects it. */
+const state = bannerState(new Date(site.verdicts.generatedAt), releases);
+---
+
+<div class="banner" role="status" data-banner data-releases={JSON.stringify(releases)} data-kind={state?.kind}>
+  <p class="bar" hidden={!state}>
+    <span class="inner">
+      <span class="long" data-banner-long>{state?.text}</span>
+      <span class="short" data-banner-short>{state?.short}</span>
+    </span>
+  </p>
+</div>
+
+<style>
+  .banner {
+    background: var(--banner);
+  }
+  .bar {
+    margin: 0;
+    background: var(--banner);
+    border-bottom: 1px solid var(--banner-rule);
+    color: var(--banner-text);
+    font-size: 14px;
+    line-height: 1.4;
+  }
+  .bar[hidden] {
+    display: none;
+  }
+  .inner {
+    display: block;
+    box-sizing: border-box;
+    max-width: var(--content-max);
+    margin: 0 auto;
+    padding: 10px 32px;
+  }
+  .short {
+    display: none;
+  }
+  .banner[data-kind="updating"] .bar {
+    background: #eef3fa;
+    border-color: #c8d7ec;
+    color: #173e6e;
+  }
+  .banner[data-kind="delayed"] .bar {
+    background: var(--verdict-yes-tint);
+    border-color: #eec5bc;
+    color: #8e2a17;
+  }
+  @media (max-width: 559px) {
+    .bar {
+      font-size: 13px;
+    }
+    .inner {
+      padding: 10px 16px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .long {
+      display: none;
+    }
+    .short {
+      display: inline;
+    }
+  }
+</style>

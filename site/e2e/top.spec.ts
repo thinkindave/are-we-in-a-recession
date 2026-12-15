@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "./fixtures";
 
 type Fixture = "live" | "yes" | "warning" | "disagree";
 const fixture = (): Fixture => test.info().project.name as Fixture;
@@ -17,15 +17,6 @@ const VERDICTS: Record<Fixture, string[]> = {
 };
 const DISAGREE = "The measures disagree, and this page doesn't pick between them.";
 const NAMES = ["Technical recession", "Per-capita recession", "Sahm indicator"];
-
-/** The release banner arrives in a later task: stand in for a one-line 40 px banner under the header. */
-async function addBannerPlaceholder(page: Page) {
-  await page.evaluate(() => {
-    const banner = document.createElement("div");
-    banner.style.cssText = "height:40px;box-sizing:border-box";
-    document.querySelector("header")!.after(banner);
-  });
-}
 
 test.describe("with JavaScript off", () => {
   test.use({ javaScriptEnabled: false });
@@ -122,10 +113,9 @@ test("cards stack in one column at 700", async ({ page }) => {
   expect(new Set(lefts).size).toBe(1);
 });
 
-test("at 390 x 844 the early warning row is above the fold, with a banner in place", async ({ page }) => {
+test("at 390 x 844 the early warning row is above the fold, with the release banner in place", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  await addBannerPlaceholder(page);
   const box = await page.getByTestId("early-warning").boundingBox();
   expect(box).not.toBeNull();
   expect(box!.y + box!.height).toBeLessThanOrEqual(844);
