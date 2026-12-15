@@ -1,5 +1,5 @@
 import json
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 import pytest
@@ -18,10 +18,12 @@ def read(name):
     return (FIX / name).read_text(encoding="utf-8")
 
 
-def inputs(november=None):
+def inputs(november=None, rates=None):
     unemployment = parse_abs(read("abs_unemployment.csv"), "M13")
     if november is not None:
         unemployment[parse_month("2026-11")] = november
+    for month, rate in (rates or {}).items():
+        unemployment[parse_month(month)] = rate
     return Inputs(
         gdp=parse_abs(read("abs_gdp.csv"), "GPM"),
         gdp_per_person=parse_abs(read("abs_gdp.csv"), "GPM_PCA"),
@@ -88,7 +90,8 @@ def test_sources(first):
     assert s["labour"]["nextRelease"] == "2026-12-17T00:30:00Z"
     assert s["job_ads"] == {"latest": "2026-12-04", "nextRelease": None, "nextPeriod": None,
                             "staleAfter": "2026-12-25T00:00:00Z"}
-    assert all(x["staleAfter"].endswith("Z") for x in s.values())
+    assert s["gdp"]["staleAfter"] == "2027-03-10T00:30:00Z"
+    assert s["labour"]["staleAfter"] == "2026-12-24T00:30:00Z"
 
 
 def test_history(first):
@@ -131,3 +134,31 @@ def test_sahm_yes(config):
     v = json.loads(files["verdicts.json"])
     assert v["verdicts"][2]["verdict"] == "YES" and v["yesCount"] == 1
     assert v["warnings"][0]["state"] == "Quiet"
+
+
+def sahm_verdict(config, rates):
+    files = build(inputs(rates=rates), NOW, config, None)
+    return json.loads(files["verdicts.json"])["verdicts"][2]
+
+
+def test_low_rate_tie_takes_later_month(config):
+    v = sahm_verdict(config, {"2026-03": 4.1})
+    assert (v["lowRate"], v["lowMonth"]) == (4.1, "2026-03")
+
+
+def test_low_rate_ignores_month_13_back(config):
+    v = sahm_verdict(config, {"2025-09": 3.5})
+    assert (v["lowRate"], v["lowMonth"]) == (4.1, "2026-01")
+
+
+def test_low_rate_excludes_latest_month(config):
+    v = sahm_verdict(config, {"2026-10": 4.0})
+    assert v["rate"] == 4.0
+    assert (v["lowRate"], v["lowMonth"]) == (4.1, "2026-01")
+
+
+def test_ads_year_change_null_without_year_ago_value(config):
+    data = inputs()
+    del data.job_ads[date(2025, 12, 4)]
+    files = build(data, NOW, config, None)
+    assert json.loads(files["verdicts.json"])["warnings"][0]["adsYearChange"] is None
