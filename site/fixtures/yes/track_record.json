@@ -1,0 +1,117 @@
+{
+ "technical": {
+  "since": "1990",
+  "periods": [
+   "1991-06",
+   "2020-06"
+  ]
+ },
+ "perCapita": {
+  "since": "1990",
+  "periods": [
+   "1990-09",
+   "1991-06",
+   "2000-12",
+   "2006-06",
+   "2018-12",
+   "2020-06",
+   "2023-09",
+   "2023-12",
+   "2024-03",
+   "2024-06",
+   "2024-09"
+  ]
+ },
+ "sahm": {
+  "rows": [
+   {
+    "years": "1982",
+    "event": "Recession",
+    "ours": "Fired",
+    "us": "Fired"
+   },
+   {
+    "years": "1986\u201387",
+    "event": "No recession",
+    "ours": "Quiet",
+    "us": "False alarm (\u00d72)"
+   },
+   {
+    "years": "1990",
+    "event": "Recession",
+    "ours": "Fired",
+    "us": "Fired"
+   },
+   {
+    "years": "2001",
+    "event": "Slowdown, no recession",
+    "ours": "False alarm",
+    "us": "False alarm"
+   },
+   {
+    "years": "2009",
+    "event": "GFC slowdown, no technical recession",
+    "ours": "Fired",
+    "us": "Fired"
+   },
+   {
+    "years": "2013\u201314",
+    "event": "No recession",
+    "ours": "Quiet",
+    "us": "False alarm (\u00d74)"
+   },
+   {
+    "years": "2020",
+    "event": "Recession (COVID)",
+    "ours": "Fired",
+    "us": "Fired"
+   },
+   {
+    "years": "2024",
+    "event": "No recession",
+    "ours": "Quiet",
+    "us": "False alarm"
+   },
+   {
+    "years": "2026",
+    "event": "Now",
+    "ours": "Not yet (0.60)",
+    "us": "Crossed in October"
+   }
+  ]
+ },
+ "jobs": {
+  "rows": [
+   {
+    "years": "1982",
+    "event": "Recession",
+    "highest": 0.26,
+    "result": "Missed"
+   },
+   {
+    "years": "1990\u201391",
+    "event": "Recession",
+    "highest": 0.46,
+    "result": "Caught"
+   },
+   {
+    "years": "2008\u201309",
+    "event": "GFC slowdown",
+    "highest": null,
+    "result": "Can't be tested"
+   },
+   {
+    "years": "2020",
+    "event": "Recession",
+    "highest": 0.71,
+    "result": "Caught"
+   },
+   {
+    "years": "2024",
+    "event": "No recession",
+    "highest": 0.5,
+    "result": "False alarm"
+   }
+  ]
+ }
+}

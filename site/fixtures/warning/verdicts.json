@@ -1,0 +1,71 @@
+{
+ "generatedAt": "2026-12-15T06:00:00Z",
+ "yesCount": 0,
+ "totalCount": 3,
+ "verdicts": [
+  {
+   "id": "technical",
+   "verdict": "NO",
+   "period": "2026-09",
+   "reading": 0.3374,
+   "falls": 0,
+   "progress": 0.0,
+   "source": "gdp"
+  },
+  {
+   "id": "per-capita",
+   "verdict": "NO",
+   "period": "2026-09",
+   "reading": -0.0078,
+   "falls": 1,
+   "progress": 0.5,
+   "source": "gdp"
+  },
+  {
+   "id": "sahm",
+   "verdict": "NO",
+   "period": "2026-10",
+   "reading": 0.6,
+   "threshold": 0.75,
+   "progress": 0.8,
+   "rate": 4.9,
+   "lowRate": 4.1,
+   "lowMonth": "2026-01",
+   "rateNeeded": 5.2,
+   "source": "labour"
+  }
+ ],
+ "warnings": [
+  {
+   "id": "jobs-hiring",
+   "state": "Warning",
+   "asOf": "2026-12-04",
+   "reading": 0.41,
+   "threshold": 0.35,
+   "unemploymentLeg": 0.6,
+   "adsLeg": 0.41,
+   "adsYearChange": -12.4,
+   "source": "job_ads"
+  }
+ ],
+ "sources": {
+  "gdp": {
+   "latest": "2026-09",
+   "nextRelease": "2027-03-03T00:30:00Z",
+   "nextPeriod": "2026-12",
+   "staleAfter": "2027-03-10T00:30:00Z"
+  },
+  "labour": {
+   "latest": "2026-10",
+   "nextRelease": "2026-12-17T00:30:00Z",
+   "nextPeriod": "2026-11",
+   "staleAfter": "2026-12-24T00:30:00Z"
+  },
+  "job_ads": {
+   "latest": "2026-12-04",
+   "nextRelease": null,
+   "nextPeriod": null,
+   "staleAfter": "2026-12-25T00:00:00Z"
+  }
+ }
+}

@@ -1,0 +1,80 @@
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+import { loadSite } from "../src/lib/data";
+
+const FIXTURES = resolve(__dirname, "../fixtures");
+const temps: string[] = [];
+
+function copyOf(name: string, edit?: (verdicts: any) => void): string {
+  const dir = mkdtempSync(join(tmpdir(), "site-data-"));
+  temps.push(dir);
+  cpSync(join(FIXTURES, name), dir, { recursive: true });
+  if (edit) {
+    const file = join(dir, "verdicts.json");
+    const verdicts = JSON.parse(readFileSync(file, "utf-8"));
+    edit(verdicts);
+    writeFileSync(file, JSON.stringify(verdicts));
+  }
+  return dir;
+}
+
+afterEach(() => {
+  while (temps.length) rmSync(temps.pop()!, { recursive: true, force: true });
+});
+
+describe("loadSite", () => {
+  it("loads the live fixture with no YES verdicts", () => {
+    const site = loadSite(join(FIXTURES, "live"));
+    expect(site.verdicts.yesCount).toBe(0);
+    expect(site.verdicts.totalCount).toBe(3);
+    expect(site.verdicts.verdicts.map((v) => v.id)).toEqual(["technical", "per-capita", "sahm"]);
+    expect(site.charts.sahm.points.length).toBeGreaterThan(0);
+    expect(site.trackRecord.sahm.rows.length).toBeGreaterThan(0);
+    expect(site.changelog.length).toBeGreaterThan(0);
+  });
+
+  it.each([
+    ["yes", 3],
+    ["disagree", 1],
+    ["warning", 0],
+  ])("loads the %s fixture with yesCount %i", (name, count) => {
+    expect(loadSite(join(FIXTURES, name)).verdicts.yesCount).toBe(count);
+  });
+
+  it("reads DATA_DIR when no directory is given", () => {
+    process.env.DATA_DIR = join(FIXTURES, "yes");
+    try {
+      expect(loadSite().verdicts.yesCount).toBe(3);
+    } finally {
+      delete process.env.DATA_DIR;
+    }
+  });
+
+  it("names the file and field when sahm.threshold is missing", () => {
+    const dir = copyOf("live", (v) => delete v.verdicts[2].threshold);
+    expect(() => loadSite(dir)).toThrow("verdicts.json: verdicts[2].threshold is missing");
+  });
+
+  it("throws when yesCount does not match the YES verdicts", () => {
+    const dir = copyOf("live", (v) => (v.yesCount = 2));
+    expect(() => loadSite(dir)).toThrow(/verdicts\.json: yesCount is 2 but 0 verdicts are YES/);
+  });
+
+  it("throws when totalCount is not 3", () => {
+    const dir = copyOf("live", (v) => (v.totalCount = 4));
+    expect(() => loadSite(dir)).toThrow(/verdicts\.json: totalCount/);
+  });
+
+  it("throws when the ids are not the expected ones", () => {
+    const dir = copyOf("live", (v) => (v.verdicts[1].id = "other"));
+    expect(() => loadSite(dir)).toThrow(/verdicts\.json: verdicts\[1\]\.id/);
+  });
+
+  it("names the file when it is missing", () => {
+    const dir = copyOf("live");
+    rmSync(join(dir, "charts.json"));
+    expect(() => loadSite(dir)).toThrow(/charts\.json/);
+  });
+});

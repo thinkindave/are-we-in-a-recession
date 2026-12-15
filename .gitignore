@@ -13,3 +13,4 @@ site/test-results/
 site/playwright-report/
 data.old/
 .data-tmp-*/
+dist-*/
