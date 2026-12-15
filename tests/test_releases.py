@@ -129,3 +129,15 @@ def test_a_series_with_no_dates_at_all_warns():
     data = json.loads(CONFIG.read_text())
     del data["releases"]["vacancies"]
     assert any("vacancies" in w for w in calendar_warnings(utc(2026, 12, 15), load_calendar(data)))
+
+
+def test_per_person_uses_the_gdp_calendar():
+    assert [(r.at, r.period) for r in cal["gdp_per_person"]] == [(r.at, r.period) for r in cal["gdp"]]
+    assert next_release("gdp_per_person", Q3_2026, cal).at == utc(2027, 3, 3, 0, 30)
+    assert stale_after("gdp_per_person", Q3_2026, cal) == stale_after("gdp", Q3_2026, cal)
+    assert stale_after("gdp_per_person", Q1_2027, cal) == stale_after("gdp", Q1_2027, cal)
+
+
+def test_per_person_can_be_overdue():
+    after = utc(2027, 3, 3, 4, 0)
+    assert overdue(after, {"gdp": parse_month("2026-12"), "gdp_per_person": Q3_2026}, cal) == ["gdp_per_person"]

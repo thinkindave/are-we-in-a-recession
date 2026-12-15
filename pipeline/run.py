@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Callable, Dict, List, Optional
 
 from pipeline import checks, releases
-from pipeline.periods import parse_month
+from pipeline.periods import month_key, parse_month
 from pipeline.publish import Inputs, build
 from pipeline.sources import parse_abs, parse_indeed, parse_rba
 
@@ -43,6 +43,8 @@ SOURCES = {
 }
 
 REMINDER = "reminder: "  # starts every calendar reminder on stderr; scripts/update_decision.py relies on it
+
+RBA_STALE_MONTHS = 4  # remind when the RBA forecast file is older than this
 
 GDP_START = parse_month("1973-Q3")  # where the ABS series starts; RBA H1 runs back to 1959 at values below the limits
 
@@ -205,6 +207,26 @@ def _gather(run: _Run) -> Optional[Inputs]:
                   vacancies=vacancies, labour_force=labour_force, job_ads=job_ads)  # type: ignore[arg-type]
 
 
+def _held_inputs(run: _Run) -> Optional[Inputs]:
+    """The series the last run published, read from the saved files before this run replaces them. Only the
+    three behind the verdicts matter here; None if any is missing."""
+    gdp, per_person = run.best_held("gdp"), run.held("abs_gdp.csv", "gdp_per_person")
+    unemployment = run.best_held("unemployment")
+    if not (gdp and per_person and unemployment):
+        return None
+    return Inputs(gdp=gdp, gdp_per_person=per_person, unemployment=unemployment, vacancies={}, labour_force={},
+                  job_ads={})
+
+
+def _rba_reminder(now: datetime, rba: dict) -> List[str]:
+    published = parse_month(rba["published"])
+    if parse_month(now.astimezone(timezone.utc).strftime("%Y-%m")) - published > RBA_STALE_MONTHS:
+        return [REMINDER + "The RBA forecast in config/rba_forecast.json is from %s. Add the latest from the RBA's "
+                "Statement on Monetary Policy (https://www.rba.gov.au/publications/smp/) to config/rba_forecast.json."
+                % rba["published"]]
+    return []
+
+
 def _failure_lines(run: _Run) -> List[str]:
     return ["source failed: %s: %s" % (name, "; ".join(why).replace("\n", " "))
             for name, why in run.failures.items()]
@@ -311,7 +333,7 @@ def main(argv: Optional[List[str]] = None, fetch: Callable[[str, Dict[str, str]]
         return 1
     try:
         previous, previous_problem = _previous(root / "data" / "published")
-        files = build(inputs, now, config, previous)
+        files = build(inputs, now, config, previous, _held_inputs(run))
     except Exception as error:
         print("build failed: %s: %s" % (type(error).__name__, error), file=sys.stderr)
         _print_failures(run)
@@ -326,9 +348,13 @@ def main(argv: Optional[List[str]] = None, fetch: Callable[[str, Dict[str, str]]
     reasons = _failure_lines(run)
     if previous_problem:
         reasons.append(previous_problem)
-    latest = {"gdp": max(inputs.gdp), "labour": max(inputs.unemployment), "vacancies": max(inputs.vacancies)}
+    if max(inputs.gdp_per_person) != max(inputs.gdp):
+        reasons.append("GDP per person ends in %s but GDP ends in %s"
+                       % (month_key(max(inputs.gdp_per_person)), month_key(max(inputs.gdp))))
+    latest = {"gdp": max(inputs.gdp), "gdp_per_person": max(inputs.gdp_per_person), "labour": max(inputs.unemployment), "vacancies": max(inputs.vacancies)}
     reasons += ["overdue: %s" % source for source in releases.overdue(now, latest, calendar)]
     reasons += [REMINDER + line for line in releases.calendar_warnings(now, calendar)]
+    reasons += _rba_reminder(now, config["rbaForecast"])
     for line in reasons:
         print(line, file=sys.stderr)
     return 2 if reasons else 0

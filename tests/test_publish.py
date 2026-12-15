@@ -162,3 +162,86 @@ def test_ads_year_change_null_without_year_ago_value(config):
     del data.job_ads[date(2025, 12, 4)]
     files = build(data, NOW, config, None)
     assert json.loads(files["verdicts.json"])["warnings"][0]["adsYearChange"] is None
+
+
+def lagging_per_person():
+    data = inputs()
+    del data.gdp_per_person[max(data.gdp_per_person)]
+    return data
+
+
+def test_per_capita_has_its_own_source(config):
+    v = json.loads(build(lagging_per_person(), NOW, config, None)["verdicts.json"])
+    assert [x["source"] for x in v["verdicts"]] == ["gdp", "gdp_per_person", "labour"]
+    s = v["sources"]
+    assert s["gdp"]["latest"] == "2026-09"
+    assert s["gdp_per_person"]["latest"] == "2026-06"
+    assert v["verdicts"][1]["period"] == "2026-06"
+    assert set(s["gdp_per_person"]) == {"latest", "nextRelease", "nextPeriod", "staleAfter"}
+    assert s["gdp_per_person"]["nextPeriod"] == "2026-12"
+    assert s["gdp_per_person"]["nextRelease"] == s["gdp"]["nextRelease"]
+    assert s["gdp_per_person"]["staleAfter"] == s["gdp"]["staleAfter"]
+
+
+def test_sources_agree_when_both_series_end_together(first):
+    s = json.loads(first["verdicts.json"])["sources"]
+    assert s["gdp_per_person"] == s["gdp"]
+
+
+def stamped(first, **kw):
+    return {k: json.loads(first[k + ".json"]) for k in ("verdicts", "history", "changelog")}
+
+
+def updated(config, first, data, now=LATER, previous=None, previous_inputs=None):
+    previous = previous if previous is not None else stamped(first)
+    files = build(data, now, config, previous, previous_inputs if previous_inputs is not None else inputs())
+    return json.loads(files["verdicts.json"])["dataUpdatedAt"]
+
+
+def test_data_updated_at_is_generated_at_with_no_previous(first):
+    v = json.loads(first["verdicts.json"])
+    assert v["dataUpdatedAt"] == v["generatedAt"] == "2026-12-15T06:00:00Z"
+
+
+def test_data_updated_at_is_generated_at_when_previous_has_no_field(config, first):
+    previous = stamped(first)
+    del previous["verdicts"]["dataUpdatedAt"]
+    assert updated(config, first, inputs(), previous=previous) == "2026-12-17T01:00:00Z"
+
+
+def test_data_updated_at_is_kept_when_the_data_is_unchanged(config, first):
+    assert updated(config, first, inputs()) == "2026-12-15T06:00:00Z"
+
+
+def test_job_ads_alone_do_not_move_data_updated_at(config, first):
+    data = inputs()
+    data.job_ads[date(2026, 12, 11)] = 100.0
+    assert updated(config, first, data) == "2026-12-15T06:00:00Z"
+    data = inputs()
+    data.vacancies[max(data.vacancies)] += 1
+    assert updated(config, first, data) == "2026-12-15T06:00:00Z"
+
+
+def test_each_verdict_series_moves_data_updated_at(config, first):
+    new_rate = inputs(5.0)
+    assert updated(config, first, new_rate) == "2026-12-17T01:00:00Z"
+    new_gdp = inputs()
+    new_gdp.gdp[max(new_gdp.gdp) + 3] = 722000.0
+    assert updated(config, first, new_gdp) == "2026-12-17T01:00:00Z"
+    new_pp = inputs()
+    new_pp.gdp_per_person[max(new_pp.gdp_per_person) + 3] = 25700.0
+    assert updated(config, first, new_pp) == "2026-12-17T01:00:00Z"
+
+
+def test_a_revision_to_an_old_figure_counts(config, first):
+    data = inputs()
+    data.unemployment[parse_month("2025-03")] += 0.1
+    assert updated(config, first, data) == "2026-12-17T01:00:00Z"
+    data = inputs()
+    data.gdp[parse_month("2020-Q2")] += 1.0
+    assert updated(config, first, data) == "2026-12-17T01:00:00Z"
+
+
+def test_without_the_previous_series_the_data_is_called_new(config, first):
+    files = build(inputs(), LATER, config, stamped(first))
+    assert json.loads(files["verdicts.json"])["dataUpdatedAt"] == "2026-12-17T01:00:00Z"

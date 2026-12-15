@@ -63,6 +63,47 @@ def test_sahm_chart(charts):
         assert set(rows[0]) == {"period", "rate", "value"}
 
 
+def test_sahm_chart_dates_and_log(charts):
+    s = charts["sahm"]
+    assert s["rbaPublished"] == "2026-11"
+    assert s["forecast"]["loggedAt"] == "2026-12-15T06:00:00Z"  # this run logged it
+
+
+def test_forecast_not_logged_when_the_release_has_passed(config):
+    later = datetime(2026, 12, 17, 1, 0, tzinfo=timezone.utc)  # after the November figures came out
+    c = json.loads(build(inputs(), later, config, None)["charts.json"])
+    assert c["sahm"]["forecast"]["loggedAt"] is None
+
+
+def test_logged_forecast_is_what_gets_published(config):
+    first = build(inputs(), NOW, config, None)
+    earlier = {k: json.loads(first[k + ".json"]) for k in ("verdicts", "history", "changelog")}
+    earlier["changelog"] = [
+        {"at": "2026-11-20T01:00:00Z", "kind": "forecast", "measure": "sahm", "month": "2026-11",
+         "mean": 4.8, "low": 4.6, "high": 5.0}]
+    c = json.loads(build(inputs(), NOW, config, earlier)["charts.json"])["sahm"]["forecast"]
+    assert c["loggedAt"] == "2026-11-20T01:00:00Z"
+    assert (c["rate"], c["rateLow"], c["rateHigh"]) == (4.8, 4.6, 5.0)
+    t = to_tenths(inputs().unemployment)
+    assert c["value"] == round(forecast.reading_if(t, 4.8), 4)
+    assert c["valueLow"] == round(forecast.reading_if(t, 4.6), 4)
+    assert c["valueHigh"] == round(forecast.reading_if(t, 5.0), 4)
+
+
+def test_jobs_chart_covers_24_months_from_the_first_of_a_month(config):
+    j = json.loads(build(inputs(), NOW, config, None)["charts.json"])["jobs"]["points"]
+    assert j[0]["date"] >= "2025-01-01" and j[0]["date"] < "2025-01-08"  # latest is Dec 2026: Jan 2025 to Dec 2026
+
+
+def test_jobs_chart_start_moves_with_the_latest_month():
+    from types import SimpleNamespace
+    from pipeline.charts import _jobs_from
+    day = lambda *a: SimpleNamespace(day=date(*a))  # noqa: E731
+    assert _jobs_from([day(2026, 12, 4)]) == date(2025, 1, 1)
+    assert _jobs_from([day(2027, 2, 1)]) == date(2025, 3, 1)
+    assert _jobs_from([day(2027, 1, 31)]) == date(2025, 2, 1)
+
+
 def test_jobs_chart(charts, files):
     j = charts["jobs"]
     assert j["points"][0]["date"] >= "2025-01-01" and j["points"][0]["date"] < "2025-02-01"

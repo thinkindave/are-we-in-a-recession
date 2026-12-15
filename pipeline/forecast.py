@@ -66,30 +66,39 @@ def _reading(rates: Dict[int, float], m: int) -> float:
 
 
 def _quarter_value(qe: int, quarters: Dict[int, float]) -> float:
+    """The RBA's average rate for the quarter ending in month qe; the caller keeps qe within the file's last quarter."""
     if qe in quarters:
         return quarters[qe]
     below = [q for q in quarters if q < qe]
     above = [q for q in quarters if q > qe]
     if not below:
         return quarters[min(above)]
-    if not above:
-        return quarters[max(below)]
     return (quarters[max(below)] + quarters[min(above)]) / 2
 
 
-def _rba_rates(actual: Dict[int, float], latest: int, quarters: Dict[int, float], months: int):
+def _rba_rates(actual: Dict[int, float], latest: int, quarters: Dict[int, float], months: int) -> List[float]:
+    """The RBA's path for the months after latest. It stops at the last quarter in the RBA's file.
+
+    If fewer than two months of the quarter in progress are left, they hold the latest rate and the RBA's path
+    starts the following quarter."""
     assumed = {}  # type: Dict[int, float]
+    end = latest + (2 - latest % 3)  # last month of the quarter the latest month is in
+    if end - latest == 1:
+        assumed[end] = actual[latest]
+    out = []  # type: List[float]
     for m in range(latest + 1, latest + months + 1):
-        if m in assumed:
-            continue
         qe = m + (2 - m % 3)
-        avg = _quarter_value(qe, quarters)
-        span = list(range(qe - 2, qe + 1))
-        known = sum(actual[k] for k in span if k in actual)
-        free = [k for k in span if k not in actual]
-        for k in free:
-            assumed[k] = (3 * avg - known) / len(free)
-    return [assumed[m] for m in range(latest + 1, latest + months + 1)]
+        if qe > max(quarters):
+            break
+        if m not in assumed:
+            avg = _quarter_value(qe, quarters)
+            span = list(range(qe - 2, qe + 1))
+            known = sum(actual[k] for k in span if k in actual)
+            free = [k for k in span if k not in actual]
+            for k in free:
+                assumed[k] = (3 * avg - known) / len(free)
+        out.append(assumed[m])
+    return out
 
 
 def paths(tenths: Dict[int, int], rba_quarters: Dict[str, float],
@@ -107,7 +116,7 @@ def paths(tenths: Dict[int, int], rba_quarters: Dict[str, float],
     for name, rs in assumed.items():
         series = dict(actual)
         rows = []
-        for i, r in enumerate(rs):
+        for i, r in enumerate(rs):  # the RBA's list may be shorter than the others
             m = latest + 1 + i
             series[m] = r
             rows.append((m, r, _reading(series, m)))

@@ -426,3 +426,57 @@ def test_http_get_gives_up_after_three_tries(monkeypatch):
     with pytest.raises(urllib.error.URLError):
         run.http_get("https://example.test/x", {}, pause=0)
     assert len(calls) == 3
+
+
+def test_per_person_behind_when_abs_fails_and_rba_has_a_newer_quarter(root, capsys):
+    newer = with_value(text("rba_h1.csv"), "31/12/2026", "GGDPCVGDP", "720867")
+    assert go(root, Fetcher()) == 0
+    capsys.readouterr()
+    assert go(root, Fetcher(abs_gdp=None, rba_h1=newer)) == 2
+    err = capsys.readouterr().err
+    assert "GDP per person ends in 2026-09 but GDP ends in 2026-12" in err
+    v = verdicts(root)
+    assert v["sources"]["gdp"]["latest"] == "2026-12"
+    assert v["sources"]["gdp_per_person"]["latest"] == "2026-09"
+    assert v["verdicts"][1]["period"] == "2026-09" and v["verdicts"][0]["period"] == "2026-12"
+
+
+def test_per_person_blank_in_a_new_abs_file(root, capsys):
+    blank = extend(extend(text("abs_gdp.csv"), "GPM_PCA", "2026-Q3,25664", "2026-Q4,"),
+                   "GPM:", "2026-Q3,720867", "2026-Q4,722000")
+    assert go(root, Fetcher(abs_gdp=blank)) == 2
+    err = capsys.readouterr().err
+    assert "GDP per person ends in 2026-09 but GDP ends in 2026-12" in err
+    v = verdicts(root)
+    assert v["sources"]["gdp"]["latest"] == "2026-12"
+    assert v["sources"]["gdp_per_person"]["latest"] == "2026-09"
+    assert v["verdicts"][1]["period"] == "2026-09"
+
+
+def test_data_updated_at_follows_the_saved_files(root):
+    assert go(root, Fetcher()) == 0
+    first = verdicts(root)["dataUpdatedAt"]
+    assert first == NOW
+    jobs_only = extend(text("indeed_au.csv"), "2026-12-04", "2026-12-04", "2026-12-05")
+    assert go(root, Fetcher(indeed_au=jobs_only), now="2026-12-16T01:00:00Z") == 0
+    v = verdicts(root)
+    assert v["generatedAt"] == "2026-12-16T01:00:00Z" and v["dataUpdatedAt"] == first
+    newer = extend(text("abs_unemployment.csv"), "2026-10,", "2026-10,4.86483265", "2026-11,5.0")
+    assert go(root, Fetcher(abs_unemployment=newer), now="2026-12-17T01:00:00Z") == 0
+    assert verdicts(root)["dataUpdatedAt"] == "2026-12-17T01:00:00Z"
+
+
+def test_stale_rba_forecast_gets_a_reminder(root, capsys):
+    assert go(root, Fetcher()) == 0
+    assert capsys.readouterr().err == ""  # published 2026-11, now 2026-12
+    path = root / "config" / "rba_forecast.json"
+    data = json.loads(path.read_text())
+    data["published"] = "2026-08"
+    path.write_text(json.dumps(data))
+    assert go(root, Fetcher()) == 0
+    assert capsys.readouterr().err == ""  # exactly four months back is not more than four
+    go(root, Fetcher(), now="2027-01-05T06:00:00Z")
+    err = capsys.readouterr().err
+    lines = [line for line in err.splitlines() if "forecast" in line and line.startswith("reminder: ")]
+    assert len(lines) == 1
+    assert "Statement on Monetary Policy" in lines[0] and "config/rba_forecast.json" in lines[0]

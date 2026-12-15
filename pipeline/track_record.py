@@ -98,7 +98,8 @@ def jobs_rows(record: Series, vacancies: Series, labels: List[dict], threshold: 
                 and not any(_in(m // 12, lb) for lb in labels):
             loose.setdefault(m // 12, m)
     for y in loose:
-        rows.append((y, {"years": str(y), "event": "Not yet classified", "highest": None,
+        top = max(record[m] for m in range(y * 12, y * 12 + 12) if m in record)
+        rows.append((y, {"years": str(y), "event": "Not yet classified", "highest": round(top, 2),
                          "result": "Warning"}))
     return [row for _, row in sorted(rows, key=lambda r: r[0])]
 

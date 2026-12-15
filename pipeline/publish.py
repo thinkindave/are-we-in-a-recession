@@ -35,12 +35,12 @@ def _clamp(x: float) -> float:
     return round(min(1.0, max(0.0, x)), 4)
 
 
-def _gdp_verdict(measure: str, levels: Series) -> dict:
+def _gdp_verdict(measure: str, levels: Series, source: str) -> dict:
     latest = max(levels)
     falls = gdp.falls_in_a_row(levels)
     return {"id": measure, "verdict": "YES" if falls == 2 else "NO", "period": month_key(latest),
             "reading": round(gdp.growth(levels)[latest], 4), "falls": falls,
-            "progress": _clamp(falls / 2), "source": "gdp"}
+            "progress": _clamp(falls / 2), "source": source}
 
 
 def _sahm_verdict(tenths: Dict[int, int], readings: Dict[int, int], threshold: float) -> dict:
@@ -95,7 +95,21 @@ def _source(source: str, latest: int, calendar: releases.Calendar) -> dict:
             "staleAfter": _utc(releases.stale_after(source, latest, calendar))}
 
 
-def build(inputs: Inputs, now: datetime, config: dict, previous: Optional[dict] = None) -> Dict[str, str]:
+def _data_updated_at(inputs: Inputs, stamp: str, previous: Optional[dict],
+                     previous_inputs: Optional[Inputs]) -> str:
+    """When the data behind a verdict last changed: GDP, GDP per person or unemployment, including any revision.
+    Job ads and vacancies do not count. Without the last run's verdicts and series to compare, it is now."""
+    last = (previous or {}).get("verdicts", {}).get("dataUpdatedAt")
+    if not isinstance(last, str) or previous_inputs is None:
+        return stamp
+    same = all(getattr(inputs, name) == getattr(previous_inputs, name)
+               for name in ("gdp", "gdp_per_person", "unemployment"))
+    return last if same else stamp
+
+
+def build(inputs: Inputs, now: datetime, config: dict, previous: Optional[dict] = None,
+          previous_inputs: Optional[Inputs] = None) -> Dict[str, str]:
+    """previous_inputs: the series the last run published, for dataUpdatedAt."""
     stamp = _utc(now)
     calendar = releases.load_calendar(config["releases"])
     sahm_cfg = config["measures"]["sahm"]
@@ -103,19 +117,21 @@ def build(inputs: Inputs, now: datetime, config: dict, previous: Optional[dict] 
 
     tenths = to_tenths(inputs.unemployment)
     readings = sahm(tenths)
-    verdicts = [_gdp_verdict("technical", inputs.gdp),
-                _gdp_verdict("per-capita", inputs.gdp_per_person),
+    verdicts = [_gdp_verdict("technical", inputs.gdp, "gdp"),
+                _gdp_verdict("per-capita", inputs.gdp_per_person, "gdp_per_person"),
                 _sahm_verdict(tenths, readings, sahm_cfg["threshold"])]
     points = _jobs_points(inputs, readings, calendar)
     latest_ads = max(inputs.job_ads)
     verdict_file = {
         "generatedAt": stamp,
+        "dataUpdatedAt": _data_updated_at(inputs, stamp, previous, previous_inputs),
         "yesCount": sum(1 for v in verdicts if v["verdict"] == "YES"),
         "totalCount": len(verdicts),
         "verdicts": verdicts,
         "warnings": [_jobs_warning(inputs, points, jobs_cfg["threshold"])],
         "sources": {
             "gdp": _source("gdp", max(inputs.gdp), calendar),
+            "gdp_per_person": _source("gdp_per_person", max(inputs.gdp_per_person), calendar),
             "labour": _source("labour", max(inputs.unemployment), calendar),
             "job_ads": {"latest": latest_ads.isoformat(), "nextRelease": None, "nextPeriod": None,
                         "staleAfter": _utc(releases.stale_after("job_ads", latest_ads, calendar))},
@@ -141,8 +157,9 @@ def build(inputs: Inputs, now: datetime, config: dict, previous: Optional[dict] 
     compare = previous if previous and "verdicts" in previous and "history" in previous else None
     log = changelog.update(previous["changelog"] if previous else [], compare, bundle, now)
 
+    logged = next((e for e in log if e.get("kind") == "forecast" and e.get("month") == month_key(fc.month)), None)
     chart_file = charts.chart_data(inputs.gdp, inputs.gdp_per_person, tenths, readings, points,
-                                   config["rbaForecast"]["quarters"], sahm_cfg, jobs_cfg)
+                                   config["rbaForecast"], sahm_cfg, jobs_cfg, logged)
     record = track_record.build(
         inputs.gdp, inputs.gdp_per_person, readings,
         jobs.vacancy_rate(inputs.vacancies, inputs.labour_force), config["labels"],

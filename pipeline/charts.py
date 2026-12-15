@@ -2,7 +2,7 @@
 import csv
 import io
 from datetime import date
-from typing import Dict, List
+from typing import Dict, List, Optional
 
 from pipeline import forecast, gdp
 from pipeline.periods import month_key, parse_month
@@ -11,7 +11,7 @@ from pipeline.sahm import reaches
 Series = Dict[int, float]
 GDP_QUARTERS = 16
 SAHM_FROM = parse_month("2023-01")
-JOBS_FROM = date(2025, 1, 1)
+JOBS_MONTHS = 24  # the jobs chart shows this many calendar months, the latest one included
 
 
 def _r(x: float) -> float:
@@ -23,11 +23,27 @@ def _gdp_points(levels: Series) -> List[dict]:
     return [{"period": month_key(q), "value": _r(growth[q])} for q in sorted(growth)][-GDP_QUARTERS:]
 
 
+def _jobs_from(points: list) -> date:
+    """The first day of the month that opens the last JOBS_MONTHS months, counting the latest point's month."""
+    if not points:
+        return date.min
+    last = points[-1].day
+    index = last.year * 12 + last.month - 1 - (JOBS_MONTHS - 1)
+    return date(index // 12, index % 12 + 1, 1)
+
+
 def chart_data(levels: Series, per_person: Series, tenths: Dict[int, int], readings: Dict[int, int],
-               points: list, rba_quarters: Dict[str, float], sahm_cfg: dict, jobs_cfg: dict) -> dict:
+               points: list, rba: dict, sahm_cfg: dict, jobs_cfg: dict, logged: Optional[dict] = None) -> dict:
+    """rba is config/rba_forecast.json. logged is the changelog's forecast entry for next month, if there is one;
+    then its mean, low and high are what we publish."""
     fc = forecast.next_month(tenths)
-    rates = {name: round(x, 1) for name, x in (("rate", fc.mean), ("rateLow", fc.low), ("rateHigh", fc.high))}
-    paths = forecast.paths(tenths, rba_quarters)
+    if logged:
+        mean, low, high = logged["mean"], logged["low"], logged["high"]
+    else:
+        mean, low, high = fc.mean, fc.low, fc.high
+    rates = {name: round(x, 1) for name, x in (("rate", mean), ("rateLow", low), ("rateHigh", high))}
+    paths = forecast.paths(tenths, rba["quarters"])
+    jobs_from = _jobs_from(points)
     return {
         "technical": {"points": _gdp_points(levels)},
         "perCapita": {"points": _gdp_points(per_person)},
@@ -35,7 +51,9 @@ def chart_data(levels: Series, per_person: Series, tenths: Dict[int, int], readi
             "points": [{"period": month_key(m), "value": _r(readings[m] / 30)}
                        for m in sorted(readings) if m >= SAHM_FROM],
             "threshold": sahm_cfg["threshold"], "usReference": sahm_cfg["usReference"],
+            "rbaPublished": rba["published"],
             "forecast": dict(month=month_key(fc.month), **rates,
+                             loggedAt=logged["at"] if logged else None,
                              value=_r(forecast.reading_if(tenths, rates["rate"])),
                              valueLow=_r(forecast.reading_if(tenths, rates["rateLow"])),
                              valueHigh=_r(forecast.reading_if(tenths, rates["rateHigh"]))),
@@ -45,7 +63,7 @@ def chart_data(levels: Series, per_person: Series, tenths: Dict[int, int], readi
         "jobs": {
             "points": [{"date": p.day.isoformat(), "combined": _r(p.combined),
                         "unemployment": _r(p.unemployment), "ads": _r(p.ads)}
-                       for p in points if p.day >= JOBS_FROM],
+                       for p in points if p.day >= jobs_from],
             "threshold": jobs_cfg["threshold"], "usReference": jobs_cfg["usReference"],
         },
     }

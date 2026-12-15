@@ -14,7 +14,7 @@ JOB_ADS_STALE_DAYS = 21
 OVERDUE_AFTER = timedelta(hours=3)
 WARN_HORIZON = timedelta(days=45)
 # source -> (months to the next period, days after that month end the release is expected)
-_ESTIMATE = {"labour": (1, 25), "gdp": (3, 65), "vacancies": (3, 65)}
+_ESTIMATE = {"labour": (1, 25), "gdp": (3, 65), "gdp_per_person": (3, 65), "vacancies": (3, 65)}
 
 
 @dataclass(frozen=True)
@@ -46,6 +46,8 @@ def load_calendar(data: dict) -> Calendar:
             local = datetime.combine(date.fromisoformat(item["date"]), time(hour, minute), tzinfo=tz)
             releases.append(Release(source, local.astimezone(UTC), parse_month(item["period"])))
         out[source] = sorted(releases, key=lambda r: r.at)
+    # GDP per person comes out with GDP, on the same dates
+    out["gdp_per_person"] = [Release("gdp_per_person", r.at, r.period) for r in out.get("gdp", [])]
     return out
 
 

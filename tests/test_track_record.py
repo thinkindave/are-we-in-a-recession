@@ -99,5 +99,5 @@ def test_jobs_unlisted_year_gets_warning_row():
               parse_month("1996-08"): 0.1, parse_month("1996-11"): 0.1}
     rows = track_record.jobs_rows(record, {}, LABELS["jobs"], 0.35)
     loose = [r for r in rows if r["event"] == "Not yet classified"]
-    assert loose == [{"years": "1996", "event": "Not yet classified", "highest": None,
+    assert loose == [{"years": "1996", "event": "Not yet classified", "highest": 0.4,
                       "result": "Warning"}]

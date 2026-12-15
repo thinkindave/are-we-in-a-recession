@@ -52,3 +52,44 @@ def test_float_reading_matches_integer_sahm(t, quarters):
     t2 = dict(t)
     t2[OCT_2026 + 1] = round(p["flat"][0][1] * 10)
     assert p["flat"][0][2] == approx(sahm(t2)[OCT_2026 + 1] / 30, abs=1e-9)
+
+
+def with_months(t, **rates):
+    out = dict(t)
+    for month, tenths in rates.items():
+        out[parse_month(month.replace("_", "-"))] = tenths
+    return out
+
+
+def test_rba_path_latest_is_first_month_of_quarter_keeps_the_rule(t, quarters):
+    p = paths(t, quarters)
+    assert [m for m, _, _ in p["rba"]][0] == OCT_2026 + 1
+    assert rates(p["rba"])[:2] == approx([4.6, 4.6])  # November and December, from the RBA's December quarter
+
+
+def test_rba_path_latest_is_second_month_holds_the_last_month(t, quarters):
+    t2 = with_months(t, **{"2026_11": 49})
+    p = paths(t2, quarters)
+    assert [m for m, _, _ in p["rba"]] == [OCT_2026 + 2 + i for i in range(6)]
+    assert rates(p["rba"])[0] == approx(4.9)  # December holds November's rate
+    assert rates(p["rba"])[1:] == approx([4.75, 4.75, 4.75, 4.8, 4.8])  # the RBA's path starts in the next quarter
+
+
+def test_rba_path_latest_is_third_month_starts_next_quarter(t, quarters):
+    t2 = with_months(t, **{"2026_11": 49, "2026_12": 48})
+    p = paths(t2, quarters)
+    assert [m for m, _, _ in p["rba"]][0] == OCT_2026 + 3
+    assert rates(p["rba"]) == approx([4.75, 4.75, 4.75, 4.8, 4.8, 4.8])
+
+
+def test_rba_path_stops_at_the_last_forecast_quarter(t):
+    p = paths(t, {"2026-06": 4.4, "2026-12": 4.7})
+    assert rates(p["rba"]) == approx([4.6, 4.6])
+    assert len(p["flat"]) == 6 and len(p["rising"]) == 6
+    # the hold month belongs to the December quarter, which the file covers
+    p2 = paths(with_months(t, **{"2026_11": 49}), {"2026-12": 4.7})
+    assert rates(p2["rba"]) == approx([4.9])
+
+
+def test_rba_path_can_be_empty(t):
+    assert paths(t, {"2026-06": 4.4})["rba"] == []
