@@ -95,3 +95,12 @@ def test_parse_indeed(ind):
 def test_parse_indeed_missing_column():
     with pytest.raises(SourceError, match="indeed_job_postings_index_SA"):
         parse_indeed("date,variable\n2026-01-01,total postings\n")
+
+
+def test_parse_abs_rejects_the_same_series_and_period_twice():
+    text = "DATA_ITEM,TIME_PERIOD,OBS_VALUE\nGPM: Gross,2026-Q2,100\nGPM: Gross,2026-Q3,101\nGPM: Gross,2026-Q3,102\n"
+    with pytest.raises(ValueError, match="2026-Q3"):
+        parse_abs(text, "GPM")
+    # another series sharing the period is fine
+    ok = text.replace("GPM: Gross,2026-Q3,102", "GPM_PCA: Per person,2026-Q3,102")
+    assert parse_abs(ok, "GPM") == {parse_month("2026-Q2"): 100.0, parse_month("2026-Q3"): 101.0}

@@ -298,18 +298,93 @@ def test_missing_raw_file_is_a_failed_source(root, tmp_path_factory, capsys):
     assert verdicts(root)["sources"]["job_ads"]["latest"] == "2026-12-04"
 
 
-def test_previous_needs_all_three_published_files(root):
+def test_previous_needs_all_three_published_files(root, capsys):
     assert go(root, Fetcher()) == 0
     changed = Fetcher(abs_unemployment=november())
     assert go(root, changed, now=LATER) in (0, 2)
     assert "forecast-result" in kinds(root)
+    capsys.readouterr()
     for missing in ("verdicts", "history", "changelog"):
         # start again from the first run, then remove one file
         shutil.rmtree(str(root / "data"))
         assert go(root, Fetcher()) == 0
         (root / "data" / "published" / (missing + ".json")).unlink()
-        assert go(root, changed, now=LATER) in (0, 2)
-        assert "forecast-result" not in kinds(root)
+        capsys.readouterr()
+        assert go(root, changed, now=LATER) == 2
+        err = capsys.readouterr().err
+        assert "changelog could not be read" not in err or missing == "changelog"
+        assert "%s.json" % missing in err
+        # a readable changelog is kept even when the other files are not there to compare with
+        assert ("forecast-result" in kinds(root)) == (missing != "changelog")
+
+
+def test_unreadable_changelog_restarts_and_says_so(root, capsys):
+    assert go(root, Fetcher()) == 0
+    (root / "data" / "published" / "changelog.json").write_text("{not json")
+    assert go(root, Fetcher(abs_unemployment=november()), now=LATER) == 2
+    assert "changelog could not be read; its history may have restarted" in capsys.readouterr().err
+    assert kinds(root) == ["forecast"]  # started again, and the file is readable again
+
+
+def test_unreadable_verdicts_keep_the_changelog(root, capsys):
+    assert go(root, Fetcher()) == 0
+    (root / "data" / "published" / "verdicts.json").write_text("")
+    assert go(root, Fetcher(abs_unemployment=november()), now=LATER) == 2
+    assert "verdicts.json could not be read" in capsys.readouterr().err
+    assert "forecast-result" in kinds(root)
+
+
+def test_first_run_with_no_published_files_is_quiet(root, capsys):
+    assert go(root, Fetcher()) == 0
+    assert capsys.readouterr().err == ""
+
+
+def test_calendar_reminders_have_a_fixed_prefix(root, capsys):
+    assert go(root, Fetcher()) == 0
+    capsys.readouterr()
+    go(root, Fetcher(), now="2027-04-10T06:00:00Z")
+    lines = [line for line in capsys.readouterr().err.splitlines() if "Release calendar" in line]
+    assert len(lines) == 3 and all(line.startswith("reminder: ") for line in lines)
+
+
+def with_value(body, day, series, value):
+    """Set one RBA cell: the row for day (dd/mm/yyyy) in the column of series."""
+    lines = body.splitlines(keepends=True)
+    head = next(line for line in lines if line.lstrip("\ufeff").startswith("Series ID"))
+    col = [c.strip() for c in head.split(",")].index(series)
+    for i, line in enumerate(lines):
+        if line.rstrip("\r\n").split(",")[0] == day:
+            cells = line.rstrip("\r\n").split(",")
+            cells += [""] * (col + 1 - len(cells))
+            cells[col] = value
+            lines[i] = ",".join(cells) + line[len(line.rstrip("\r\n")):]
+            return "".join(lines)
+    raise AssertionError("no row for " + day)
+
+
+def test_older_abs_gdp_does_not_replace_a_newer_saved_rba_file(root, capsys):
+    newer = with_value(text("rba_h1.csv"), "31/12/2026", "GGDPCVGDP", "720867")
+    assert go(root, Fetcher()) == 0
+    held_abs = raw(root, "abs_gdp.csv")
+    assert go(root, Fetcher(abs_gdp=None, rba_h1=newer)) == 2
+    assert verdicts(root)["sources"]["gdp"]["latest"] == "2026-12"
+    assert raw(root, "rba_h1.csv") == newer.encode()
+    capsys.readouterr()
+    assert go(root, Fetcher(rba_h1=newer)) == 2  # the ABS file is fine in itself, but older than the saved RBA one
+    assert "abs_gdp.csv" in capsys.readouterr().err
+    assert verdicts(root)["sources"]["gdp"]["latest"] == "2026-12"
+    assert raw(root, "abs_gdp.csv") == held_abs  # the held ABS file is left alone
+
+
+def test_older_abs_unemployment_does_not_replace_a_newer_saved_rba_file(root, capsys):
+    newer = with_value(text("rba_h5.csv"), "30/11/2026", "GLFSURSA", "5.0")
+    assert go(root, Fetcher(abs_unemployment=None, rba_h5=newer)) == 2
+    assert verdicts(root)["verdicts"][2]["period"] == "2026-11"
+    capsys.readouterr()
+    assert go(root, Fetcher(rba_h5=newer)) == 2
+    assert "abs_unemployment.csv" in capsys.readouterr().err
+    assert verdicts(root)["verdicts"][2]["period"] == "2026-11"
+    assert not (root / "data" / "raw" / "abs_unemployment.csv").exists()
 
 
 class FakeResponse:

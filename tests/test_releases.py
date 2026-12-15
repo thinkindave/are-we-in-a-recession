@@ -97,7 +97,7 @@ def test_overdue_names_source_once_and_ignores_absent_sources():
 
 def test_calendar_warnings():
     assert calendar_warnings(utc(2026, 12, 15), cal) == []
-    assert len(calendar_warnings(utc(2027, 4, 10), cal)) == 2  # labour ends 20 May; gdp passed
+    assert len(calendar_warnings(utc(2027, 4, 10), cal)) == 3  # labour ends 20 May; gdp and vacancies passed
     w = calendar_warnings(utc(2027, 1, 20), cal)  # gdp 3 Mar is only 42 days ahead
     assert len(w) == 1 and "gdp" in w[0]
 
@@ -105,3 +105,27 @@ def test_calendar_warnings():
 def test_stale_after_keeps_local_time_across_dst_end():
     # vacancies 2027-04-01 11:30 AEDT; +7 days is 8 Apr, after DST ends on 4 Apr: 11:30 AEST
     assert stale_after("vacancies", parse_month("2027-01"), cal) == utc(2027, 4, 8, 1, 30)
+
+
+def test_vacancies_warn_when_none_is_listed_more_than_45_days_ahead():
+    # the last vacancies date is 1 Apr 2027, 11:30 AEDT = 00:30 UTC; 45 days earlier is 15 Feb 00:30 UTC
+    assert not any("vacancies" in x for x in calendar_warnings(utc(2027, 2, 14, 23), cal))
+    w = [x for x in calendar_warnings(utc(2027, 2, 15, 3), cal) if "vacancies" in x]
+    assert len(w) == 1 and "45 days" in w[0] and "config/releases.json" in w[0]
+    assert any("vacancies" in x for x in calendar_warnings(utc(2027, 5, 1), cal))
+
+
+def test_the_first_reminder_day_for_each_series():
+    """The dates LAUNCH.md gives for when each reminder starts (the 03:00 UTC run of that day)."""
+    def first_day(source):
+        day = date(2026, 12, 16)
+        while not any(source in w for w in calendar_warnings(utc(day.year, day.month, day.day, 3), cal)):
+            day = date.fromordinal(day.toordinal() + 1)
+        return day.isoformat()
+    assert [first_day(s) for s in ("gdp", "vacancies", "labour")] == ["2027-01-17", "2027-02-15", "2027-04-05"]
+
+
+def test_a_series_with_no_dates_at_all_warns():
+    data = json.loads(CONFIG.read_text())
+    del data["releases"]["vacancies"]
+    assert any("vacancies" in w for w in calendar_warnings(utc(2026, 12, 15), load_calendar(data)))

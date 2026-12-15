@@ -42,6 +42,8 @@ SOURCES = {
                       "aggregate_job_postings_AU.csv", {}),
 }
 
+REMINDER = "reminder: "  # starts every calendar reminder on stderr; scripts/update_decision.py relies on it
+
 GDP_START = parse_month("1973-Q3")  # where the ABS series starts; RBA H1 runs back to 1959 at values below the limits
 
 
@@ -170,7 +172,7 @@ def _gather(run: _Run) -> Optional[Inputs]:
     """Choose each series: fresh, then fallback, then held. None if any series has nothing."""
     gdp = per_person = unemployment = None
 
-    got = run.accept("abs_gdp.csv", ["gdp", "gdp_per_person"])
+    got = run.accept("abs_gdp.csv", ["gdp", "gdp_per_person"], vs_best=("gdp",))
     if got:
         gdp, per_person = got["gdp"], got["gdp_per_person"]
     else:
@@ -178,7 +180,7 @@ def _gather(run: _Run) -> Optional[Inputs]:
         fallback = run.accept("rba_h1.csv", ["gdp"], vs_best=("gdp",))
         gdp = fallback["gdp"] if fallback else run.best_held("gdp")
 
-    got = run.accept("abs_unemployment.csv", ["unemployment"])
+    got = run.accept("abs_unemployment.csv", ["unemployment"], vs_best=("unemployment",))
     if got:
         unemployment = got["unemployment"]
         h5 = run.accept("rba_h5.csv", ["vacancies", "labour_force"])
@@ -213,11 +215,31 @@ def _print_failures(run: _Run) -> None:
         print(line, file=sys.stderr)
 
 
-def _previous(published: Path) -> Optional[dict]:
+def _previous(published: Path):
+    """The last published files for build(), and a reason to report if they were not all there to read.
+
+    Nothing published yet is normal: (None, None). If only some can be read, the changelog is kept whenever it
+    can be read, so its history is not lost; build() then has nothing to compare the other files with."""
     names = ("verdicts", "history", "changelog")
-    if not all((published / (n + ".json")).exists() for n in names):
-        return None
-    return {n: _read_json(published / (n + ".json")) for n in names}
+    present = [n for n in names if (published / (n + ".json")).exists()]
+    if not present:
+        return None, None
+    loaded = {}  # type: Dict[str, object]
+    for name in present:
+        try:
+            data = _read_json(published / (name + ".json"))
+        except (OSError, ValueError):
+            continue
+        if isinstance(data, list if name == "changelog" else dict):
+            loaded[name] = data
+    if len(loaded) == len(names):
+        return loaded, None
+    lost = [n + ".json" for n in names if n not in loaded]
+    if "changelog" in loaded:
+        return ({"changelog": loaded["changelog"]},
+                "%s could not be read; the changelog was kept, but a change since the last run may be missing from it"
+                % " and ".join(lost))
+    return None, "changelog could not be read; its history may have restarted (%s could not be read)" % ", ".join(lost)
 
 
 def _rename(src: Path, dst: Path) -> None:
@@ -288,7 +310,8 @@ def main(argv: Optional[List[str]] = None, fetch: Callable[[str, Dict[str, str]]
     if inputs is None:
         return 1
     try:
-        files = build(inputs, now, config, _previous(root / "data" / "published"))
+        previous, previous_problem = _previous(root / "data" / "published")
+        files = build(inputs, now, config, previous)
     except Exception as error:
         print("build failed: %s: %s" % (type(error).__name__, error), file=sys.stderr)
         _print_failures(run)
@@ -301,9 +324,11 @@ def main(argv: Optional[List[str]] = None, fetch: Callable[[str, Dict[str, str]]
         return 1
 
     reasons = _failure_lines(run)
+    if previous_problem:
+        reasons.append(previous_problem)
     latest = {"gdp": max(inputs.gdp), "labour": max(inputs.unemployment), "vacancies": max(inputs.vacancies)}
     reasons += ["overdue: %s" % source for source in releases.overdue(now, latest, calendar)]
-    reasons += releases.calendar_warnings(now, calendar)
+    reasons += [REMINDER + line for line in releases.calendar_warnings(now, calendar)]
     for line in reasons:
         print(line, file=sys.stderr)
     return 2 if reasons else 0

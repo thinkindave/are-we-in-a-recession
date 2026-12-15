@@ -137,7 +137,9 @@ def build(inputs: Inputs, now: datetime, config: dict, previous: Optional[dict] 
                      "releaseAt": _utc(due.at) if due and due.period == fc.month else None},
         "rates": {month_key(m): t / 10 for m, t in tenths.items()},
     }
-    log = changelog.update(previous["changelog"] if previous else [], previous, bundle, now)
+    # previous may hold only the changelog, when the other published files could not be read
+    compare = previous if previous and "verdicts" in previous and "history" in previous else None
+    log = changelog.update(previous["changelog"] if previous else [], compare, bundle, now)
 
     chart_file = charts.chart_data(inputs.gdp, inputs.gdp_per_person, tenths, readings, points,
                                    config["rbaForecast"]["quarters"], sahm_cfg, jobs_cfg)

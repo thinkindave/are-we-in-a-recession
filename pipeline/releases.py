@@ -88,7 +88,7 @@ def overdue(now: datetime, latest_periods: Dict[str, int], calendar: Calendar) -
 def calendar_warnings(now: datetime, calendar: Calendar) -> List[str]:
     _check_aware(now)
     warnings = []
-    for source in ("labour", "gdp"):
+    for source in ("labour", "gdp", "vacancies"):
         if not any(r.at > now + WARN_HORIZON for r in calendar.get(source, [])):
             warnings.append(
                 "Release calendar has no %s release more than 45 days ahead; add the next dates to config/releases.json."

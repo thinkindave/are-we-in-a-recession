@@ -36,13 +36,18 @@ def parse_abs(text: str, item: str) -> Series:
     width = max(item_col, t_col, v_col) + 1
     out = {}  # type: Series
     found = False
+    seen = set()  # type: set
     for row in rows:
         if len(row) < width or _code(row[item_col]) != item:
             continue
         found = True
+        period = parse_month(row[t_col])
+        if period in seen:
+            raise ValueError("ABS item %s appears twice for period %s" % (item, row[t_col].strip()))
+        seen.add(period)
         value = row[v_col].strip()
         if value:
-            out[parse_month(row[t_col])] = float(value)
+            out[period] = float(value)
     if not found:
         raise SourceError("ABS item %s not found" % item)
     if not out:
