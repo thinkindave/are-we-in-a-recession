@@ -1,5 +1,5 @@
 import json
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 import pytest
@@ -117,6 +117,79 @@ def test_bad_inputs_raise_so_the_job_fails():
 def test_outputs_are_key_value_lines():
     lines = ud.decide(2, "polling", "changed").as_outputs()
     assert "proceed=true" in lines and "fail_last=false" in lines and "warn=true" in lines and "fail_now=false" in lines
+
+
+# ---- calendar reminders alone only turn a full run red on Mondays -------------------------------------------------
+REMINDER = "reminder: Release calendar has no gdp release more than 45 days ahead; add the next dates to config/releases.json."
+MONDAY, TUESDAY, SUNDAY = date(2027, 1, 18), date(2027, 1, 19), date(2027, 1, 17)
+
+
+def test_the_days_used_below_are_what_they_say():
+    assert [d.weekday() for d in (MONDAY, TUESDAY, SUNDAY)] == [0, 1, 6]
+
+
+@pytest.mark.parametrize("change", CHANGES)
+def test_only_reminders_fail_a_full_run_on_mondays(change):
+    on_monday = ud.decide(2, "full", change, [REMINDER, REMINDER], MONDAY)
+    other_day = ud.decide(2, "full", change, [REMINDER, REMINDER], TUESDAY)
+    assert (on_monday.fail_last, on_monday.warn) == (True, False)
+    assert (other_day.fail_last, other_day.warn) == (False, True)
+    assert on_monday.proceed == other_day.proceed == ud.decide(2, "full", change).proceed
+    assert not (other_day.fail_now or on_monday.fail_now)
+
+
+@pytest.mark.parametrize("day", [MONDAY, TUESDAY, SUNDAY])
+@pytest.mark.parametrize("reasons", [
+    ["source failed: indeed_au.csv: could not read: URLError: down"],
+    [REMINDER, "overdue: labour"],
+    ["overdue: labour", REMINDER],
+    [REMINDER, "changelog could not be read; its history may have restarted"],
+    [" " + REMINDER],
+    ["Reminder: x"],
+    [],
+    [""],
+    ["", "  "],
+    None,
+])
+def test_any_other_reason_or_no_reason_list_fails_a_full_run_every_day(reasons, day):
+    d = ud.decide(2, "full", "changed", reasons, day)
+    assert (d.fail_last, d.warn) == (True, False)
+
+
+@pytest.mark.parametrize("day", [MONDAY, TUESDAY])
+def test_polling_runs_and_clean_runs_ignore_the_reminder_rule(day):
+    assert ud.decide(2, "polling", "changed", [REMINDER], day).warn is True
+    assert ud.decide(2, "polling", "changed", ["overdue: labour"], day).warn is True
+    assert ud.decide(0, "full", "changed", [REMINDER], day).fail_last is False
+    assert ud.decide(1, "full", "changed", [REMINDER], day).fail_now is True
+
+
+def test_the_command_line_reads_the_reasons_file(tmp_path, capsys):
+    reminders, mixed = tmp_path / "reminders.err", tmp_path / "mixed.err"
+    reminders.write_text(REMINDER + "\n" + REMINDER + "\n")
+    mixed.write_text(REMINDER + "\noverdue: labour\n")
+    ok = [str(reminders), "2027-01-19"]
+
+    def fail_last(*extra):
+        assert ud.main(["decide", "2", "full", "changed", *extra]) == 0
+        return "fail_last=true" in capsys.readouterr().out.splitlines()
+
+    assert fail_last(*ok) is False
+    assert fail_last(str(reminders), "2027-01-18") is True
+    assert fail_last(str(mixed), "2027-01-19") is True
+    assert fail_last(str(tmp_path / "missing.err"), "2027-01-19") is True  # unreadable counts as a real failure
+    assert fail_last() is True  # no file given
+    assert ud.main(["decide", "2", "full", "changed", str(reminders), "not-a-date"]) == 1
+
+
+def test_run_py_prefixes_exactly_the_reminders():
+    from pipeline import run
+    assert run.REMINDER == "reminder: " and REMINDER.startswith(run.REMINDER)
+
+
+def test_the_workflow_hands_the_pipeline_messages_to_the_decision():
+    text = (REPO / ".github" / "workflows" / "update.yml").read_text()
+    assert 'decide "$CODE" "$KIND" "$change" "$RUNNER_TEMP/pipeline.err"' in text
 
 
 # ---- the checks on the built page --------------------------------------------------------------------------------

@@ -2,7 +2,8 @@ name: Update data
 
 # Downloads the official data, checks it, and commits it to main if it changed. A failure never commits bad data
 # and always ends with a red job, which GitHub emails to the repository owner.
-#   03:00 UTC daily            full run: always commits (keeps generatedAt fresh), fails on exit code 2
+#   03:00 UTC daily            full run: always commits (keeps generatedAt fresh), fails on exit code 2 -- except that
+#                              calendar reminders on their own fail it only on Mondays (UTC) and show a warning other days
 #   00:30-02:45 UTC every 15m  polling runs on release days only: warn on exit code 2, skip generatedAt-only commits
 # The decisions live in scripts/update_decision.py, which is tested; this file only runs the steps.
 on:
@@ -15,7 +16,8 @@ on:
 permissions:
   contents: write
 
-# One run at a time. A run that is waiting is never cancelled in favour of a newer one, and neither is one in progress.
+# One run at a time. A run in progress is never cancelled. GitHub keeps only one waiting run per group, so if a newer
+# run queues while one is already waiting, the older waiting run is cancelled and replaced by the newer one.
 concurrency:
   group: data-update
   cancel-in-progress: false
@@ -67,7 +69,7 @@ jobs:
           KIND: ${{ steps.pipeline.outputs.kind }}
         run: |
           change=$(python scripts/update_decision.py change .)
-          python scripts/update_decision.py decide "$CODE" "$KIND" "$change" >> "$GITHUB_OUTPUT"
+          python scripts/update_decision.py decide "$CODE" "$KIND" "$change" "$RUNNER_TEMP/pipeline.err" >> "$GITHUB_OUTPUT"
           echo "change=$change" >> "$GITHUB_OUTPUT"
           {
             echo "### Data update: $KIND run, pipeline exit code $CODE"
@@ -84,7 +86,7 @@ jobs:
 
       - name: Warn (release-day polling run needs attention)
         if: steps.decide.outputs.warn == 'true'
-        run: echo "::warning title=Data update needs attention::The pipeline reported problems (exit code 2). The daily 03:00 UTC run will fail if they persist. See the job summary."
+        run: echo "::warning title=Data update needs attention::The pipeline reported problems (exit code 2). The daily 03:00 UTC run turns red on these, except that calendar reminders alone turn it red only on Mondays. See the job summary."
 
       - name: Stop if nothing was published
         if: steps.decide.outputs.fail_now == 'true'

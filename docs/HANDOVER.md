@@ -91,7 +91,7 @@ Accessibility: axe passed on the first run with no component changes and no rule
 
 ## Known calendar facts
 
-- GDP after 3 March 2027 isn't in `config/releases.json`, so reminder emails (exit code 2 on the daily run) start around 17 January 2027 until the date is added. Explained in `docs/LAUNCH.md`.
+- GDP after 3 March 2027 isn't in `config/releases.json`, so reminders (exit code 2) start on 17 January 2027 until the date is added; on their own they turn the daily run red only on Mondays (UTC), and job vacancies and labour force have the same reminders from 15 February and 5 April 2027. Explained in `docs/LAUNCH.md`.
 - Labour force dates are listed to 20 May 2027; vacancies to 1 April 2027.
 - `config/rba_forecast.json` needs updating after each quarterly RBA Statement on Monetary Policy.
 

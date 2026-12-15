@@ -124,9 +124,11 @@ If verification fails: wait ten minutes and retry; the record must be on the dom
 
 ### New ABS release dates
 
-The page only knows about release dates written in `config/releases.json`. When a date is missing, the page falls back to an estimate and the daily job emails you (it goes red) to remind you.
+The page only knows about release dates written in `config/releases.json`. When a date is missing, the page falls back to an estimate, and the daily job reminds you by going red.
 
-**Right now:** the last GDP release listed is 3 March 2027. Because the job warns whenever the calendar has no date at least 45 days ahead, you will start getting reminder emails about **17 January 2027**, and every day until you add the next GDP date. That's expected. The other series (labour force, job vacancies) have their own lists and warn the same way.
+**How the reminders work:** for each of the three lists (labour force, GDP, job vacancies) the job checks the last date you have listed. When that date is 45 days away or less (or already past), it adds a reminder to the run. A reminder on its own turns the run red (and so emails you) **once a week, on Mondays (UTC)**; on other days the run stays green and shows only a yellow warning on the run page. Any other problem still turns the run red every day.
+
+**Right now:** the last dates listed are 3 March 2027 for GDP, 1 April 2027 for job vacancies and 20 May 2027 for labour force. So the reminders start on **17 January 2027** (GDP), **15 February 2027** (vacancies) and **5 April 2027** (labour force), and the emails then come on each Monday after that until you add the next date. That's expected.
 
 Where to find the dates: the ABS release calendar on abs.gov.au (**check this on screen**): look up "Labour Force, Australia" (monthly), "Australian National Accounts: National Income, Expenditure and Product" (quarterly GDP) and "Job Vacancies, Australia". The ABS usually publishes the calendar a few months ahead. All releases are at 11:30am Canberra time.
 
@@ -150,7 +152,7 @@ Where to find the dates: the ABS release calendar on abs.gov.au (**check this on
    `date` is the release day. `period` is the **last month of the quarter the data covers**: the December 2026 quarter is `2026-12`, the March 2027 quarter is `2027-03`.
 4. Click Commit changes, keep "Commit directly to the main branch", and click Commit.
 
-What it should look like when it worked: the next "Update data" run goes green and the reminder emails stop. If the file has a typo (a missing comma is the usual one), the next update run goes red and nothing is published. Fix the file the same way. Labour entries work the same, with `period` the month the data covers (for example `"2027-05"`).
+What it should look like when it worked: the next "Update data" run goes green and the reminder emails stop. If the file has a typo (a missing comma is the usual one), the next update run goes red and nothing is published. Fix the file the same way. Labour entries work the same, with `period` the month the data covers (for example `"2027-05"`). Job vacancies work like GDP: the `period` is the last month of a quarter, but of the quarters ending in February, May, August or November (for example `"2027-05"`).
 
 ### After each quarterly RBA Statement on Monetary Policy
 

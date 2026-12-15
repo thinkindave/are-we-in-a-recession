@@ -2,7 +2,8 @@
 
   update_decision.py kind  EVENT_NAME SCHEDULE   -> full | polling
   update_decision.py change ROOT                 -> none | generated_at_only | changed   (reads git)
-  update_decision.py decide CODE KIND CHANGE     -> key=value lines for $GITHUB_OUTPUT
+  update_decision.py decide CODE KIND CHANGE [REASONS_FILE [YYYY-MM-DD]]
+                                                 -> key=value lines for $GITHUB_OUTPUT
   update_decision.py check-build DIST PUBLISHED  -> exit 1 and say why if the built page looks wrong
 
 Exit codes of the pipeline: 0 fine, 2 published but needs attention, 1 nothing published. Standard library only.
@@ -11,6 +12,7 @@ import json
 import re
 import subprocess
 import sys
+from datetime import date, datetime, timezone
 from dataclasses import dataclass
 from pathlib import Path
 from typing import List, Optional
@@ -20,6 +22,8 @@ VERDICTS = "data/published/verdicts.json"
 KINDS = ("full", "polling")
 CHANGES = ("none", "generated_at_only", "changed")
 H1 = "Is Australia in a recession?"
+REMINDER = "reminder: "  # pipeline/run.py starts every calendar reminder with this
+MONDAY = 0
 
 
 def run_kind(event_name: str, schedule: str) -> str:
@@ -76,14 +80,36 @@ class Decision:
         return ["%s=%s" % (name, str(getattr(self, name)).lower()) for name in ("fail_now", "proceed", "fail_last", "warn")]
 
 
-def decide(code: int, kind: str, change: str) -> Decision:
+def only_reminders(reasons: Optional[List[str]]) -> bool:
+    """True only for a non-empty list in which every line is a calendar reminder. Anything else is a real problem."""
+    lines = [line for line in (reasons or []) if line.strip()]
+    return bool(lines) and len(lines) == len(reasons) and all(line.startswith(REMINDER) for line in lines)
+
+
+def read_reasons(path: Optional[str]) -> Optional[List[str]]:
+    """The pipeline's stderr lines, or None if there is no readable file."""
+    if not path:
+        return None
+    try:
+        return Path(path).read_text(encoding="utf-8").splitlines()
+    except (OSError, ValueError):
+        return None
+
+
+def decide(code: int, kind: str, change: str, reasons: Optional[List[str]] = None,
+           today: Optional[date] = None) -> Decision:
+    """reasons are the pipeline's stderr lines. A full run that only has calendar reminders to report fails
+    on Mondays (UTC) and shows a warning on other days; every other reason fails every day."""
     if kind not in KINDS or change not in CHANGES:
         raise ValueError("unknown kind %r or change %r" % (kind, change))
     if code not in (0, 2):  # 1 means nothing was published; anything else is unexpected
         return Decision(fail_now=True, proceed=False, fail_last=False, warn=False)
     proceed = change == "changed" or (change == "generated_at_only" and kind == "full")
-    return Decision(fail_now=False, proceed=proceed, fail_last=code == 2 and kind == "full",
-                    warn=code == 2 and kind == "polling")
+    if today is None:
+        today = datetime.now(timezone.utc).date()
+    quiet = code == 2 and kind == "full" and only_reminders(reasons) and today.weekday() != MONDAY
+    return Decision(fail_now=False, proceed=proceed, fail_last=code == 2 and kind == "full" and not quiet,
+                    warn=code == 2 and (kind == "polling" or quiet))
 
 
 def check_build(dist: Path, published: Path) -> List[str]:
@@ -116,8 +142,10 @@ def main(argv: Optional[List[str]] = None) -> int:
             print(run_kind(args[1], args[2]))
         elif args[0] == "change" and len(args) == 2:
             print(git_change(Path(args[1])))
-        elif args[0] == "decide" and len(args) == 4:
-            print("\n".join(decide(int(args[1]), args[2], args[3]).as_outputs()))
+        elif args[0] == "decide" and 4 <= len(args) <= 6:
+            reasons = read_reasons(args[4] if len(args) > 4 else None)
+            today = date.fromisoformat(args[5]) if len(args) > 5 else None
+            print("\n".join(decide(int(args[1]), args[2], args[3], reasons, today).as_outputs()))
         elif args[0] == "check-build" and len(args) == 3:
             problems = check_build(Path(args[1]), Path(args[2]))
             for problem in problems:
