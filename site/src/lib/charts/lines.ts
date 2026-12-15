@@ -4,7 +4,6 @@ import { linear, niceStep, type Domain } from "./scale";
 
 const MINUS = "−";
 const RIGHT = 10; // room right of the plot: the end dot, and a little air
-const GUTTER = 0; // extra room for what-if path labels in the Sahm chart
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const CHAR_W = 0.54; // average glyph width in ems: Inter measures about 0.45 here, so this leaves a fifth to spare
@@ -296,7 +295,7 @@ export function sahmChart(data: SahmData): string {
   const m0 = monthIndex(points[0]!.period);
   const ends = [monthIndex(points.at(-1)!.period), ...Object.values(paths).flatMap((p) => p.map((q) => monthIndex(q.period))), ...(forecast ? [monthIndex(forecast.month)] : [])];
   const m1 = Math.max(...ends, m0 + 1);
-  const x1 = W - RIGHT - (paths.rba.length + paths.flat.length + paths.rising.length ? GUTTER : 0);
+  const x1 = W - RIGHT;
   const sx = linear([m0, m1], [frame.left + 6, x1]);
   const sy = linear(frame.domain, [frame.plotH, 0]);
   const at = (period: string, v: number): Pt => ({ x: sx(monthIndex(period)), y: sy(v) });
@@ -332,7 +331,7 @@ export function sahmChart(data: SahmData): string {
   let desc = `Latest: ${longMonth(last.period)}, ${last.value.toFixed(2)}. The trigger is ${data.threshold.toFixed(2)}.`;
   if (paths.rba.length) {
     const peak = paths.rba.reduce((a, b) => (b.value > a.value ? b : a));
-    desc += ` If the RBA forecast holds, it peaks at ${peak.value.toFixed(2)} in ${longMonth(peak.period)}, ${peak.value >= data.threshold ? "reaching" : "below"} the trigger.`;
+    desc += ` If the RBA forecast holds, the highest it reaches from here is ${peak.value.toFixed(2)}, in ${longMonth(peak.period)}.`;
   }
 
   return render({
@@ -358,15 +357,26 @@ export function sahmChart(data: SahmData): string {
 
 const dateParts = (date: string) => date.split("-").map(Number) as [number, number, number];
 
-/** Keeps every `every`th point, the first and last, and the highest and lowest. */
-function thin(pts: Pt[], every: number): Pt[] {
+/**
+ * Keeps every `every`th point, the first and last, and the highest and lowest. It also always keeps both points either
+ * side of any crossing of a reference line (`lineYs`), and every local peak above the first of them (the warning line),
+ * so a short spike over a line is never thinned away.
+ */
+function thin(pts: Pt[], every: number, lineYs: number[], warnY: number): Pt[] {
   let top = 0;
   let bottom = 0;
   pts.forEach((p, i) => {
     if (p.y < pts[top]!.y) top = i;
     if (p.y > pts[bottom]!.y) bottom = i;
   });
-  return pts.filter((_, i) => i % every === 0 || i === top || i === bottom || i === pts.length - 1);
+  const keep = new Set<number>([top, bottom, pts.length - 1]);
+  pts.forEach((p, i) => {
+    if (i % every === 0) keep.add(i);
+    const next = pts[i + 1];
+    if (next) for (const ly of lineYs) if (p.y < ly !== next.y < ly) keep.add(i).add(i + 1);
+    if (p.y < warnY && p.y <= (pts[i - 1]?.y ?? Infinity) && p.y <= (next?.y ?? Infinity)) keep.add(i); // y runs downward: smaller is higher
+  });
+  return pts.filter((_, i) => keep.has(i));
 }
 
 /** The jobs-and-hiring indicator with its warning line. */
@@ -386,11 +396,13 @@ export function jobsChart(data: Charts["jobs"]): string {
   const series = (k: "combined" | "unemployment" | "ads"): Pt[] => rows.map((r) => ({ x: sx(dayIndex(r.date)), y: sy(r[k]) }));
   const all = { combined: series("combined"), unemployment: series("unemployment"), ads: series("ads") };
 
+  const lineYs = [sy(data.threshold), sy(data.usReference)];
+  const thinned = (k: keyof typeof all) => thin(all[k], 3, lineYs, lineYs[0]!);
   const lines: LineSpec[] = [
     // combined is the lower of the two, so it is drawn thick underneath and job ads thin on top: both show where they overlap
-    { cls: "combined", pts: thin(all.combined, 3), colour: "var(--ink)", width: 4 },
-    { cls: "unemployment", pts: thin(all.unemployment, 3), colour: "var(--muted)", width: 1.5 },
-    { cls: "ads", pts: thin(all.ads, 3), colour: "var(--data)", width: 1.5 },
+    { cls: "combined", pts: thinned("combined"), colour: "var(--ink)", width: 4 },
+    { cls: "unemployment", pts: thinned("unemployment"), colour: "var(--muted)", width: 1.5 },
+    { cls: "ads", pts: thinned("ads"), colour: "var(--data)", width: 1.5 },
   ];
   const end = (k: keyof typeof all) => all[k].at(-1)!;
   const lastRow = rows.at(-1)!;

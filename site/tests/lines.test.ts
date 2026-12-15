@@ -68,6 +68,11 @@ describe("sahmChart on the live data", () => {
     expect(Math.abs(y(range, "y2") - y(range, "y1"))).toBeGreaterThan(5);
     expect(y(range, "x1")).toBeCloseTo(y(tag(sahm, "circle", "dot forecast")[0]!, "cx"), 1);
     expect(f.valueHigh).toBeGreaterThan(f.value);
+    // both ends sit where valueLow and valueHigh belong on the y scale (read from the zero and trigger lines)
+    const zeroY = y(tag(sahm, "line", "zero")[0]!, "y1");
+    const perUnit = (zeroY - y(tag(sahm, "line", "threshold trigger")[0]!, "y1")) / charts.sahm.threshold;
+    expect(Math.abs(Math.min(y(range, "y1"), y(range, "y2")) - (zeroY - f.valueHigh * perUnit))).toBeLessThan(0.5);
+    expect(Math.abs(Math.max(y(range, "y1"), y(range, "y2")) - (zeroY - f.valueLow * perUnit))).toBeLessThan(0.5);
     expect(labelsOf(sahm)).not.toContain("Nov forecast"); // named in the key, not on the chart
   });
 
@@ -92,7 +97,10 @@ describe("sahmChart on the live data", () => {
     expect(sahm).toContain('role="img"');
     expect(sahm).toMatch(/<title id="[^"]+">Sahm reading since 2023, and where it could go<\/title>/);
     expect(sahm).toContain("Latest: October 2026, 0.60. The trigger is 0.75. ");
-    expect(sahm).toMatch(/RBA forecast[^<]*peaks at 0\.57 in November 2026/);
+    const peak = charts.sahm.paths.rba.reduce((a, b) => (b.value > a.value ? b : a));
+    expect(peak.value.toFixed(2)).toBe("0.57");
+    expect(sahm).toContain("If the RBA forecast holds, the highest it reaches from here is 0.57, in November 2026.");
+    expect(sahm).not.toMatch(/peaks at/);
   });
 
   it("carries data-period and data-value on every monthly point, and uses no script", () => {
@@ -130,7 +138,7 @@ describe("sahmChart without a forecast or paths", () => {
     expect(labelsOf(bare)).toContain("Oct 0.60");
     expect(bare).not.toContain("dot forecast");
     expect(bare).not.toContain("line path");
-    expect(bare).not.toMatch(/RBA forecast[^<]*peaks/);
+    expect(bare).not.toMatch(/RBA forecast holds, the highest/);
     const empty = sahmChart({ ...charts.sahm, paths: { rba: [], flat: [], rising: [] } });
     expect(empty).not.toContain("line path");
     expect(sahmKey({ ...charts.sahm, paths: { rba: [], flat: [], rising: [] } })).not.toContain("RBA forecast");
@@ -239,6 +247,32 @@ describe("jobsChart on the live data", () => {
     }
   });
 
+  it("keeps short spikes over the warning and US lines, even on days the thinning skips", () => {
+    const spikes: Record<number, number> = { 100: 0.5, 200: 0.45, 250: 0.31 }; // 100, 200 and 250 are not multiples of 3
+    const points = charts.jobs.points.map((p, i) => {
+      const v = spikes[i] ?? 0.05;
+      return { ...p, combined: v, ads: v, unemployment: v };
+    });
+    const svg = jobsChart({ ...charts.jobs, points });
+    const warnY = Number(attr(tag(svg, "line", "threshold warning")[0]!, "y1"));
+    const usY = Number(attr(tag(svg, "line", "threshold us")[0]!, "y1"));
+    const runsAbove = (pts: { y: number }[], lineY: number) => {
+      let n = 0;
+      let inRun = false;
+      for (const p of pts) {
+        const up = p.y < lineY;
+        if (up && !inRun) n++;
+        inRun = up;
+      }
+      return n;
+    };
+    for (const key of ["combined", "unemployment", "ads"]) {
+      const drawn = ptsOf(dataPaths(svg).find((l) => l.includes(`line ${key}"`))!);
+      expect(runsAbove(drawn, warnY), `${key} spikes over the warning line`).toBe(2);
+      expect(runsAbove(drawn, usY), `${key} spikes over the US line`).toBe(3);
+    }
+  });
+
   it("puts one invisible point per week plus the latest, with data-date and data-value", () => {
     const pts = [...jobs.matchAll(/ data-date="([^"]*)" data-value="([^"]*)"/g)];
     expect(pts).toHaveLength(Math.ceil(charts.jobs.points.length / 7) + (( charts.jobs.points.length - 1) % 7 === 0 ? 0 : 1));
@@ -263,6 +297,26 @@ describe("jobsChart on the live data", () => {
   });
 });
 
+describe("thresholds far above the data stay on the plot", () => {
+  const between = (svg: string, plotH: number, cls: string, label: string) => {
+    const zero = Number(attr(tag(svg, "line", "zero")[0]!, "y1"));
+    const top = zero - plotH;
+    const line = Number(attr(tag(svg, "line", `threshold ${cls}`)[0]!, "y1"));
+    expect(line, `${cls} line below the top edge`).toBeGreaterThanOrEqual(top - 0.01);
+    expect(line, `${cls} line above zero`).toBeLessThan(zero);
+    const m = [...svg.matchAll(/<text class="line-label threshold-label[^"]*" x="[\d.\-]+" y="([\d.\-]+)"[^>]*>([^<]*)</g)].find((t) => t[2]!.startsWith(label))!;
+    expect(m, `${label} label exists`).toBeTruthy();
+    expect(Number(m[1]), `${label} label below the top edge`).toBeGreaterThanOrEqual(top);
+    expect(Number(m[1]), `${label} label above zero`).toBeLessThan(zero);
+  };
+  it("Sahm trigger at 3.0", () => {
+    between(sahmChart({ ...charts.sahm, threshold: 3.0 }), 250, "trigger", "RBA staff trigger 3.00");
+  });
+  it("jobs warning at 2.0", () => {
+    between(jobsChart({ ...charts.jobs, threshold: 2.0 }), 300, "warning", "Warning at 2.00");
+  });
+});
+
 /* ---------- geometry: no label touches a data line, a dot, a bar or another label ---------- */
 describe("label geometry", () => {
   const ASCENT = 12;
@@ -271,13 +325,12 @@ describe("label geometry", () => {
 
   function labelBoxes(svg: string) {
     return [...svg.matchAll(/<text class="line-label[^"]*" x="([\d.\-]+)" y="([\d.\-]+)" text-anchor="(\w+)"[^>]*>(.*?)<\/text>/g)].map((m) => {
-      const rows = [...m[4]!.matchAll(/<tspan[^>]*>([^<]*)<\/tspan>/g)].map((t) => t[1]!.trim());
-      const parts = rows.length ? rows : [m[4]!];
-      const w = Math.max(...parts.map((t) => t.length)) * 12.5 * 0.5;
+      const text = m[4]!;
+      const w = text.length * 12.5 * 0.5;
       const x = Number(m[1]);
       const y = Number(m[2]);
       const x0 = m[3] === "end" ? x - w : m[3] === "middle" ? x - w / 2 : x;
-      return { text: parts.join(" "), box: { x0, x1: x0 + w, y0: y - ASCENT, y1: y + (parts.length - 1) * 13 + DESCENT } as Box };
+      return { text, box: { x0, x1: x0 + w, y0: y - ASCENT, y1: y + DESCENT } as Box };
     });
   }
   function obstacles(svg: string) {
