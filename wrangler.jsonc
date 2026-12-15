@@ -1,0 +1,9 @@
+{
+  // Cloudflare Workers, static files only: no server code. The name must match the project's name in the dashboard.
+  // Build command there: npm --prefix site ci && npm --prefix site run build
+  "name": "are-we-in-a-recession",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./site/dist" },
+  "workers_dev": true,
+  "preview_urls": false
+}

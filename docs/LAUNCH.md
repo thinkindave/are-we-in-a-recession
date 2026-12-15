@@ -30,30 +30,29 @@ It's public at https://github.com/thinkindave/are-we-in-a-recession, under the M
 
 What it should look like when it worked: the three settings are saved, and the Actions tab loads without a warning that workflows are disabled. If Actions shows a button to enable workflows, click it.
 
-## 3. Connect Cloudflare Pages
+## 3. Connect Cloudflare
 
-1. Sign in to Cloudflare (create a free account if you don't have one).
-2. Go to Workers and Pages, then Create, then the **Pages** tab, then "Connect to Git". Allow Cloudflare to see the repository when GitHub asks. (**check this on screen**: Cloudflare sometimes shows Workers first; you want Pages.)
-3. Pick the repository and click Begin setup.
-4. Fill in:
-   - Production branch: `main`
-   - Framework preset: None
+Cloudflare now sets up new GitHub projects as Workers rather than Pages. `wrangler.jsonc` in the project tells it which folder to publish.
+
+1. Sign in to Cloudflare and open Workers & Pages.
+2. Click Create application, then From Git repository, then Continue with GitHub, and pick `are-we-in-a-recession`.
+3. Fill in:
+   - Project name: `are-we-in-a-recession` (it must match `wrangler.jsonc`)
    - Build command: `npm --prefix site ci && npm --prefix site run build`
-   - Build output directory: `site/dist`
-5. Under Environment variables (Production), add `NODE_VERSION` with the value `24`. This is how Cloudflare is told to use Node 24.
-6. Click Save and Deploy.
+   - Deploy command: `npx wrangler deploy` (the default)
+4. No variables are needed. Deploy.
 
-What it should look like when it worked: Cloudflare builds for a minute or two and shows a green "Success", with an address ending in `.pages.dev`. Open it: you should see "Is Australia in a recession?" with the three verdicts.
+What it should look like when it worked: the build succeeds and you get an address ending in `.workers.dev`. Open it: you should see "Is Australia in a recession?" with the three verdicts.
 
-If the build fails: open the build log and read the last red lines. The usual causes are the Node version (check step 5 spelling, then Retry deployment) or a typo in the build command. Copy the last 20 lines of the log to Claude.
+If the build fails: open the build log and copy the last 20 lines to Claude.
 
 ## 4. Point the domain at Cloudflare
 
-1. In Cloudflare, open your Pages project, then Custom domains, then Set up a custom domain. Enter `areweinarecession.au` and continue. Cloudflare will tell you to add the domain to Cloudflare and will show you **two nameservers** (names like `something.ns.cloudflare.com`). Write both down.
+1. In Cloudflare, open the project, then Domains, then Add Domain. Enter `areweinarecession.au` and continue. Cloudflare will tell you to add the domain to Cloudflare and will show you **two nameservers** (names like `something.ns.cloudflare.com`). Write both down.
 2. In VentraIP, open the domain, find Nameservers (sometimes "DNS"), choose to use custom nameservers, and replace the existing ones with Cloudflare's two. Save.
 3. Go back to Cloudflare and click "Check nameservers" (or wait).
 
-What it should look like when it worked: in Cloudflare the domain shows as Active and the custom domain on the Pages project shows "Active" with a padlock. This can take from a few minutes to a day. Then `https://areweinarecession.au/` opens the page.
+What it should look like when it worked: in Cloudflare the domain shows as Active and the custom domain on the project shows "Active" with a padlock. This can take from a few minutes to a day. Then `https://areweinarecession.au/` opens the page.
 
 If it still says pending after a day: check that the two nameservers at VentraIP match Cloudflare's exactly, with no spaces, and that VentraIP's own nameservers are gone. (**check this on screen**: .au domains sometimes need DNSSEC left off at the registrar while you switch.)
 
@@ -82,7 +81,7 @@ If the run is red but no email arrives in 15 minutes: check your spam folder, th
 1. On GitHub: Settings, then Secrets and variables, then Actions, then the **Variables** tab, then New repository variable. Name `SITE_LIVE`, value `true`. Save. This turns on the daily freshness check at 06:00 UTC. Do it only once the site is really reachable at `https://areweinarecession.au/`.
 2. Run one update by hand: Actions, "Update data", Run workflow, branch `main`.
 
-What it should look like when it worked: the run turns green after a few minutes. Open it and read the summary at the bottom: it says what the pipeline did. If new data arrived there is also a new commit from "github-actions[bot]" on `main`, and Cloudflare deploys it shortly after (the Pages project shows a new deployment). If nothing had changed, it still finishes green and commits only a fresh timestamp.
+What it should look like when it worked: the run turns green after a few minutes. Open it and read the summary at the bottom: it says what the pipeline did. If new data arrived there is also a new commit from "github-actions[bot]" on `main`, and Cloudflare deploys it shortly after (the Cloudflare project shows a new deployment). If nothing had changed, it still finishes green and commits only a fresh timestamp.
 
 If the run is red: open it and read the "Pipeline messages" in the summary. A red run means no bad data was published, so the live page is still showing the last good data. Send the messages to Claude.
 
