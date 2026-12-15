@@ -1,5 +1,7 @@
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { metaDescription } from "../src/lib/copy";
+import { datasetJsonLd, scriptJson } from "../src/lib/seo";
 import { answerLine, changelogItems, lastUpdatedLine } from "../src/lib/copy";
 import { loadSite, type ChangelogEntry, type SiteData } from "../src/lib/data";
 
@@ -35,12 +37,34 @@ describe("changelogItems", () => {
     ]);
   });
   it("joins a forecast and its result into one entry, right or missed", () => {
-    const right: ChangelogEntry = { at: "2027-01-15T01:00:00Z", kind: "forecast-result", measure: "sahm", month: "2026-11", actual: 4.8, hit: true };
+    const right: ChangelogEntry = { at: "2026-12-17T01:00:00Z", kind: "forecast-result", measure: "sahm", month: "2026-11", actual: 4.8, hit: true };
     const missed: ChangelogEntry = { ...right, actual: 5.3, hit: false };
     const a = changelogItems(withLog(live, [FORECAST, right]));
     expect(a).toHaveLength(1);
-    expect(a[0]!.status).toBe("Right: it came in at 4.8%.");
-    expect(changelogItems(withLog(live, [FORECAST, missed]))[0]!.status).toBe("Missed: it came in at 5.3%.");
+    expect(a[0]!.status).toBe("Right on 17 Dec: it came in at 4.8%.");
+    expect(a[0]!.at).toBe(FORECAST.at);
+    expect(a[0]!.date).toBe("15 Dec 2026");
+    expect(changelogItems(withLog(live, [FORECAST, missed]))[0]!.status).toBe("Missed on 17 Dec: it came in at 5.3%.");
+  });
+  it("keeps a resolved forecast in the place it was made, and adds a year only when it differs", () => {
+    const verdict: ChangelogEntry = { at: "2026-12-16T00:00:00Z", kind: "warning", measure: "jobs-hiring", from: "Quiet", to: "Warning", reading: 1, period: "2026-12-04" };
+    const result: ChangelogEntry = { at: "2026-12-17T01:00:00Z", kind: "forecast-result", measure: "sahm", month: "2026-11", actual: 4.8, hit: true };
+    expect(changelogItems(withLog(live, [FORECAST, verdict, result])).map((i) => i.date)).toEqual(["16 Dec 2026", "15 Dec 2026"]);
+    const jan: ChangelogEntry = { ...FORECAST, month: "2027-01" };
+    const janResult: ChangelogEntry = { ...result, month: "2027-01", at: "2027-02-18T01:00:00Z" };
+    const [item] = changelogItems(withLog(live, [jan, janResult]));
+    expect(item!.text).toBe("Forecast for January 2027 unemployment: 4.9% (4.7–5.1%).");
+    expect(item!.status).toBe("Right on 18 Feb 2027: it came in at 4.8%.");
+  });
+  it("pairs two forecasts for different months with their own results", () => {
+    const dec: ChangelogEntry = { at: "2027-01-10T06:00:00Z", kind: "forecast", measure: "sahm", month: "2026-12", mean: 5.0, low: 4.8, high: 5.2 };
+    const novResult: ChangelogEntry = { at: "2026-12-17T01:00:00Z", kind: "forecast-result", measure: "sahm", month: "2026-11", actual: 4.8, hit: true };
+    const decResult: ChangelogEntry = { at: "2027-01-21T01:00:00Z", kind: "forecast-result", measure: "sahm", month: "2026-12", actual: 5.5, hit: false };
+    const items = changelogItems(withLog(live, [FORECAST, novResult, dec, decResult]));
+    expect(items.map((i) => [i.text, i.status])).toEqual([
+      ["Forecast for December 2026 unemployment: 5.0% (4.8–5.2%).", "Missed on 21 Jan: it came in at 5.5%."],
+      ["Forecast for November unemployment: 4.9% (4.7–5.1%).", "Right on 17 Dec: it came in at 4.8%."],
+    ]);
   });
   it("writes verdict, revision and warning sentences, newest first", () => {
     const log: ChangelogEntry[] = [
@@ -58,5 +82,20 @@ describe("changelogItems", () => {
   });
   it("is empty when there are no changes", () => {
     expect(changelogItems(withLog(live, []))).toEqual([]);
+  });
+});
+
+describe("search metadata", () => {
+  it("has the exact meta description for live", () => {
+    expect(metaDescription(live)).toBe("No on all three measures as of 15 Dec 2026: GDP up 0.3%, GDP per person down less than 0.1%, Sahm indicator 0.60 (trigger 0.75).");
+  });
+  it("escapes </ so a string can't end the JSON-LD script", () => {
+    const out = scriptJson({ name: "</script><script>alert(1)</script>" });
+    expect(out).not.toContain("</");
+    expect(JSON.parse(out).name).toBe("</script><script>alert(1)</script>");
+  });
+  it("lists the ABS, RBA and Indeed pages the panels link to", () => {
+    expect(datasetJsonLd(live).isBasedOn).toHaveLength(4);
+    expect((datasetJsonLd(live).isBasedOn as string[]).some((u) => u === "https://www.rba.gov.au/statistics/tables/")).toBe(true);
   });
 });

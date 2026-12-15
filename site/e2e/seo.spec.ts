@@ -46,7 +46,8 @@ test("JSON-LD is one Dataset with the right dates, credits and downloads, and no
   expect(ld["@type"]).toBe("Dataset");
   expect(ld.dateModified).toBe("2026-12-15T06:00:00Z");
   expect(ld.creator).toEqual({ "@type": "Organization", name: "Flat Out Futures" });
-  expect(ld.isBasedOn).toHaveLength(3);
+  expect(ld.isBasedOn).toHaveLength(4);
+  expect(ld.isBasedOn).toContain("https://www.rba.gov.au/statistics/tables/");
   expect(ld.distribution.map((d: { contentUrl: string }) => d.contentUrl)).toEqual(
     ["technical", "per-capita", "sahm", "jobs-hiring"].map((n) => `https://areweinarecession.au/data/${n}.csv`),
   );
@@ -86,6 +87,7 @@ test("the method section answers the four questions, and the header links to it"
   await page.goto("/");
   const method = page.locator("section#method");
   await expect(method.getByRole("heading", { level: 2 })).toHaveText(["Why yes or no", "When it updates", "What this can't tell you", "Why early warnings aren't counted"]);
+  await expect(method).toContainText("Soon after each ABS jobs and GDP release. Job ads are checked daily and usually change weekly. If a source is more than a week overdue, its card says so.");
   await expect(method).toContainText("GDP figures arrive about two months after the quarter ends");
   await expect(page.locator('header a[href="#method"]')).toHaveCount(1);
 });
@@ -120,4 +122,20 @@ test("the share image differs between the live and yes fixtures", async ({ reque
   test.skip(fixture() !== "live", "compares two fixtures once");
   const [a, b] = await Promise.all([request.get("http://localhost:4301/og.png"), request.get("http://localhost:4302/og.png")]);
   expect((await a.body()).equals(await b.body())).toBe(false);
+});
+
+test("a long changelog shows five entries and the rest inside a details", async ({ page }) => {
+  test.skip(fixture() !== "live", "uses its own test-only build");
+  await page.goto("http://localhost:4305/");
+  const log = page.locator("section#changelog");
+  await expect(log.locator("> ol > li")).toHaveCount(5);
+  const more = log.locator("details");
+  await expect(more).toHaveCount(1);
+  await expect(more).not.toHaveAttribute("open", /.*/);
+  await expect(more.locator("summary")).toHaveText("Show 2 earlier changes");
+  await expect(more.locator("li")).toHaveCount(2);
+  await more.locator("summary").click();
+  await expect(more.locator("li").first()).toBeVisible();
+  const dates = await log.locator("time").evaluateAll((els) => els.map((e) => e.getAttribute("datetime")!));
+  expect(dates).toEqual([...dates].sort().reverse());
 });

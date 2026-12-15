@@ -1,7 +1,7 @@
 import { metaDescription, metaTitle } from "./copy";
 import type { SiteData } from "./data";
 import { LOOK } from "./measures";
-import { ABS_ANA, ABS_LF, INDEED } from "./panels";
+import { ABS_ANA, ABS_LF, INDEED, RBA } from "./panels";
 
 /** Fixed, never taken from the build: a fixture build must not change the canonical address. */
 export const SITE_URL = "https://areweinarecession.au/";
@@ -39,7 +39,7 @@ export function datasetJsonLd(site: SiteData): Record<string, unknown> {
     url: SITE_URL,
     dateModified: site.verdicts.generatedAt,
     creator: { "@type": "Organization", name: "Flat Out Futures" },
-    isBasedOn: [ABS_ANA, ABS_LF, INDEED],
+    isBasedOn: [ABS_ANA, ABS_LF, RBA, INDEED],
     distribution: CSVS.map((name) => ({
       "@type": "DataDownload",
       encodingFormat: "text/csv",

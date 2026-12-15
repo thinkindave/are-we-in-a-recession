@@ -1,0 +1,65 @@
+[
+ {
+  "at": "2026-12-15T06:00:00Z",
+  "kind": "forecast",
+  "measure": "sahm",
+  "month": "2026-11",
+  "mean": 4.9,
+  "low": 4.7,
+  "high": 5.1
+ },
+ {
+  "at": "2026-02-10T06:00:00Z",
+  "kind": "verdict",
+  "measure": "sahm",
+  "from": "NO",
+  "to": "YES",
+  "reading": 0.8,
+  "period": "2026-01"
+ },
+ {
+  "at": "2026-03-10T06:00:00Z",
+  "kind": "verdict",
+  "measure": "sahm",
+  "from": "YES",
+  "to": "NO",
+  "reading": 0.8,
+  "period": "2026-03"
+ },
+ {
+  "at": "2026-04-10T06:00:00Z",
+  "kind": "verdict",
+  "measure": "sahm",
+  "from": "NO",
+  "to": "YES",
+  "reading": 0.8,
+  "period": "2026-05"
+ },
+ {
+  "at": "2026-05-10T06:00:00Z",
+  "kind": "verdict",
+  "measure": "sahm",
+  "from": "YES",
+  "to": "NO",
+  "reading": 0.8,
+  "period": "2026-07"
+ },
+ {
+  "at": "2026-06-10T06:00:00Z",
+  "kind": "verdict",
+  "measure": "sahm",
+  "from": "NO",
+  "to": "YES",
+  "reading": 0.8,
+  "period": "2026-09"
+ },
+ {
+  "at": "2026-07-10T06:00:00Z",
+  "kind": "verdict",
+  "measure": "sahm",
+  "from": "YES",
+  "to": "NO",
+  "reading": 0.8,
+  "period": "2026-10"
+ }
+]

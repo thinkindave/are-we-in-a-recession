@@ -266,10 +266,16 @@ export function changelogItems(site: SiteData): ChangelogItem[] {
   for (const e of site.changelog) {
     if (e.kind === "forecast") {
       const result = results.get(e.month);
-      const { m } = month(e.month);
-      const status = result ? `${result.hit ? "Right" : "Missed"}: it came in at ${one(result.actual)}%.` : "Waiting for the figures";
-      const at = result ? result.at : e.at;
-      items.push({ at, date: day(at, true), text: `Forecast for ${LONG[m - 1]} unemployment: ${one(e.mean)}% (${one(e.low)}–${one(e.high)}%).`, status });
+      const { y, m } = month(e.month);
+      const madeIn = ymd(e.at).y;
+      const named = y !== madeIn ? `${LONG[m - 1]} ${y}` : LONG[m - 1];
+      let status = "Waiting for the figures";
+      if (result) {
+        const when = day(result.at, ymd(result.at).y !== madeIn);
+        status = `${result.hit ? "Right" : "Missed"} on ${when}: it came in at ${one(result.actual)}%.`;
+      }
+      // The entry keeps the date the forecast was made, so readers see it was locked in first.
+      items.push({ at: e.at, date: day(e.at, true), text: `Forecast for ${named} unemployment: ${one(e.mean)}% (${one(e.low)}–${one(e.high)}%).`, status });
     } else if (e.kind === "verdict") {
       const when = e.measure === "sahm" ? `${LONG[month(e.period).m - 1]} data` : `${periodName(e.measure, e.period).replace(/ \d{4}$/, "")} data`;
       items.push({ at: e.at, date: day(e.at, true), text: `${label(e.measure)} changed from ${e.from} to ${e.to} on ${when}.` });
