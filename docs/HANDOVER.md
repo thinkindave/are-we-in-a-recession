@@ -4,8 +4,8 @@ Read this first. It is the re-entry point; do not carry old session history.
 
 ## Current state
 
-- Branch `feat/launch`, worked in place. The build plan is done, and so is Dave's first round of changes after testing (16 Dec 2026, listed in section 0 of the design spec). **Nothing is pushed, no repository exists, nothing is deployed, the domain is not registered.**
-- Left: Dave confirms the changes in a browser, then `finishing-a-development-branch` (local merge only). Pushing needs a separate explicit instruction.
+- The site is built, tested and approved by Dave, and merged into local `main` on 16 Dec 2026 (his changes after testing are in section 0 of the design spec). **Nothing is pushed, no repository exists, nothing is deployed, the domain is not registered.**
+- Next: going live, following `docs/LAUNCH.md`. Creating the GitHub repository and pushing need Dave's explicit instruction.
 - Dave hasn't written the Flat Out Futures article yet. Link it from the page when it exists.
 - The owner's steps are in `docs/LAUNCH.md`. Overview in `README.md`.
 - Data in `data/published/` was generated on 15 Dec 2026 (all three verdicts NO, jobs and hiring early warning Quiet). The labour force release on 17 Dec 2026 will be the first real change.
