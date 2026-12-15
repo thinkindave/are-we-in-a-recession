@@ -39,12 +39,6 @@ function segHitsBox(a: Pt, b: Pt, box: Box, pad: number): boolean {
   return true;
 }
 
-const cross = (o: Pt, a: Pt, b: Pt) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
-/** Do segments a-b and c-d cross? */
-function segsCross(a: Pt, b: Pt, c: Pt, d: Pt): boolean {
-  return cross(a, b, c) * cross(a, b, d) < 0 && cross(c, d, a) * cross(c, d, b) < 0;
-}
-
 const boxesHit = (a: Box, b: Box, pad: number) => a[0] < b[2] + pad && a[2] > b[0] - pad && a[1] < b[3] + pad && a[3] > b[1] - pad;
 
 interface Obstacles {
@@ -64,11 +58,11 @@ interface Spot {
   anchor: "start" | "end";
   box: Box;
   cost: number;
+  lift: number; // how far a threshold label stands off its line, 0 when it sits directly beside it
 }
 
 const textWidth = (text: string, bold: boolean) => text.length * FONT * (CHAR_W + (bold ? 0.05 : 0));
-const LINE = 13; // gap between the two lines of a wrapped label
-const boxAt = (x: number, y: number, anchor: "start" | "end", w: number, rows = 1): Box => [anchor === "end" ? x - w : x, y - FONT, anchor === "end" ? x : x + w, y + (rows - 1) * LINE + 4];
+const boxAt = (x: number, y: number, anchor: "start" | "end", w: number): Box => [anchor === "end" ? x - w : x, y - FONT, anchor === "end" ? x : x + w, y + 4];
 
 /** Candidate spots round a data point, nearest first. Nothing is placed here; the caller takes the first that is clear. */
 function spotsNear(p: Pt, w: number, maxY: number, minY: number): Spot[] {
@@ -78,7 +72,7 @@ function spotsNear(p: Pt, w: number, maxY: number, minY: number): Spot[] {
     if (box[0] < 2 || box[2] > W - 2 || box[1] < minY || box[3] > maxY) return;
     const dx = Math.max(box[0] - p.x, 0, p.x - box[2]);
     const dy = Math.max(box[1] - p.y, 0, p.y - box[3]);
-    out.push({ x, y, anchor, box, cost: Math.hypot(dx, dy) + 0.02 * Math.abs(y - p.y) });
+    out.push({ x, y, anchor, box, cost: Math.hypot(dx, dy) + 0.02 * Math.abs(y - p.y), lift: 0 });
   };
   for (let y = p.y - 64; y <= p.y + 64; y += 3) {
     for (let r = -170; r <= 4; r += 5) consider(p.x + r + 5, y, "end"); // label ends at or before the point
@@ -88,49 +82,24 @@ function spotsNear(p: Pt, w: number, maxY: number, minY: number): Spot[] {
 }
 
 /** Spots for a threshold label: along the line from the left, above it, then below. */
-function spotsBeside(lineY: number, w: number, rows: number, left: number, right: number, minY: number, maxY: number, others: number[] = []): Spot[] {
+function spotsBeside(lineY: number, w: number, left: number, right: number, minY: number, maxY: number): Spot[] {
   const out: Spot[] = [];
   const sides: [number, number][] = [[-6, 0], [FONT + 5, 6]]; // [baseline offset, extra cost]
   for (let step = 0; step <= 30; step++) {
     const lift = step * 3; // if the line itself is crowded, go a little further off it
     for (const [off, extra] of sides) {
-      const y = off < 0 ? lineY + off - (rows - 1) * LINE - lift : lineY + off + lift;
+      const y = off < 0 ? lineY + off - lift : lineY + off + lift;
       const xs: number[] = [];
       for (let x = left; x + w <= right + 0.5; x += 4) xs.push(x);
       for (let x = left - 4; x >= 2; x -= 4) xs.push(x);
       for (const x of xs) {
-        const box = boxAt(x, y, "start", w, rows);
+        const box = boxAt(x, y, "start", w);
         if (box[1] < minY || box[3] > maxY) continue;
-        if (others.some((y2) => y2 > Math.min(lineY, off < 0 ? box[1] : box[3]) && y2 < Math.max(lineY, off < 0 ? box[1] : box[3]))) continue; // would jump over another threshold
-        out.push({ x, y, anchor: "start", box, cost: lift * 4 + extra + Math.abs(x - left) * (x >= left ? 0.4 : 0.5) });
+        out.push({ x, y, anchor: "start", box, cost: lift * 4 + extra + Math.abs(x - left) * (x >= left ? 0.4 : 0.5), lift });
       }
     }
   }
   return out.sort((a, b) => a.cost - b.cost);
-}
-
-function firstClear(spots: Spot[], o: Obstacles, ignoreLine = -1): Spot | undefined {
-  return spots.find((s) => !clashes(s.box, o, ignoreLine));
-}
-
-/** One line, then (if that finds no clear room) the label cut in two at its dot or its middle space. */
-function wraps(text: string): string[][] {
-  const dot = text.indexOf(" · ");
-  const mid = text.indexOf(" ", Math.floor(text.length / 2) - 3);
-  const cut = dot > 0 ? dot + 2 : mid;
-  return cut > 0 && cut < text.length - 1 ? [[text], [text.slice(0, cut + 1), text.slice(cut + 1)]] : [[text]];
-}
-
-/** How many lines (other than its own) and boxes a leader from `p` to its label crosses. */
-function leaderCrossings(leader: [Pt, Pt] | null, o: Obstacles, own: number): number {
-  if (!leader) return 0;
-  const [a, b] = leader;
-  let n = 0;
-  o.lines.forEach((l, k) => {
-    if (k !== own && l.some((q, i) => i > 0 && segsCross(a, b, l[i - 1]!, q))) n++;
-  });
-  for (const bx of o.boxes) if (!(a.x >= bx[0] && a.x <= bx[2] && a.y >= bx[1] && a.y <= bx[3]) && segHitsBox(a, b, bx, 0)) n++;
-  return n;
 }
 
 interface Label {
@@ -138,14 +107,6 @@ interface Label {
   cls: string;
   bold: boolean;
   spot: Spot;
-  rows: string[]; // one line, or two when a long label had to be cut
-  leader: [Pt, Pt] | null;
-}
-
-/** A line from a point to the nearest edge of its label, when the label could not stay beside it. */
-function leaderFor(p: Pt, box: Box): [Pt, Pt] | null {
-  const q = { x: Math.min(Math.max(p.x, box[0]), box[2]), y: p.y < box[1] ? box[1] + 1 : p.y > box[3] ? box[3] - 4 : p.y };
-  return Math.hypot(q.x - p.x, q.y - p.y) > 12 ? [p, q] : null;
 }
 
 /* ---------- shared drawing ---------- */
@@ -220,7 +181,6 @@ interface Wanted {
   text: string;
   cls: string;
   at: Pt; // the point the label belongs to
-  own: number; // index of the line it names, whose crossing a leader may ignore; -1 for none
 }
 
 interface Scene {
@@ -253,67 +213,24 @@ function render(s: Scene): string {
   const minY = -34;
   const labels: Label[] = [];
 
+  // Threshold labels: directly above their own line, else directly below it. Only if neither is clear do they stand off
+  // the line, and failing that they sit near it with the white outline behind the text (steep data only).
   s.thresholds.forEach((t, k) => {
-    const options = wraps(t.text);
-    const others = s.thresholds.filter((_, j) => j !== k).map((u) => sy(u.value));
-    let rows = options[0]!;
-    let spot: Spot | undefined;
-    for (const jump of [false, true]) {
-      for (const opt of options) {
-        rows = opt;
-        const w = Math.max(...opt.map((r) => textWidth(r.trim(), false)));
-        spot = firstClear(spotsBeside(sy(t.value), w, opt.length, frame.left + 6, x1, minY, plotH, jump ? [] : others), o, lineObstacles.length + k);
-        if (spot) break;
-      }
-      if (spot) break;
-    }
-    if (!spot) {
-      rows = options.at(-1)!; // nowhere is clear: take the shortest form beside its line
-      spot = spotsBeside(sy(t.value), Math.max(...rows.map((r) => textWidth(r.trim(), false))), rows.length, frame.left + 6, x1, minY, plotH)[0]!;
-    }
-    // A label that had to stand off its line gets a thin leader down to it, at the x where that crosses fewest lines.
-    const lineY = sy(t.value);
-    const above = spot.box[3] < lineY;
-    const dist = above ? lineY - spot.box[3] : spot.box[1] - lineY;
-    let leader: [Pt, Pt] | null = null;
-    if (dist > 8) {
-      let best = Infinity;
-      let pick: [Pt, Pt] | null = null;
-      for (let x = spot.box[0] + 6; x <= spot.box[2] - 6; x += 6) {
-        const cand: [Pt, Pt] = [{ x, y: lineY }, { x, y: above ? spot.box[3] : spot.box[1] }];
-        const n = leaderCrossings(cand, o, lineObstacles.length + k);
-        if (n < best) {
-          best = n;
-          pick = cand;
-        }
-      }
-      // Across another label is worse than no leader at all: the label carries its own number.
-      const crossesLabel = pick !== null && o.boxes.some((bx) => segHitsBox(pick![0], pick![1], bx, 0) && !(bx[0] === spot.box[0] && bx[1] === spot.box[1]));
-      leader = crossesLabel ? null : pick;
-    }
+    const spots = spotsBeside(sy(t.value), textWidth(t.text, false), frame.left + 6, x1, minY, plotH);
+    const own = lineObstacles.length + k;
+    const spot =
+      spots.find((c) => c.lift === 0 && !clashes(c.box, o, own)) ??
+      spots.find((c) => !clashes(c.box, o, own)) ??
+      spots.find((c) => !o.boxes.some((b) => boxesHit(c.box, b, 1))) ??
+      spots[0]!;
     o.boxes.push(spot.box);
-    if (leader) o.lines.push(leader);
-    labels.push({ text: t.text, cls: "threshold-label", bold: false, spot, rows, leader });
+    labels.push({ text: t.text, cls: "threshold-label", bold: false, spot });
   });
   for (const want of s.wanted) {
-    const bold = want.cls === "latest";
-    const spots = spotsNear(want.at, textWidth(want.text, bold), plotH, minY);
-    const free = spots.filter((c) => !clashes(c.box, o));
-    // Of the free spots, the one that is nearest once each line its leader would cross counts as 30 px; if none is free, the nearest at all, rather than drop the label.
-    let best = Infinity;
-    let spot = spots[0]!;
-    for (const c of free) {
-      const lead = leaderFor(want.at, c.box);
-      const cost = c.cost + 30 * leaderCrossings(lead, o, want.own);
-      if (cost < best) {
-        best = cost;
-        spot = c;
-      }
-    }
-    const leader = leaderFor(want.at, spot.box);
+    const spots = spotsNear(want.at, textWidth(want.text, true), plotH, minY);
+    const spot = spots.find((c) => !clashes(c.box, o)) ?? spots[0]!; // nowhere is clear: keep the nearest rather than drop the label
     o.boxes.push(spot.box);
-    if (leader) o.lines.push(leader);
-    labels.push({ text: want.text, cls: want.cls, bold, spot, rows: [want.text], leader });
+    labels.push({ text: want.text, cls: want.cls, bold: true, spot });
   }
 
   const reachUp = Math.max(0, ...labels.map((l) => -l.spot.box[1]));
@@ -341,9 +258,8 @@ function render(s: Scene): string {
   if (s.points) out.push(s.points.replace(/__DY__(-?[\d.]+)/g, (_m, v) => Y(Number(v))));
 
   for (const l of labels) {
-    if (l.leader) out.push(`<line class="leader" x1="${n2(l.leader[0].x)}" y1="${Y(l.leader[0].y)}" x2="${n2(l.leader[1].x)}" y2="${Y(l.leader[1].y)}" stroke-width="1" style="stroke:var(--muted)"/>`);
     out.push(
-      `<text class="line-label ${l.cls}" x="${n2(l.spot.x)}" y="${Y(l.spot.y)}" text-anchor="${l.spot.anchor}" font-size="${FONT}" stroke-width="3" stroke-linejoin="round" paint-order="stroke" style="fill:${l.bold ? "var(--ink)" : "var(--text-secondary)"};stroke:var(--ground)"${l.bold ? ' font-weight="600"' : ""}>${l.rows.length === 1 ? esc(l.text) : l.rows.map((r, k) => `<tspan x="${n2(l.spot.x)}" dy="${k === 0 ? 0 : LINE}">${esc(r)}</tspan>`).join("")}</text>`,
+      `<text class="line-label ${l.cls}" x="${n2(l.spot.x)}" y="${Y(l.spot.y)}" text-anchor="${l.spot.anchor}" font-size="${FONT}" stroke-width="3" stroke-linejoin="round" paint-order="stroke" style="fill:${l.bold ? "var(--ink)" : "var(--text-secondary)"};stroke:var(--ground)"${l.bold ? ' font-weight="600"' : ""}>${esc(l.text)}</text>`,
     );
   }
   out.push("</svg>");
@@ -398,20 +314,14 @@ export function sahmChart(data: SahmData): string {
     if (paths[k].length) lines.push({ cls: `path ${k}`, pts: [lastPt, ...paths[k].map((p) => at(p.period, p.value))], colour: look[k].colour, width: 2, dash: look[k].dash });
   }
 
-  const wanted: Wanted[] = [{ text: `${monthOf(last.period)} ${last.value.toFixed(2)}`, cls: "latest", at: lastPt, own: 0 }];
+  const wanted: Wanted[] = [{ text: `${monthOf(last.period)} ${last.value.toFixed(2)}`, cls: "latest", at: lastPt }];
   const dots: Scene["dots"] = [{ cls: "latest", at: lastPt, r: 4.5, fill: "var(--ink)" }];
   let range: Scene["range"];
   if (forecast) {
     const f = at(forecast.month, forecast.value);
     dots.push({ cls: "forecast", at: f, r: 4.5, fill: "var(--forecast)" });
     range = { x: f.x, y0: sy(forecast.valueHigh), y1: sy(forecast.valueLow) };
-    wanted.push({ text: `${monthOf(forecast.month)} forecast`, cls: "forecast", at: f, own: -1 });
   }
-  const endOf = (k: "rba" | "flat" | "rising") => at(paths[k].at(-1)!.period, paths[k].at(-1)!.value);
-  const own = (k: string) => lines.findIndex((l) => l.cls === `path ${k}`);
-  if (paths.rba.length) wanted.push({ text: "RBA forecast", cls: "path-label", at: endOf("rba"), own: own("rba") });
-  if (paths.flat.length) wanted.push({ text: `Stays at ${paths.flat[0]!.rate.toFixed(1)}%`, cls: "path-label", at: endOf("flat"), own: own("flat") });
-  if (paths.rising.length) wanted.push({ text: "Rises 0.1 a month", cls: "path-label", at: endOf("rising"), own: own("rising") });
 
   const xLabels: Scene["xLabels"] = [];
   for (let m = m0; m <= m1; m++) if (m % 12 === 0) xLabels.push({ x: sx(m), text: String(m / 12) });
@@ -467,7 +377,7 @@ export function jobsChart(data: Charts["jobs"]): string {
   const title = `Combined jobs and hiring indicator, daily, since ${MONTH_NAMES[fm - 1]} ${fy}`;
 
   const values = rows.flatMap((r) => [r.combined, r.unemployment, r.ads]).concat(data.threshold, data.usReference);
-  const frame = frameFor(values, 240);
+  const frame = frameFor(values, 300);
   const d0 = dayIndex(rows[0]!.date);
   const d1 = Math.max(dayIndex(rows.at(-1)!.date), d0 + 1);
   const x1 = W - RIGHT;
@@ -477,23 +387,16 @@ export function jobsChart(data: Charts["jobs"]): string {
   const all = { combined: series("combined"), unemployment: series("unemployment"), ads: series("ads") };
 
   const lines: LineSpec[] = [
-    { cls: "ads", pts: thin(all.ads, 3), colour: "var(--data)", width: 1.5 },
+    // combined is the lower of the two, so it is drawn thick underneath and job ads thin on top: both show where they overlap
+    { cls: "combined", pts: thin(all.combined, 3), colour: "var(--ink)", width: 4 },
     { cls: "unemployment", pts: thin(all.unemployment, 3), colour: "var(--muted)", width: 1.5 },
-    { cls: "combined", pts: thin(all.combined, 3), colour: "var(--ink)", width: 2.75 },
+    { cls: "ads", pts: thin(all.ads, 3), colour: "var(--data)", width: 1.5 },
   ];
   const end = (k: keyof typeof all) => all[k].at(-1)!;
   const lastRow = rows.at(-1)!;
   const [ly, lm, ld] = dateParts(lastRow.date);
-  // Combined and job ads often share a stretch of line, so each is named where it can be told apart:
-  // combined at its highest point in the last third or so, job ads where it lifts furthest above combined (its end if it never does).
-  const late = all.combined.filter((p) => p.x >= frame.left + 0.55 * (x1 - frame.left));
-  const high = late.reduce((a, b) => (b.y < a.y ? b : a), end("combined"));
-  const apart = all.ads.reduce((a, b, i) => (all.combined[i]!.y - b.y > a.gap ? { gap: all.combined[i]!.y - b.y, p: b } : a), { gap: 3, p: end("ads") }).p;
   const wanted: Wanted[] = [
-    { text: `${ld} ${MONTHS[lm - 1]} ${lastRow.combined.toFixed(2)}`, cls: "latest", at: end("combined"), own: 2 },
-    { text: "Unemployment", cls: "path-label", at: end("unemployment"), own: 1 },
-    { text: "Combined", cls: "path-label", at: high, own: 2 },
-    { text: "Job ads", cls: "path-label", at: apart, own: 0 },
+    { text: `${ld} ${MONTHS[lm - 1]} ${lastRow.combined.toFixed(2)}`, cls: "latest", at: end("combined") },
   ];
 
   const xLabels: Scene["xLabels"] = [];
@@ -528,4 +431,45 @@ export function jobsChart(data: Charts["jobs"]): string {
     xLabels,
     points: `<g class="points" fill="transparent">${hit.join("")}</g>`,
   });
+}
+
+/* ---------- Keys: HTML lists to sit above the charts; the panel task adds the CSS ---------- */
+
+const SAMPLE_W = 36;
+const SAMPLE_H = 14;
+
+function sample(inner: string): string {
+  return `<svg class="key-sample" width="${SAMPLE_W}" height="${SAMPLE_H}" viewBox="0 0 ${SAMPLE_W} ${SAMPLE_H}" aria-hidden="true" focusable="false">${inner}</svg>`;
+}
+const keyLine = (colour: string, width: number, dash?: string) =>
+  sample(`<line x1="1" y1="${SAMPLE_H / 2}" x2="${SAMPLE_W - 1}" y2="${SAMPLE_H / 2}" stroke="${colour}" stroke-width="${width}"${dash ? ` stroke-dasharray="${dash}"` : ""}/>`);
+const keyItem = (svg: string, text: string) => `<li>${svg}<span>${esc(text)}</span></li>`;
+
+/** The key for the Sahm chart. Items whose data is missing are left out. */
+export function sahmKey(data: SahmData): string {
+  const paths = { rba: data.paths?.rba ?? [], flat: data.paths?.flat ?? [], rising: data.paths?.rising ?? [] };
+  const items = [keyItem(keyLine("var(--ink)", 2.5), "Actual")];
+  if (paths.rba.length) items.push(keyItem(keyLine("var(--data)", 2, "7 3"), "If the RBA forecast holds"));
+  if (paths.flat.length) items.push(keyItem(keyLine("var(--muted)", 2, "1.5 3.5"), `If unemployment stays at ${paths.flat[0]!.rate.toFixed(1)}%`));
+  if (paths.rising.length) items.push(keyItem(keyLine("var(--text-secondary)", 2, "10 3 2 3"), "If it rises 0.1 a month"));
+  if (data.forecast) {
+    const month = MONTH_NAMES[Number(data.forecast.month.split("-")[1]) - 1] ?? data.forecast.month;
+    const mid = SAMPLE_W / 2;
+    items.push(
+      keyItem(
+        sample(`<line x1="${mid}" y1="0.5" x2="${mid}" y2="${SAMPLE_H - 0.5}" stroke="var(--forecast)" stroke-width="4"/><circle cx="${mid}" cy="${SAMPLE_H / 2}" r="3.5" fill="var(--forecast)" stroke="var(--ground)" stroke-width="1.5"/>`),
+        `Our ${month} forecast, 80% range`,
+      ),
+    );
+  }
+  return `<ul class="chart-key">${items.join("")}</ul>`;
+}
+
+/** The key for the jobs-and-hiring chart. */
+export function jobsKey(_data?: Charts["jobs"]): string {
+  return `<ul class="chart-key">${[
+    keyItem(keyLine("var(--ink)", 4), "Combined (the lower of the two)"),
+    keyItem(keyLine("var(--muted)", 1.5), "Unemployment"),
+    keyItem(keyLine("var(--data)", 1.5), "Job ads"),
+  ].join("")}</ul>`;
 }
