@@ -1,5 +1,6 @@
 """Write the site's fixtures to site/fixtures/{live,yes,warning,disagree}.
 
+`changelog-long` (kept by hand, with a long changelog.json) gets every other file from `live`.
 `live` is the pipeline's output for tests/fixtures/2026-12-15 at 2026-12-15T06:00:00Z. The other three change
 verdicts.json only; every other file is copied from `live`, so the fixtures cannot drift from the real shapes.
 Run: .venv/bin/python scripts/make_fixtures.py
@@ -77,10 +78,10 @@ def main():
     files = live_files()
     live = json.loads(files["verdicts.json"])
     variants = {"live": None, "yes": make_yes, "warning": make_warning, "disagree": make_disagree}
-    if OUT.exists():
-        shutil.rmtree(OUT)
     for name, change in variants.items():
         folder = OUT / name
+        if folder.exists():
+            shutil.rmtree(folder)
         folder.mkdir(parents=True)
         for filename, text in files.items():
             if filename in ("verdicts.json", "history.json"):
@@ -92,6 +93,11 @@ def main():
         (folder / "verdicts.json").write_text(files["verdicts.json"] if not change else dump(verdicts),
                                               encoding="utf-8")
         (folder / "history.json").write_text(files["history.json"], encoding="utf-8")
+    long_log = OUT / "changelog-long"
+    if long_log.exists():
+        for filename in files:
+            if filename != "changelog.json":
+                (long_log / filename).write_text(files[filename], encoding="utf-8")
     print("wrote", ", ".join(variants), "to", OUT)
 
 

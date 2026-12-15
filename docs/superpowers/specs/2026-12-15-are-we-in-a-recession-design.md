@@ -135,6 +135,8 @@ Track record to print, using quarterly vacancies since 1979:
 
 As the spec. These appear only in the Sahm panel, dashed and labelled. The forecast for November, made on 15 December 2026, is 4.9% (4.7–5.1%). It is the first changelog entry, with its result added after the 17 December release. November needs 5.2% to reach 0.75.
 
+**RBA path rule (changed 16 December after code review).** The RBA path takes the RBA's quarterly average rate for each quarter and spreads it over the months of that quarter that have no data yet. If the quarter now in progress has fewer than two months left without data (the latest month is the second of its quarter), those months hold the latest actual rate and the RBA's path starts the following quarter. With two or three months left the path starts at the next month as before. The path stops at the last quarter in the RBA's file; it is not extended by repeating the last value, so it may be shorter than the other paths, or empty. The forecast the page shows is the one logged in the changelog, when there is one.
+
 ### Track records
 
 Sahm history comes from the data, not typed text:

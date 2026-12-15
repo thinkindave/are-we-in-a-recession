@@ -117,8 +117,55 @@ describe("loadSite", () => {
     ["gdp staleAfter", (v: any) => (v.sources.gdp.staleAfter = ""), "verdicts.json: sources.gdp.staleAfter is not a date"],
     ["job_ads staleAfter", (v: any) => (v.sources.job_ads.staleAfter = "25/12/2026"), "verdicts.json: sources.job_ads.staleAfter is not a date"],
     ["nextRelease", (v: any) => (v.sources.labour.nextRelease = "Thursday"), "verdicts.json: sources.labour.nextRelease is not a date"],
+    ["gdp_per_person staleAfter", (v: any) => (v.sources.gdp_per_person.staleAfter = "soon"), "verdicts.json: sources.gdp_per_person.staleAfter is not a date"],
+    ["gdp_per_person nextRelease", (v: any) => (v.sources.gdp_per_person.nextRelease = "March"), "verdicts.json: sources.gdp_per_person.nextRelease is not a date"],
+    ["dataUpdatedAt", (v: any) => (v.dataUpdatedAt = "recently"), "verdicts.json: dataUpdatedAt is not a date"],
+    ["dataUpdatedAt after generatedAt", (v: any) => (v.dataUpdatedAt = "2026-12-16T00:00:00Z"), "verdicts.json: dataUpdatedAt is after generatedAt"],
   ])("rejects an unparseable %s", (_name, edit, message) => {
     expect(() => loadSite(copyOf("live", edit))).toThrow(message);
+  });
+
+  it("needs the new verdicts fields", () => {
+    expect(() => loadSite(copyOf("live", (v) => delete v.dataUpdatedAt))).toThrow("verdicts.json: dataUpdatedAt is missing");
+    expect(() => loadSite(copyOf("live", (v) => delete v.sources.gdp_per_person))).toThrow("verdicts.json: sources.gdp_per_person is missing");
+  });
+
+  it("gives the per-capita verdict its own source", () => {
+    const site = loadSite(join(FIXTURES, "live"));
+    expect(site.verdicts.verdicts.map((v) => v.source)).toEqual(["gdp", "gdp_per_person", "labour"]);
+    expect(() => loadSite(copyOf("live", (v) => (v.verdicts[1].source = "gdp")))).toThrow('verdicts[1].source is "gdp" but must be "gdp_per_person"');
+  });
+
+  it("accepts a dataUpdatedAt equal to generatedAt", () => {
+    expect(() => loadSite(copyOf("live", (v) => (v.dataUpdatedAt = v.generatedAt)))).not.toThrow();
+  });
+
+  describe("charts.json forecast fields", () => {
+    function withCharts(edit: (charts: any) => void): string {
+      const dir = copyOf("live");
+      const file = join(dir, "charts.json");
+      const charts = JSON.parse(readFileSync(file, "utf-8"));
+      edit(charts);
+      writeFileSync(file, JSON.stringify(charts));
+      return dir;
+    }
+    it("reads rbaPublished and loggedAt", () => {
+      const site = loadSite(join(FIXTURES, "live"));
+      expect(site.charts.sahm.rbaPublished).toBe("2026-11");
+      expect(site.charts.sahm.forecast.loggedAt).toBe("2026-12-15T06:00:00Z");
+    });
+    it("accepts a null loggedAt and an empty RBA path", () => {
+      expect(() => loadSite(withCharts((c) => { c.sahm.forecast.loggedAt = null; c.sahm.paths.rba = []; }))).not.toThrow();
+    });
+    it.each([
+      ["rbaPublished missing", (c: any) => delete c.sahm.rbaPublished, "charts.json: sahm.rbaPublished is missing"],
+      ["rbaPublished not a month", (c: any) => (c.sahm.rbaPublished = "November"), "charts.json: sahm.rbaPublished is not a month"],
+      ["rbaPublished impossible month", (c: any) => (c.sahm.rbaPublished = "2026-13"), "charts.json: sahm.rbaPublished is not a month"],
+      ["loggedAt missing", (c: any) => delete c.sahm.forecast.loggedAt, "charts.json: sahm.forecast.loggedAt is missing"],
+      ["loggedAt not a date", (c: any) => (c.sahm.forecast.loggedAt = "Tuesday"), "charts.json: sahm.forecast.loggedAt is not a date"],
+    ])("rejects %s", (_name, edit, message) => {
+      expect(() => loadSite(withCharts(edit))).toThrow(message);
+    });
   });
 
   it("accepts a null nextRelease", () => {

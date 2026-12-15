@@ -11,7 +11,8 @@ export interface GdpVerdict {
   reading: number;
   falls: number;
   progress: number;
-  source: "gdp";
+  /** Each GDP measure has its own source record, since the two series can end in different quarters. */
+  source: "gdp" | "gdp_per_person";
 }
 
 export interface SahmVerdict {
@@ -49,11 +50,13 @@ export interface SourceInfo {
 
 export interface Verdicts {
   generatedAt: string;
+  /** The last time the data behind a verdict changed (GDP, GDP per person, unemployment). Never after generatedAt. */
+  dataUpdatedAt: string;
   yesCount: number;
   totalCount: 3;
   verdicts: [GdpVerdict, GdpVerdict, SahmVerdict];
   warnings: [JobsWarning];
-  sources: { gdp: SourceInfo; labour: SourceInfo; job_ads: SourceInfo };
+  sources: { gdp: SourceInfo; gdp_per_person: SourceInfo; labour: SourceInfo; job_ads: SourceInfo };
 }
 
 export interface PeriodPoint {
@@ -73,8 +76,12 @@ export interface Charts {
     points: PeriodPoint[];
     threshold: number;
     usReference: number;
+    /** The month ("YYYY-MM") of the RBA forecast file the paths come from. */
+    rbaPublished: string;
     forecast: {
       month: string;
+      /** When the forecast was logged in the changelog, or null if it never was. */
+      loggedAt: string | null;
       rate: number;
       rateLow: number;
       rateHigh: number;
@@ -82,6 +89,7 @@ export interface Charts {
       valueLow: number;
       valueHigh: number;
     };
+    /** The RBA path stops at the last quarter the RBA forecast, so it may be empty. */
     paths: { rba: PathPoint[]; flat: PathPoint[]; rising: PathPoint[] };
   };
   jobs: {
@@ -195,6 +203,7 @@ function each(file: string, parent: unknown, path: string, key: string, spec: Re
 }
 
 const IDS = ["technical", "per-capita", "sahm"];
+const SOURCE_OF: Record<string, string> = { technical: "gdp", "per-capita": "gdp_per_person", sahm: "labour" };
 const SOURCE = { latest: "string", nextRelease: "string?", nextPeriod: "string?", staleAfter: "string" } as const;
 
 /** The page's stale warning and banner are driven by these dates, so a bad one must stop the build. */
@@ -211,9 +220,11 @@ function checkDate(file: string, path: string, value: unknown): void {
 function checkVerdicts(raw: unknown): Verdicts {
   const f = "verdicts.json";
   field(f, { root: raw }, "", "root", "object");
-  fields(f, raw, "", { generatedAt: "string", yesCount: "integer", totalCount: "integer" });
+  fields(f, raw, "", { generatedAt: "string", dataUpdatedAt: "string", yesCount: "integer", totalCount: "integer" });
   const doc = raw as any;
   checkDate(f, "generatedAt", doc.generatedAt);
+  checkDate(f, "dataUpdatedAt", doc.dataUpdatedAt);
+  if (Date.parse(doc.dataUpdatedAt) > Date.parse(doc.generatedAt)) fail(f, "dataUpdatedAt", "is after generatedAt");
   if (doc.totalCount !== 3) fail(f, "totalCount", `is ${doc.totalCount} but must be 3`);
 
   const list = field(f, doc, "", "verdicts", "array") as any[];
@@ -223,6 +234,8 @@ function checkVerdicts(raw: unknown): Verdicts {
     fields(f, list[i], here, { id: "string", verdict: "string", period: "string", reading: "number", progress: "number", source: "string" });
     if (list[i].id !== id) fail(f, `${here}.id`, `is "${list[i].id}" but must be "${id}"`);
     if (list[i].verdict !== "YES" && list[i].verdict !== "NO") fail(f, `${here}.verdict`, `is "${list[i].verdict}" but must be YES or NO`);
+    const source = SOURCE_OF[id];
+    if (list[i].source !== source) fail(f, `${here}.source`, `is "${list[i].source}" but must be "${source}"`);
     if (id === "sahm") {
       fields(f, list[i], here, { threshold: "number", rate: "number", lowRate: "number", lowMonth: "string", rateNeeded: "number" });
     } else {
@@ -243,7 +256,7 @@ function checkVerdicts(raw: unknown): Verdicts {
   if (warnings[0].state !== "Warning" && warnings[0].state !== "Quiet") fail(f, "warnings[0].state", `is "${warnings[0].state}" but must be Warning or Quiet`);
 
   field(f, doc, "", "sources", "object");
-  for (const name of ["gdp", "labour", "job_ads"]) {
+  for (const name of ["gdp", "gdp_per_person", "labour", "job_ads"]) {
     field(f, doc.sources, "sources", name, "object");
     fields(f, doc.sources[name], `sources.${name}`, SOURCE);
     checkDate(f, `sources.${name}.staleAfter`, doc.sources[name].staleAfter);
@@ -262,9 +275,11 @@ function checkCharts(doc: any): Charts {
   field(f, doc, "", "sahm", "object");
   const s = doc.sahm;
   each(f, s, "sahm", "points", { period: "string", value: "number" });
-  fields(f, s, "sahm", { threshold: "number", usReference: "number" });
+  fields(f, s, "sahm", { threshold: "number", usReference: "number", rbaPublished: "string" });
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(s.rbaPublished)) fail(f, "sahm.rbaPublished", `is not a month (got ${JSON.stringify(s.rbaPublished)})`);
   field(f, s, "sahm", "forecast", "object");
-  fields(f, s.forecast, "sahm.forecast", { month: "string", rate: "number", rateLow: "number", rateHigh: "number", value: "number", valueLow: "number", valueHigh: "number" });
+  fields(f, s.forecast, "sahm.forecast", { loggedAt: "string?", month: "string", rate: "number", rateLow: "number", rateHigh: "number", value: "number", valueLow: "number", valueHigh: "number" });
+  if (s.forecast.loggedAt !== null) checkDate(f, "sahm.forecast.loggedAt", s.forecast.loggedAt);
   field(f, s, "sahm", "paths", "object");
   for (const name of ["rba", "flat", "rising"]) each(f, s.paths, "sahm.paths", name, { period: "string", rate: "number", value: "number" });
   field(f, doc, "", "jobs", "object");

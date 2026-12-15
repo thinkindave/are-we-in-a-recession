@@ -324,11 +324,13 @@
   ],
   "threshold": 0.75,
   "usReference": 0.5,
+  "rbaPublished": "2026-11",
   "forecast": {
    "month": "2026-11",
    "rate": 4.9,
    "rateLow": 4.7,
    "rateHigh": 5.1,
+   "loggedAt": "2026-12-15T06:00:00Z",
    "value": 0.6667,
    "valueLow": 0.6,
    "valueHigh": 0.7333

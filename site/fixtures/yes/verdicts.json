@@ -1,5 +1,6 @@
 {
  "generatedAt": "2026-12-15T06:00:00Z",
+ "dataUpdatedAt": "2026-12-15T06:00:00Z",
  "yesCount": 3,
  "totalCount": 3,
  "verdicts": [
@@ -19,7 +20,7 @@
    "reading": -0.5,
    "falls": 2,
    "progress": 1,
-   "source": "gdp"
+   "source": "gdp_per_person"
   },
   {
    "id": "sahm",
@@ -50,6 +51,12 @@
  ],
  "sources": {
   "gdp": {
+   "latest": "2026-09",
+   "nextRelease": "2027-03-03T00:30:00Z",
+   "nextPeriod": "2026-12",
+   "staleAfter": "2027-03-10T00:30:00Z"
+  },
+  "gdp_per_person": {
    "latest": "2026-09",
    "nextRelease": "2027-03-03T00:30:00Z",
    "nextPeriod": "2026-12",

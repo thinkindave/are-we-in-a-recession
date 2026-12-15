@@ -163,11 +163,11 @@ export function daysLate(now: Date, source: { staleAfter?: string | undefined })
 
 const plural = (n: number): string => `${n} ${n === 1 ? "day" : "days"}`;
 
-export type SourceKind = "labour" | "gdp" | "job_ads";
+export type SourceKind = "labour" | "gdp" | "gdp_per_person" | "job_ads";
 
 function lastGood(kind: SourceKind, latest: string): string {
   if (kind === "labour") return periodMonth(latest);
-  if (kind === "gdp") return periodQuarter(latest);
+  if (kind === "gdp" || kind === "gdp_per_person") return periodQuarter(latest);
   const [, m, d] = latest.split("-");
   return `${Number(d)} ${MONTHS[Number(m) - 1]!.slice(0, 3)}`;
 }

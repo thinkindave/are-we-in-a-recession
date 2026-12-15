@@ -146,7 +146,7 @@ export function meaningLine(m: Measure): string {
 
 export function dataLine(m: Measure, site: SiteData): string {
   if (m.id === "jobs-hiring") return `Data to ${day(m.asOf, false)} · usually updated weekly`;
-  const source = m.id === "sahm" ? site.verdicts.sources.labour : site.verdicts.sources.gdp;
+  const source = site.verdicts.sources[m.source];
   const { y, m: mo } = month(m.period);
   const head = m.id === "sahm" ? `${LONG[mo - 1]} data` : `${SHORT[mo - 1]} quarter data`;
   if (!source.nextRelease) return head;

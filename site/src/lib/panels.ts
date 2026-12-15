@@ -109,7 +109,7 @@ const source = (...parts: Part[]): Source => ({ parts, text: parts.map((p) => (t
 
 /** Name, link and latest period for each series a panel uses. Fallbacks are named, since the data does not record which provider was used. */
 export function sourceList(m: Measure, site: SiteData): Source[] {
-  const { gdp, labour, job_ads } = site.verdicts.sources;
+  const { gdp, gdp_per_person, labour, job_ads } = site.verdicts.sources;
   switch (m.id) {
     case "technical":
       return [
@@ -117,7 +117,7 @@ export function sourceList(m: Measure, site: SiteData): Source[] {
         source("If the ABS can't be reached we use the same series from the ", { text: "RBA statistical tables (H1)", href: RBA }, "."),
       ];
     case "per-capita":
-      return [source({ text: "ABS Australian National Accounts", href: ABS_ANA }, `, latest data ${quarterName(gdp.latest)}.`)];
+      return [source({ text: "ABS Australian National Accounts", href: ABS_ANA }, `, latest data ${quarterName(gdp_per_person.latest)}.`)];
     case "sahm":
       return [
         source({ text: "ABS Labour Force", href: ABS_LF }, `, latest data ${monthName(labour.latest)}.`),
