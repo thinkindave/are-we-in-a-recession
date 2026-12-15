@@ -94,6 +94,12 @@ test("a warning shows Warning and leaves the count at 0 of 3", async ({ page }) 
   await expect(page.locator("[data-verdict]")).toHaveText(["NO", "NO", "NO"]);
 });
 
+test("the early warning meter is never YES red", async ({ page }) => {
+  await page.goto("/");
+  const fill = page.getByTestId("early-warning").locator(".meter .fill");
+  await expect(fill).toHaveCSS("background-color", fixture() === "warning" ? "rgb(161, 92, 0)" : "rgb(58, 65, 74)");
+});
+
 test("disagreeing measures say so, and only then", async ({ page }) => {
   await page.goto("/");
   const sentence = page.getByText(DISAGREE, { exact: true });
