@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { loadSite, type Charts } from "../src/lib/data";
 import { jobsChart, jobsKey, sahmChart, sahmKey } from "../src/lib/charts/lines";
 
-const charts = loadSite(resolve(__dirname, "..", "..", "data", "published")).charts;
+const charts = loadSite(resolve(__dirname, "..", "fixtures", "live")).charts;
 const sahm = sahmChart(charts.sahm);
 const jobs = jobsChart(charts.jobs);
 

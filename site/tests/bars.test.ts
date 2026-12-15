@@ -4,7 +4,7 @@ import { loadSite } from "../src/lib/data";
 import { barChart, formatLabel, type BarPoint } from "../src/lib/charts/bars";
 import { linear, sharedDomain, ticks } from "../src/lib/charts/scale";
 
-const charts = loadSite(resolve(__dirname, "..", "..", "data", "published")).charts;
+const charts = loadSite(resolve(__dirname, "..", "fixtures", "live")).charts;
 const domain = sharedDomain(charts.technical.points, charts.perCapita.points);
 const tech = barChart({ points: charts.technical.points, domain, title: "Real GDP, change on previous quarter" });
 const pc = barChart({ points: charts.perCapita.points, domain, title: "Real GDP per person, change on previous quarter" });

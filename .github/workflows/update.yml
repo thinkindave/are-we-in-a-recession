@@ -1,0 +1,139 @@
+name: Update data
+
+# Downloads the official data, checks it, and commits it to main if it changed. A failure never commits bad data
+# and always ends with a red job, which GitHub emails to the repository owner.
+#   03:00 UTC daily            full run: always commits (keeps generatedAt fresh), fails on exit code 2
+#   00:30-02:45 UTC every 15m  polling runs on release days only: warn on exit code 2, skip generatedAt-only commits
+# The decisions live in scripts/update_decision.py, which is tested; this file only runs the steps.
+on:
+  schedule:
+    - cron: "0 3 * * *"
+    - cron: "30,45 0 * * *"
+    - cron: "*/15 1-2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# One run at a time. A run that is waiting is never cancelled in favour of a newer one, and neither is one in progress.
+concurrency:
+  group: data-update
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash  # GitHub runs this as: bash --noprofile --norc -eo pipefail
+
+jobs:
+  update:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0  # a rebase after a rejected push needs the history
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Run the pipeline
+        id: pipeline
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          SCHEDULE: ${{ github.event.schedule }}
+        run: |
+          kind=$(python scripts/update_decision.py kind "$EVENT_NAME" "$SCHEDULE")
+          args=()
+          if [ "$kind" = polling ]; then args+=(--only-release-days); fi
+          # Keep the exit code explicitly. 0 fine, 2 published but needs attention, 1 nothing published.
+          set +e
+          python -m pipeline.run "${args[@]}" 2> "$RUNNER_TEMP/pipeline.err"
+          code=$?
+          set -e
+          echo "kind=$kind" >> "$GITHUB_OUTPUT"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "Pipeline exit code $code ($kind run)."
+          if [ -s "$RUNNER_TEMP/pipeline.err" ]; then
+            echo "Pipeline messages:"
+            sed 's/^/    /' "$RUNNER_TEMP/pipeline.err"
+          fi
+
+      - name: Decide what to do
+        id: decide
+        env:
+          CODE: ${{ steps.pipeline.outputs.code }}
+          KIND: ${{ steps.pipeline.outputs.kind }}
+        run: |
+          change=$(python scripts/update_decision.py change .)
+          python scripts/update_decision.py decide "$CODE" "$KIND" "$change" >> "$GITHUB_OUTPUT"
+          echo "change=$change" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Data update: $KIND run, pipeline exit code $CODE"
+            echo
+            echo "Change to data/: $change"
+            if [ -s "$RUNNER_TEMP/pipeline.err" ]; then
+              echo
+              echo "Pipeline messages:"
+              echo
+              sed 's/^/    /' "$RUNNER_TEMP/pipeline.err"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          cat "$GITHUB_OUTPUT"
+
+      - name: Warn (release-day polling run needs attention)
+        if: steps.decide.outputs.warn == 'true'
+        run: echo "::warning title=Data update needs attention::The pipeline reported problems (exit code 2). The daily 03:00 UTC run will fail if they persist. See the job summary."
+
+      - name: Stop if nothing was published
+        if: steps.decide.outputs.fail_now == 'true'
+        env:
+          CODE: ${{ steps.pipeline.outputs.code }}
+        run: |
+          echo "::error title=Data update failed::The pipeline exited with code $CODE and nothing was committed. See the job summary."
+          exit 1
+
+      - name: Stage data/
+        if: steps.decide.outputs.proceed == 'true'
+        run: git add -A data  # only what the pipeline wrote; later steps cannot add to the commit
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.decide.outputs.proceed == 'true'
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+
+      - name: Install and build the site with the new data
+        if: steps.decide.outputs.proceed == 'true'
+        run: |
+          npm --prefix site ci
+          npm --prefix site run build
+          python scripts/update_decision.py check-build site/dist data/published
+
+      - name: Python and site unit tests
+        if: steps.decide.outputs.proceed == 'true'
+        run: |
+          python -m pip install pytest
+          python -m pytest
+          npm --prefix site test
+
+      - name: Commit and push to main
+        if: steps.decide.outputs.proceed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git diff --cached --quiet; then echo "Nothing staged."; exit 0; fi
+          git commit -m "data: update $(date -u '+%Y-%m-%d %H:%M') UTC"
+          if git push origin HEAD:main; then exit 0; fi
+          echo "::warning::Push rejected because main moved. Rebasing once and retrying."
+          git fetch origin main
+          git rebase origin/main
+          git push origin HEAD:main
+
+      - name: Fail so GitHub emails the owner (pipeline exit code 2)
+        if: steps.decide.outputs.fail_last == 'true'
+        run: |
+          echo "::error title=Data needs attention::The data was published, but the pipeline reported problems (exit code 2). See the job summary for the reasons."
+          exit 1

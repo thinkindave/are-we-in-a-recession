@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { loadSite } from "../src/lib/data";
 import { fallRuns, forecastLine, lastTimeLine, quarterName, ruleLine, sourceList, stateWord } from "../src/lib/panels";
 
-const site = loadSite(resolve(__dirname, "..", "..", "data", "published"));
+const site = loadSite(resolve(__dirname, "..", "fixtures", "live"));
 const [tech, perCap, sahm] = site.verdicts.verdicts;
 const jobs = site.verdicts.warnings[0];
 

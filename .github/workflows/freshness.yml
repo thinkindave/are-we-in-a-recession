@@ -1,0 +1,25 @@
+name: Freshness check
+
+# Emails the owner if the live site has not been refreshed for 36 hours. Off until the repository variable
+# SITE_LIVE is set to true (Settings > Secrets and variables > Actions > Variables). Manual runs always check.
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  check:
+    if: github.event_name == 'workflow_dispatch' || vars.SITE_LIVE == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check the live site
+        run: python3 scripts/check_fresh.py https://areweinarecession.au/status.json | tee -a "$GITHUB_STEP_SUMMARY"
