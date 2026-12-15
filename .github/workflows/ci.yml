@@ -18,7 +18,7 @@ defaults:
 
 jobs:
   python:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # the newest image GitHub still offers Python 3.9 on
     timeout-minutes: 15
     strategy:
       fail-fast: false
