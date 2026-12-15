@@ -1,0 +1,248 @@
+---
+import { barChart } from "../lib/charts/bars";
+import { jobsChart, jobsKey, sahmChart, sahmKey } from "../lib/charts/lines";
+import { sharedDomain } from "../lib/charts/scale";
+import type { SiteData } from "../lib/data";
+import { LOOK, colours } from "../lib/measures";
+import { forecastLine, formula, ruleLine, sourceList, stateWord } from "../lib/panels";
+import type { Measure } from "../lib/copy";
+import TrackRecord from "./TrackRecord.astro";
+
+interface Props {
+  site: SiteData;
+  measure: Measure;
+}
+const { site, measure } = Astro.props;
+const look = LOOK[measure.id];
+const { charts } = site;
+const gdp = measure.id === "technical" || measure.id === "per-capita";
+const domain = sharedDomain(charts.technical.points, charts.perCapita.points);
+
+let heading = "";
+let svg = "";
+let key = "";
+if (measure.id === "technical") {
+  heading = "Real GDP, change on previous quarter";
+  svg = barChart({ points: charts.technical.points, domain, title: heading });
+} else if (measure.id === "per-capita") {
+  heading = "Real GDP per person, change on previous quarter";
+  svg = barChart({ points: charts.perCapita.points, domain, title: heading });
+} else if (measure.id === "sahm") {
+  const since = charts.sahm.points[0]?.period.slice(0, 4);
+  heading = since ? `Sahm reading since ${since}, and where it could go` : "Sahm reading, and where it could go";
+  key = sahmKey(charts.sahm);
+  svg = sahmChart(charts.sahm);
+} else {
+  heading = "Combined jobs and hiring indicator, daily";
+  key = jobsKey(charts.jobs);
+  svg = jobsChart(charts.jobs);
+}
+
+const rule = ruleLine(measure, site);
+const extra =
+  gdp ? "We compare the published figures, not rounded growth rates, so even a tiny fall counts." : measure.id === "jobs-hiring" ? "This is an early warning. It isn't counted in the answer." : "";
+const sahm = measure.id === "sahm" ? measure : null;
+const forecast = sahm ? forecastLine(sahm, charts.sahm.forecast) : null;
+const why = sahm
+  ? `Why ${charts.sahm.threshold.toFixed(2)} and not the US ${charts.sahm.usReference.toFixed(2)}: RBA staff analysis found ${charts.sahm.usReference.toFixed(2)} gives too many false alarms in Australia. Both lines are shown.`
+  : "";
+const sources = sourceList(measure, site);
+---
+
+<details class="panel" id={look.anchor} style={colours(measure.id)}>
+  <summary>
+    <span class="chip" aria-hidden="true"></span>
+    <span class="title">{look.name}: how we got {stateWord(measure)}</span>
+    <span class="chevron" aria-hidden="true"></span>
+  </summary>
+  <div class="body">
+    <div class="chart" data-part="chart" class:list={{ wide: !gdp }}>
+      <h3>{heading}</h3>
+      {key && <Fragment set:html={key} />}
+      <div class="svg" class:list={{ narrow: gdp }}><Fragment set:html={svg} /></div>
+    </div>
+    <div class="how">
+      <p data-part="rule"><strong>The rule:</strong> {rule} {extra}</p>
+      <p class="formula" data-part="formula">
+        {formula(measure).map((line) => <span>{line}</span>)}
+      </p>
+      {measure.id === "technical" && <p class="aside">Last time: March and June quarters 2020.</p>}
+      {measure.id === "per-capita" && <p class="aside">Why it's here: population growth can keep total GDP rising while each person's share shrinks.</p>}
+      {sahm && <p class="aside">{why}</p>}
+      {forecast && <p class="aside">{forecast}</p>}
+    </div>
+    <div class="below">
+      <div data-part="record"><TrackRecord site={site} measure={measure} /></div>
+      <div data-part="sources">
+        <h3>Sources</h3>
+        <ul class="sources">
+          {
+            sources.map((s) => (
+              <li>
+                {s.parts.map((p) => (typeof p === "string" ? p : <a href={p.href}>{p.text}</a>))}
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+      <p data-part="csv">
+        <a class="csv" href={`/data/${look.anchor}.csv`} download={`${look.anchor}.csv`}>Download the data (CSV)</a>
+      </p>
+    </div>
+  </div>
+</details>
+
+<style>
+  .panel {
+    border-bottom: 1px solid var(--rule);
+  }
+  summary {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+    padding: 16px 0;
+    cursor: pointer;
+    list-style: none;
+    font-size: 18px;
+    font-weight: 600;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  .chip {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+    background: var(--bg);
+  }
+  .title {
+    flex: 1;
+    min-width: 0;
+  }
+  .chevron {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    margin-right: 4px;
+    border-right: 2px solid var(--muted);
+    border-bottom: 2px solid var(--muted);
+    transform: rotate(45deg);
+  }
+  details[open] .chevron {
+    transform: rotate(-135deg);
+  }
+  .body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px 40px;
+    padding: 0 0 36px;
+  }
+  .chart,
+  .how,
+  .below {
+    min-width: 0;
+  }
+  .below {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+  h3 {
+    margin: 0 0 8px;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  p {
+    margin: 0;
+  }
+  .svg.narrow {
+    max-width: 560px;
+  }
+  .chart {
+    max-width: 640px;
+  }
+  .how {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    font-size: 15px;
+    line-height: 1.55;
+  }
+  .formula {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 12px 14px;
+    background: var(--panel);
+    border-radius: var(--radius-control);
+    font-family: ui-monospace, Menlo, monospace;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
+  .aside {
+    color: var(--text-secondary);
+  }
+  .chart :global(.chart-key) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    margin: 0 0 10px;
+    padding: 0;
+    list-style: none;
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+  .chart :global(.chart-key li) {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+  }
+  .chart :global(.key-sample) {
+    flex: none;
+  }
+  .sources {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 14px;
+    color: var(--text-secondary);
+  }
+  .sources li {
+    line-height: 1.5;
+    padding: 4px 0;
+  }
+  .sources a {
+    display: inline-block;
+    min-height: 44px;
+    line-height: 44px;
+    color: var(--data);
+  }
+  .csv {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--data);
+  }
+  .csv {
+    font-size: 15px;
+    font-weight: 600;
+  }
+  @media (min-width: 900px) {
+    .body {
+      grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    }
+    .below {
+      grid-column: 1 / -1;
+    }
+    .chart {
+      max-width: none;
+    }
+    .chart.wide .svg,
+    .chart.wide :global(.chart-key) {
+      max-width: 640px;
+    }
+  }
+</style>

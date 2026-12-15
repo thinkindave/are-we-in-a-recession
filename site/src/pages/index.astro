@@ -4,6 +4,7 @@ import { loadSite } from "../lib/data";
 import EarlyWarnings from "../components/EarlyWarnings.astro";
 import Header from "../components/Header.astro";
 import Hero from "../components/Hero.astro";
+import Panel from "../components/Panel.astro";
 import VerdictCard from "../components/VerdictCard.astro";
 
 const site = loadSite();
@@ -29,7 +30,13 @@ const site = loadSite();
           <EarlyWarnings site={site} />
         </div>
       </div>
+      <section class="panels" aria-label="How each verdict is made">
+        {[...site.verdicts.verdicts, ...site.verdicts.warnings].map((measure) => <Panel site={site} measure={measure} />)}
+      </section>
     </main>
+    <script>
+      import "../scripts/panels";
+    </script>
   </body>
 </html>
 
@@ -44,6 +51,16 @@ const site = loadSite();
     padding: 0 32px;
     box-sizing: border-box;
   }
+  .panels {
+    max-width: var(--content-max);
+    margin: 56px auto 0;
+    padding: 0 32px 64px;
+    box-sizing: border-box;
+    border-top: 0;
+  }
+  .panels > :global(details:first-child) {
+    border-top: 1px solid var(--rule);
+  }
   .cards {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -56,8 +73,13 @@ const site = loadSite();
     }
   }
   @media (max-width: 559px) {
-    .inner {
-      padding: 0 16px;
+    .inner,
+    .panels {
+      padding-left: 16px;
+      padding-right: 16px;
+    }
+    .panels {
+      margin-top: 32px;
     }
     .cards {
       gap: 0;

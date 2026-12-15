@@ -310,9 +310,14 @@ function read(dir: string, file: string): unknown {
   }
 }
 
+/** The folder the build reads: `dir`, else $DATA_DIR, else ../data/published. */
+export function dataDir(dir?: string): string {
+  return resolve(dir ?? process.env.DATA_DIR ?? join(process.cwd(), "..", "data", "published"));
+}
+
 /** Reads the four published files from `dir`, else $DATA_DIR, else ../data/published, and checks them. */
 export function loadSite(dir?: string): SiteData {
-  const where = resolve(dir ?? process.env.DATA_DIR ?? join(process.cwd(), "..", "data", "published"));
+  const where = dataDir(dir);
   return {
     verdicts: checkVerdicts(read(where, "verdicts.json")),
     charts: checkCharts(read(where, "charts.json")),
