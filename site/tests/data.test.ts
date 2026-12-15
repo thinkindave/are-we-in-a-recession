@@ -77,4 +77,36 @@ describe("loadSite", () => {
     rmSync(join(dir, "charts.json"));
     expect(() => loadSite(dir)).toThrow(/charts\.json/);
   });
+
+  describe("changelog entries", () => {
+    const base = { at: "2026-12-15T06:00:00Z" };
+    const valid = [
+      { ...base, kind: "verdict", measure: "sahm", from: "NO", to: "YES", reading: 0.81, period: "2026-11" },
+      { ...base, kind: "warning", measure: "jobs-hiring", from: "Quiet", to: "Warning", reading: 0.41, period: "2026-12-04" },
+      { ...base, kind: "revision", measure: "technical", period: "2026-06", from: "NO", to: "YES" },
+      { ...base, kind: "forecast", measure: "sahm", month: "2026-11", mean: 4.9, low: 4.7, high: 5.1 },
+      { ...base, kind: "forecast-result", measure: "sahm", month: "2026-11", actual: 4.9, hit: true },
+    ];
+
+    function withChangelog(entries: unknown[]): string {
+      const dir = copyOf("live");
+      writeFileSync(join(dir, "changelog.json"), JSON.stringify(entries));
+      return dir;
+    }
+
+    it("loads one valid entry of each kind", () => {
+      expect(loadSite(withChangelog(valid)).changelog).toHaveLength(5);
+    });
+
+    it("names the field when a forecast has no mean", () => {
+      const { mean, ...rest } = valid[3] as any;
+      expect(() => loadSite(withChangelog([rest]))).toThrow("changelog.json: [0].mean is missing");
+    });
+
+    it("throws on an unknown kind, naming it", () => {
+      expect(() => loadSite(withChangelog([{ ...base, kind: "mystery", measure: "sahm" }]))).toThrow(
+        /changelog\.json: \[0\]\.kind is "mystery"/,
+      );
+    });
+  });
 });

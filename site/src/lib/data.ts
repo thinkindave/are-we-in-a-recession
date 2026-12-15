@@ -102,12 +102,44 @@ export interface TrackRecord {
   jobs: { rows: { years: string; event: string; highest: number | null; result: string }[] };
 }
 
-export interface ChangelogEntry {
+interface ChangelogBase {
   at: string;
-  kind: string;
   measure: string;
-  [field: string]: unknown;
 }
+export interface VerdictChange extends ChangelogBase {
+  kind: "verdict";
+  from: Verdict;
+  to: Verdict;
+  reading: number;
+  period: string;
+}
+export interface WarningChange extends ChangelogBase {
+  kind: "warning";
+  from: "Warning" | "Quiet";
+  to: "Warning" | "Quiet";
+  reading: number;
+  period: string;
+}
+export interface Revision extends ChangelogBase {
+  kind: "revision";
+  period: string;
+  from: Verdict;
+  to: Verdict;
+}
+export interface ForecastEntry extends ChangelogBase {
+  kind: "forecast";
+  month: string;
+  mean: number;
+  low: number;
+  high: number;
+}
+export interface ForecastResult extends ChangelogBase {
+  kind: "forecast-result";
+  month: string;
+  actual: number;
+  hit: boolean;
+}
+export type ChangelogEntry = VerdictChange | WarningChange | Revision | ForecastEntry | ForecastResult;
 
 export interface SiteData {
   verdicts: Verdicts;
@@ -241,12 +273,25 @@ function checkTrackRecord(doc: any): TrackRecord {
   return doc as TrackRecord;
 }
 
+const CHANGELOG_FIELDS: Record<string, Record<string, Kind>> = {
+  verdict: { from: "string", to: "string", reading: "number", period: "string" },
+  warning: { from: "string", to: "string", reading: "number", period: "string" },
+  revision: { period: "string", from: "string", to: "string" },
+  forecast: { month: "string", mean: "number", low: "number", high: "number" },
+  "forecast-result": { month: "string", actual: "number", hit: "boolean" },
+};
+
 function checkChangelog(doc: unknown): ChangelogEntry[] {
   const f = "changelog.json";
   field(f, { doc }, "", "doc", "array");
   (doc as unknown[]).forEach((_, i) => {
     field(f, doc, "", i, "object");
-    fields(f, (doc as unknown[])[i], `[${i}]`, { at: "string", kind: "string", measure: "string" });
+    const here = `[${i}]`;
+    const entry = (doc as any[])[i];
+    fields(f, entry, here, { at: "string", kind: "string", measure: "string" });
+    const spec = CHANGELOG_FIELDS[entry.kind];
+    if (!spec) fail(f, `${here}.kind`, `is "${entry.kind}", which is not a known kind`);
+    fields(f, entry, here, spec);
   });
   return doc as ChangelogEntry[];
 }
