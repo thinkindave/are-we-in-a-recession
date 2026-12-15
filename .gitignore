@@ -1,0 +1,13 @@
+.DS_Store
+Design/
+Code/
+.superpowers/
+__pycache__/
+.pytest_cache/
+.venv/
+node_modules/
+site/dist/
+site/.astro/
+site/public/data/
+site/test-results/
+site/playwright-report/
