@@ -75,3 +75,29 @@ def test_running_spell_in_previous_year_not_unclassified():
     assert rows[-1]["years"] == "2027" and rows[-1]["event"] == "Now"
     assert rows[-1]["us"] == "Above since October 2026"
     assert rows[-1]["ours"] == "Not yet (0.53)"
+
+
+def test_fallen_back_this_year_says_so():
+    # US line reached in March 2026, back below it by June (12 thirtieths = 0.40)
+    readings = series("2026-01", [0, 0, 16, 10, 8, 12])
+    now = datetime(2026, 12, 15, 6, 0, tzinfo=timezone.utc)
+    last = track_record.sahm_rows(readings, LABELS["sahm"], (0.75, 0.5), now)[-1]
+    assert last["us"] == "Crossed in March, now 0.40"
+    assert last["ours"] == "Not yet (0.40)"
+
+
+def test_still_above_cells_unchanged():
+    readings = series("2026-01", [0, 0, 16, 16, 16, 16])
+    now = datetime(2026, 12, 15, 6, 0, tzinfo=timezone.utc)
+    assert track_record.sahm_rows(readings, LABELS["sahm"], (0.75, 0.5), now)[-1]["us"] == \
+        "Crossed in March"
+
+
+def test_jobs_unlisted_year_gets_warning_row():
+    # 1996 quarters Feb..Nov: record reaches 0.40 in May only
+    record = {parse_month("1996-02"): 0.1, parse_month("1996-05"): 0.4,
+              parse_month("1996-08"): 0.1, parse_month("1996-11"): 0.1}
+    rows = track_record.jobs_rows(record, {}, LABELS["jobs"], 0.35)
+    loose = [r for r in rows if r["event"] == "Not yet classified"]
+    assert loose == [{"years": "1996", "event": "Not yet classified", "highest": None,
+                      "result": "Warning"}]

@@ -42,7 +42,7 @@ def _now_cell(readings: Dict[int, int], threshold: float, spell: List[int], year
         return "Above since %s %d" % (_month_name(last), last // 12)
     this_year = [m for m in spell if m // 12 == year]
     if this_year:
-        return "Crossed in %s" % _month_name(this_year[-1])
+        return "Crossed in %s, now %.2f" % (_month_name(this_year[-1]), readings[latest] / 30)
     return "Not yet (%.2f)" % (readings[latest] / 30)
 
 
