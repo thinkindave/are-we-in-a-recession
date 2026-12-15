@@ -82,7 +82,7 @@ test.describe("on a phone", () => {
       ["2026-12-17T03:30:00Z", "Latest jobs data delayed. Showing October."],
     ] as const) {
       await at(page, iso);
-      expect(await bar.evaluate((el) => (el as HTMLElement).innerText)).toBe(text);
+      await expect.poll(() => bar.evaluate((el) => (el as HTMLElement).innerText)).toBe(text); // the page updates a moment after the clock moves
       const one = await page.locator("[data-banner] .inner").evaluate((el) => el.scrollWidth <= el.clientWidth);
       expect(one).toBe(true);
     }
