@@ -99,10 +99,10 @@ export interface Source {
 }
 
 const SMP = "https://www.rba.gov.au/publications/smp/";
-const ABS_ANA = "https://www.abs.gov.au/statistics/economy/national-accounts/australian-national-accounts-national-income-expenditure-and-product/latest-release";
-const ABS_LF = "https://www.abs.gov.au/statistics/labour/employment-and-unemployment/labour-force-australia/latest-release";
+export const ABS_ANA = "https://www.abs.gov.au/statistics/economy/national-accounts/australian-national-accounts-national-income-expenditure-and-product/latest-release";
+export const ABS_LF = "https://www.abs.gov.au/statistics/labour/employment-and-unemployment/labour-force-australia/latest-release";
 const RBA = "https://www.rba.gov.au/statistics/tables/";
-const INDEED = "https://github.com/hiring-lab/job_postings_tracker";
+export const INDEED = "https://github.com/hiring-lab/job_postings_tracker";
 const CC = "https://creativecommons.org/licenses/by/4.0/";
 
 const source = (...parts: Part[]): Source => ({ parts, text: parts.map((p) => (typeof p === "string" ? p : p.text)).join("") });

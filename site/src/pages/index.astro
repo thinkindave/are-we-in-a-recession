@@ -3,9 +3,13 @@ import "../styles/global.css";
 import { loadSite } from "../lib/data";
 import Banner from "../components/Banner.astro";
 import EarlyWarnings from "../components/EarlyWarnings.astro";
+import Changelog from "../components/Changelog.astro";
+import Footer from "../components/Footer.astro";
 import Header from "../components/Header.astro";
 import Hero from "../components/Hero.astro";
+import Method from "../components/Method.astro";
 import Panel from "../components/Panel.astro";
+import Seo from "../components/Seo.astro";
 import VerdictCard from "../components/VerdictCard.astro";
 
 const site = loadSite();
@@ -16,7 +20,7 @@ const site = loadSite();
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Is Australia in a recession?</title>
+    <Seo site={site} />
   </head>
   <body>
     <Header />
@@ -34,7 +38,12 @@ const site = loadSite();
       <section class="panels" aria-label="How each verdict is made">
         {[...site.verdicts.verdicts, ...site.verdicts.warnings].map((measure) => <Panel site={site} measure={measure} />)}
       </section>
+      <div class="more">
+        <Method />
+        <Changelog site={site} />
+      </div>
     </main>
+    <Footer site={site} />
     <script>
       import "../scripts/panels";
       import "../scripts/live";
@@ -64,6 +73,15 @@ const site = loadSite();
   .panels > :global(details:first-child) {
     border-top: 1px solid var(--rule);
   }
+  .more {
+    max-width: var(--content-max);
+    margin: 0 auto;
+    padding: 0 32px 64px;
+    box-sizing: border-box;
+  }
+  .panels {
+    padding-bottom: 56px;
+  }
   .cards {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -81,8 +99,12 @@ const site = loadSite();
       padding-left: 16px;
       padding-right: 16px;
     }
+    .more {
+      padding: 0 16px 40px;
+    }
     .panels {
       margin-top: 32px;
+      padding-bottom: 32px;
     }
     .cards {
       gap: 0;

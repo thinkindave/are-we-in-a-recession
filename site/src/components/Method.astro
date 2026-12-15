@@ -1,0 +1,59 @@
+---
+const items = [
+  { h: "Why yes or no", p: "Each measure has one published rule. We apply it to the latest official data and report the result, without adjusting it by judgement." },
+  { h: "When it updates", p: "On the day of each ABS jobs and GDP release, and weekly for job ads. If a source is late, its card says so." },
+  {
+    h: "What this can't tell you",
+    p: "GDP figures arrive about two months after the quarter ends, so a recession can start before this page can say so. The ABS also revises past figures, which can change an old answer. When that happens, it's listed below.",
+  },
+  { h: "Why early warnings aren't counted", p: "They can move before a recession, but they also raise false alarms. Each one shows its record, so you can judge it for yourself." },
+];
+---
+
+<section id="method" class="method" aria-label="Method">
+  {items.map((i) => (
+    <div>
+      <h2>{i.h}</h2>
+      <p>{i.p}</p>
+    </div>
+  ))}
+</section>
+
+<style>
+  .method {
+    background: var(--sand);
+    border-radius: 16px;
+    padding: 32px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+    font-size: 15px;
+    line-height: 1.55;
+    scroll-margin-top: 16px;
+  }
+  h2 {
+    margin: 0 0 8px;
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: 24px;
+    line-height: 1.2;
+  }
+  p {
+    margin: 0;
+    color: var(--text-secondary);
+  }
+  @media (min-width: 720px) {
+    .method {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 32px;
+    }
+  }
+  @media (max-width: 559px) {
+    .method {
+      padding: 24px 16px;
+    }
+    h2 {
+      font-size: 22px;
+    }
+  }
+</style>

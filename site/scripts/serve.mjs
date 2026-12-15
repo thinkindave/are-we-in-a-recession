@@ -7,7 +7,7 @@ import { extname, join, normalize, resolve } from "node:path";
 const [dir, port] = [resolve(process.argv[2] ?? "dist"), Number(process.argv[3] ?? 4321)];
 const TYPES = {
   ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript", ".json": "application/json",
-  ".csv": "text/csv", ".woff2": "font/woff2", ".svg": "image/svg+xml", ".png": "image/png", ".txt": "text/plain",
+  ".csv": "text/csv", ".woff2": "font/woff2", ".svg": "image/svg+xml", ".png": "image/png", ".txt": "text/plain", ".xml": "application/xml",
 };
 
 createServer(async (request, response) => {

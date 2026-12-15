@@ -36,7 +36,7 @@ test.describe("with JavaScript off", () => {
     await expect(warning).toHaveCount(1);
     await expect(warning.getByTestId("warning-state")).toHaveText(name === "warning" ? "Warning" : "Quiet");
 
-    await expect(page.getByText("Updated 15 Dec 2026")).toBeVisible();
+    await expect(page.getByText("Updated 15 Dec 2026", { exact: true })).toBeVisible();
     await expect(page.getByText("Sep quarter data · next 3 Mar 2027")).toHaveCount(2);
     await expect(page.getByText("October data · next 17 Dec")).toBeVisible();
     await expect(page.getByText("Data to 4 Dec · usually updated weekly")).toBeVisible();

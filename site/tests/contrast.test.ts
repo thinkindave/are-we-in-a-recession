@@ -45,3 +45,10 @@ describe("token contrast", () => {
     });
   }
 });
+
+// Method, changelog and footer text.
+describe("method, changelog and footer contrast", () => {
+  for (const [fg, bg, what] of [["text-secondary", "sand", "method text"], ["ink", "sand", "method headings"], ["muted", "ground", "changelog dates"], ["footer-text", "footer", "footer"], ["verdict-no", "sand", "NO on the share image"], ["verdict-yes", "sand", "YES on the share image"]] as const) {
+    it(`${what} is at least 4.5:1`, () => expect(ratio(token(fg), token(bg))).toBeGreaterThanOrEqual(4.5));
+  }
+});

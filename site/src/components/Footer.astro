@@ -1,0 +1,43 @@
+---
+import { lastUpdatedLine } from "../lib/copy";
+import type { SiteData } from "../lib/data";
+
+interface Props {
+  site: SiteData;
+}
+const { site } = Astro.props;
+---
+
+<footer>
+  <div class="inner">
+    <p>{lastUpdatedLine(site)} · A Flat Out Futures tool · Not financial advice</p>
+    <p>Data: ABS, RBA, Indeed Hiring Lab</p>
+  </div>
+</footer>
+
+<style>
+  footer {
+    background: var(--footer);
+    color: var(--footer-text);
+  }
+  .inner {
+    max-width: var(--content-max);
+    margin: 0 auto;
+    padding: 24px 32px;
+    box-sizing: border-box;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  p {
+    margin: 0;
+  }
+  @media (max-width: 559px) {
+    .inner {
+      padding: 20px 16px;
+    }
+  }
+</style>

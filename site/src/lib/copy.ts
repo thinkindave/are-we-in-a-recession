@@ -213,3 +213,76 @@ export function monthTip(period: string, value: number): string {
 export function dayTip(date: string, value: number): string {
   return `${day(date, true)}: ${two(value)}`;
 }
+
+// ---------- opening answer ----------
+
+/** The one-sentence answer under the headline. Never "it depends": a split is reported as a split. */
+export function answerLine(site: SiteData): string {
+  const { yesCount, totalCount } = site.verdicts;
+  if (yesCount === 0) return `No, not on any of the ${word(totalCount)} measures we track.`;
+  if (yesCount === totalCount) return `Yes, on all ${word(totalCount)} measures we track.`;
+  return `Yes on ${yesCount} of the ${totalCount} measures we track, no on the other ${totalCount - yesCount}.`;
+}
+
+// ---------- footer ----------
+
+/** "Last updated 15 Dec 2026, 11:21pm AEDT", in Canberra time. */
+export function lastUpdatedLine(site: SiteData): string {
+  const at = site.verdicts.generatedAt;
+  const parts = new Intl.DateTimeFormat("en-AU", { timeZone: TZ, hour: "numeric", minute: "2-digit", hour12: true, timeZoneName: "short" }).formatToParts(new Date(at));
+  const pick = (type: string) => parts.find((p) => p.type === type)!.value;
+  return `Last updated ${day(at, true)}, ${pick("hour")}:${pick("minute")}${pick("dayPeriod").toLowerCase().replace(/\./g, "")} ${pick("timeZoneName")}`;
+}
+
+// ---------- changelog ----------
+
+export interface ChangelogItem {
+  /** The instant the entry last changed, for sorting and the <time> element. */
+  at: string;
+  date: string;
+  text: string;
+  status?: string;
+}
+
+const MEASURE_NAME: Record<string, string> = {
+  technical: "technical recession",
+  "per-capita": "per-capita recession",
+  sahm: "Sahm indicator",
+  "jobs-hiring": "jobs and hiring",
+};
+const label = (id: string): string => cap(MEASURE_NAME[id] ?? id);
+
+/** "2026-06" -> "June quarter 2026" for GDP measures, "June 2026" for the Sahm indicator. */
+function periodName(measure: string, period: string): string {
+  const { y, m } = month(period);
+  return measure === "technical" || measure === "per-capita" ? `${LONG[m - 1]} quarter ${y}` : `${LONG[m - 1]} ${y}`;
+}
+
+/** Newest first. A forecast and its result are one entry. */
+export function changelogItems(site: SiteData): ChangelogItem[] {
+  const results = new Map<string, Extract<SiteData["changelog"][number], { kind: "forecast-result" }>>();
+  for (const e of site.changelog) if (e.kind === "forecast-result") results.set(e.month, e);
+  const items: ChangelogItem[] = [];
+  for (const e of site.changelog) {
+    if (e.kind === "forecast") {
+      const result = results.get(e.month);
+      const { m } = month(e.month);
+      const status = result ? `${result.hit ? "Right" : "Missed"}: it came in at ${one(result.actual)}%.` : "Waiting for the figures";
+      const at = result ? result.at : e.at;
+      items.push({ at, date: day(at, true), text: `Forecast for ${LONG[m - 1]} unemployment: ${one(e.mean)}% (${one(e.low)}–${one(e.high)}%).`, status });
+    } else if (e.kind === "verdict") {
+      const when = e.measure === "sahm" ? `${LONG[month(e.period).m - 1]} data` : `${periodName(e.measure, e.period).replace(/ \d{4}$/, "")} data`;
+      items.push({ at: e.at, date: day(e.at, true), text: `${label(e.measure)} changed from ${e.from} to ${e.to} on ${when}.` });
+    } else if (e.kind === "revision") {
+      items.push({
+        at: e.at,
+        date: day(e.at, true),
+        text: `The ABS revised its figures, which changes the ${periodName(e.measure, e.period)} answer for ${MEASURE_NAME[e.measure] ?? e.measure} from ${e.from} to ${e.to}.`,
+      });
+    } else if (e.kind === "warning") {
+      items.push({ at: e.at, date: day(e.at, true), text: `${label(e.measure)} changed from ${e.from} to ${e.to}.` });
+    }
+  }
+  // Stable sort on a reversed copy: among equal instants, the later-written entry comes first.
+  return items.reverse().sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+}
