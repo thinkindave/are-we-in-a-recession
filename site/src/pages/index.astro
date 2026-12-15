@@ -1,8 +1,12 @@
 ---
 import "../styles/global.css";
 import { loadSite } from "../lib/data";
+import EarlyWarnings from "../components/EarlyWarnings.astro";
+import Header from "../components/Header.astro";
+import Hero from "../components/Hero.astro";
+import VerdictCard from "../components/VerdictCard.astro";
 
-loadSite();
+const site = loadSite();
 ---
 
 <!doctype html>
@@ -13,6 +17,55 @@ loadSite();
     <title>Is Australia in a recession?</title>
   </head>
   <body>
-    <h1>Is Australia in a recession?</h1>
+    <Header />
+    {/* The release banner goes here (a later task). */}
+    <main id="top">
+      <div class="band">
+        <div class="inner">
+          <Hero site={site} />
+          <section class="cards" aria-label="The three verdicts">
+            {site.verdicts.verdicts.map((measure) => <VerdictCard site={site} measure={measure} />)}
+          </section>
+          <EarlyWarnings site={site} />
+        </div>
+      </div>
+    </main>
   </body>
 </html>
+
+<style>
+  .band {
+    background: var(--sand);
+    border-bottom: 1px solid var(--sand-rule);
+  }
+  .inner {
+    max-width: var(--content-max);
+    margin: 0 auto;
+    padding: 0 32px;
+    box-sizing: border-box;
+  }
+  .cards {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+  @media (min-width: 900px) {
+    .cards {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 559px) {
+    .inner {
+      padding: 0 16px;
+    }
+    .cards {
+      gap: 0;
+      margin-bottom: 16px;
+      border: 1px solid var(--sand-rule);
+      border-radius: var(--radius-card);
+      overflow: hidden;
+      background: var(--ground);
+    }
+  }
+</style>

@@ -74,6 +74,10 @@ export function countLine(site: SiteData): string {
   return `${yesCount} of ${totalCount} measures ${yesCount === 1 ? "says" : "say"} yes.`;
 }
 
+export function updatedLine(site: SiteData): string {
+  return `Updated ${day(site.verdicts.generatedAt, true)}`;
+}
+
 export function closestLine(site: SiteData): string {
   let best: GdpVerdict | SahmVerdict | null = null;
   for (const v of site.verdicts.verdicts) {

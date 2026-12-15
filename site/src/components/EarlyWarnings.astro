@@ -1,0 +1,228 @@
+---
+import { dataLine, meaningLine, needLine, phoneLine } from "../lib/copy";
+import type { SiteData } from "../lib/data";
+import { LOOK, colours } from "../lib/measures";
+import { recordLine } from "../lib/record";
+import Meter from "./Meter.astro";
+
+interface Props {
+  site: SiteData;
+}
+const { site } = Astro.props;
+const record = recordLine(site.trackRecord.jobs.rows);
+---
+
+<section class="ew" aria-labelledby="early-warning">
+  <div class="head">
+    <h2 id="early-warning">Early warning</h2>
+    <p>Not counted in the answer above</p>
+  </div>
+  <div class="list">
+    {
+      site.verdicts.warnings.map((w) => {
+        const look = LOOK[w.id];
+        const warn = w.state === "Warning";
+        return (
+          <article class:list={["entry", { warn }]} data-testid="early-warning" style={colours(w.id)}>
+            <h3 class="chip">{look.name}</h3>
+            <p class="state" data-testid="warning-state">{w.state}</p>
+            <div class="meter-wrap">
+              <Meter progress={w.reading / w.threshold} colour="var(--bg)" />
+            </div>
+            <p class="need">{needLine(w)}</p>
+            <p class="phone-line">{phoneLine(w)}</p>
+            <p class="meaning">{meaningLine(w)}</p>
+            <p class="data">{dataLine(w, site)}</p>
+            {record && <p class="record">{record}</p>}
+            <a class="more" href={`#${look.anchor}`}>
+              <span class="more-text">How we got this ↓</span>
+              <span class="sr"> for {look.name}</span>
+            </a>
+          </article>
+        );
+      })
+    }
+  </div>
+</section>
+
+<style>
+  .ew {
+    padding: 0 0 56px;
+  }
+  .head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 12px;
+    margin-bottom: 8px;
+  }
+  h2 {
+    margin: 0;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+  }
+  .head p {
+    margin: 0;
+    font-size: 13px;
+    color: var(--text-secondary);
+  }
+  .list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 480px), 1fr));
+    gap: 12px;
+  }
+  .entry {
+    position: relative;
+    display: grid;
+    grid-template-columns: 200px minmax(0, 1fr);
+    grid-template-areas:
+      "chip meter"
+      "state need"
+      "state meaning"
+      "state data"
+      "record record"
+      "more more";
+    gap: 6px 24px;
+    padding: 16px 20px;
+    background: var(--ground);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius-card);
+  }
+  p {
+    margin: 0;
+  }
+  .chip {
+    grid-area: chip;
+    margin: 0;
+    justify-self: start;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--bg);
+    color: var(--fg);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+  }
+  .state {
+    grid-area: state;
+    align-self: start;
+    font-size: 24px;
+    font-weight: 600;
+    color: var(--text-secondary);
+  }
+  .warn .state {
+    color: var(--forecast);
+  }
+  .meter-wrap {
+    grid-area: meter;
+    align-self: center;
+  }
+  .need {
+    grid-area: need;
+    font-size: 13px;
+    color: var(--text-secondary);
+  }
+  .meaning {
+    grid-area: meaning;
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  .data {
+    grid-area: data;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .record {
+    grid-area: record;
+    font-size: 13px;
+    color: var(--text-secondary);
+    border-top: 1px solid var(--rule);
+    padding-top: 8px;
+  }
+  .phone-line {
+    display: none;
+  }
+  .more {
+    grid-area: more;
+    justify-self: start;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--data);
+    text-decoration: none;
+  }
+  .more:hover {
+    text-decoration: underline;
+  }
+
+  @media (max-width: 899px) {
+    .entry {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas:
+        "chip"
+        "state"
+        "meter"
+        "need"
+        "meaning"
+        "data"
+        "record"
+        "more";
+    }
+  }
+
+  @media (max-width: 559px) {
+    .ew {
+      padding-bottom: 20px;
+    }
+    .entry {
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas:
+        "chip state"
+        "line line"
+        "meter meter"
+        "record record";
+      gap: 6px 12px;
+      align-items: center;
+      padding: 12px 16px;
+    }
+    .state {
+      align-self: center;
+      font-size: 20px;
+    }
+    .phone-line {
+      grid-area: line;
+      display: block;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+    .need,
+    .meaning,
+    .data {
+      display: none;
+    }
+    .record {
+      font-size: 12px;
+      padding-top: 6px;
+    }
+    .more {
+      position: absolute;
+      inset: 0;
+      align-self: stretch;
+      justify-self: stretch;
+      min-height: 0;
+    }
+    .more-text {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+</style>

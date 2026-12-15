@@ -1,0 +1,204 @@
+---
+import { dataLine, meaningLine, needLine, phoneLine, yesExplainer } from "../lib/copy";
+import type { SiteData } from "../lib/data";
+import type { GdpVerdict, SahmVerdict } from "../lib/data";
+import { LOOK, colours } from "../lib/measures";
+import Meter from "./Meter.astro";
+
+interface Props {
+  site: SiteData;
+  measure: GdpVerdict | SahmVerdict;
+}
+const { site, measure } = Astro.props;
+const look = LOOK[measure.id];
+const yes = measure.verdict === "YES";
+const fill = yes ? "var(--verdict-yes)" : "var(--bg)";
+---
+
+<article class:list={["card", { yes }]} data-verdict-card style={colours(measure.id)}>
+  <h2>{look.name}</h2>
+  <div class="body">
+    <p class="verdict" data-verdict>{measure.verdict}</p>
+    {
+      measure.id === "sahm" ? (
+        <Meter progress={measure.progress} colour={fill} />
+      ) : (
+        <Meter segments={2} filled={measure.falls} colour={fill} />
+      )
+    }
+    <p class="need">{needLine(measure)}</p>
+    <p class="phone-line">{phoneLine(measure)}</p>
+    <p class="meaning">{meaningLine(measure)}</p>
+    <p class="data">{dataLine(measure, site)}</p>
+    {yes && <p class="explainer" data-explainer>{yesExplainer(measure)}</p>}
+    <a class="more" href={`#${look.anchor}`}>
+      <span class="more-text">How we got this ↓</span>
+      <span class="sr"> for {look.name}</span>
+    </a>
+  </div>
+</article>
+
+<style>
+  .card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    background: var(--ground);
+    border: 1px solid var(--sand-rule);
+    border-radius: var(--radius-card);
+    overflow: hidden;
+  }
+  .card.yes {
+    border: 2px solid var(--verdict-yes);
+    background: var(--verdict-yes-tint);
+  }
+  h2 {
+    margin: 0;
+    padding: 14px 20px;
+    background: var(--bg);
+    color: var(--fg);
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+  }
+  .body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 20px;
+  }
+  p {
+    margin: 0;
+  }
+  .verdict {
+    font-family: var(--font-display);
+    font-size: 64px;
+    line-height: 1;
+    font-weight: 500;
+    color: var(--verdict-no);
+  }
+  .yes .verdict {
+    font-weight: 600;
+    color: var(--verdict-yes);
+  }
+  .need {
+    font-size: 13px;
+    color: var(--text-secondary);
+  }
+  .meaning {
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  .data {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .explainer {
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--text-secondary);
+  }
+  .phone-line {
+    display: none;
+  }
+  .more {
+    margin-top: auto;
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    min-height: 44px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--data);
+    text-decoration: none;
+  }
+  .more:hover {
+    text-decoration: underline;
+  }
+
+  /* Phones: compact rows. The whole row is the link. */
+  @media (max-width: 559px) {
+    .card,
+    .card.yes {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas:
+        "name verdict"
+        "line verdict"
+        "meter verdict";
+      gap: 4px 12px;
+      align-items: center;
+      padding: 12px 16px;
+      border: 0;
+      border-radius: 0;
+      border-bottom: 1px solid var(--rule);
+      background: var(--ground);
+    }
+    .card.yes {
+      background: var(--verdict-yes-tint);
+      box-shadow: inset 4px 0 0 var(--verdict-yes);
+    }
+    .card:last-child {
+      border-bottom: 0;
+    }
+    .body {
+      display: contents;
+    }
+    h2 {
+      grid-area: name;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0;
+      background: none;
+      color: var(--ink);
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0;
+    }
+    h2::before {
+      content: "";
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      background: var(--bg);
+      flex: none;
+    }
+    .verdict {
+      grid-area: verdict;
+      font-size: 34px;
+    }
+    .phone-line {
+      grid-area: line;
+      display: block;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+    .card :global(.meter) {
+      grid-area: meter;
+    }
+    .need,
+    .meaning,
+    .data,
+    .explainer {
+      display: none;
+    }
+    .more {
+      position: absolute;
+      inset: 0;
+      align-self: stretch;
+      justify-self: stretch;
+      margin: 0;
+      min-height: 0;
+    }
+    .more-text {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+</style>

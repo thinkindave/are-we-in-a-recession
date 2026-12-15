@@ -1,0 +1,80 @@
+---
+/**
+ * Decorative progress bar: the words next to it say the same, so it is hidden from screen readers.
+ * `segments` draws one block per falling quarter needed (GDP); otherwise one bar with a trigger tick.
+ */
+interface Props {
+  /** 0 to 1; clamped. Used by the single bar. */
+  progress?: number;
+  segments?: number;
+  /** How many segments are filled. */
+  filled?: number;
+  /** Fill colour, any CSS colour or var(). */
+  colour: string;
+}
+const { progress = 0, segments, filled = 0, colour } = Astro.props;
+const pct = Math.round(Math.min(Math.max(progress, 0), 1) * 1000) / 10;
+---
+
+{
+  segments ? (
+    <div class="meter segments" aria-hidden="true" style={`--fill: ${colour}`}>
+      {Array.from({ length: segments }, (_, i) => (
+        <span class:list={["seg", { on: i < filled }]} />
+      ))}
+    </div>
+  ) : (
+    <div class="meter bar" aria-hidden="true" style={`--fill: ${colour}`}>
+      <span class="fill" style={`width: ${pct}%`} />
+      <span class="tick" />
+    </div>
+  )
+}
+
+<style>
+  .meter {
+    --h: 8px;
+    height: var(--h);
+    width: 100%;
+  }
+  .segments {
+    display: flex;
+    gap: 4px;
+  }
+  .seg {
+    flex: 1;
+    background: var(--rule);
+    border-radius: 4px;
+  }
+  .seg.on {
+    background: var(--fill);
+  }
+  .bar {
+    position: relative;
+    background: var(--rule);
+    border-radius: 4px;
+  }
+  .fill {
+    display: block;
+    height: 100%;
+    background: var(--fill);
+    border-radius: 4px;
+  }
+  .tick {
+    position: absolute;
+    right: 0;
+    top: -4px;
+    width: 2px;
+    height: calc(var(--h) + 8px);
+    background: var(--ink);
+  }
+  @media (max-width: 559px) {
+    .meter {
+      --h: 6px;
+    }
+    .tick {
+      top: -3px;
+      height: 12px;
+    }
+  }
+</style>
