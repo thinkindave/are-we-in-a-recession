@@ -4,8 +4,8 @@ Read this first. It is the re-entry point; do not carry old session history.
 
 ## Current state
 
-- The site is built, tested and approved by Dave, and merged into local `main` on 16 Dec 2026 (his changes after testing are in section 0 of the design spec). It is public at https://github.com/thinkindave/are-we-in-a-recession (MIT). **Nothing is deployed and the domain is not registered.**
-- Next: going live, following `docs/LAUNCH.md`. Each push needs Dave's explicit instruction.
+- The site is built, tested and approved by Dave, and merged into local `main` on 16 Dec 2026 (his changes after testing are in section 0 of the design spec). It is public at https://github.com/thinkindave/are-we-in-a-recession (MIT). **It is live at https://areweinarecession.au/** on Cloudflare Workers, which redeploys on every push to `main`, including the bot's data commits. The first update run, the redeploy after it and the freshness check all passed on 16 Dec 2026; `SITE_LIVE` is `true`.
+- Next: web analytics and Search Console (`docs/LAUNCH.md` steps 7 and 8), and checking the labour force update on 17 Dec 2026. Each push needs Dave's explicit instruction. Pull first: the bot commits to `main` daily.
 - Dave hasn't written the Flat Out Futures article yet. Link it from the page when it exists.
 - The owner's steps are in `docs/LAUNCH.md`. Overview in `README.md`.
 - Data in `data/published/` was generated on 15 Dec 2026 (all three verdicts NO, jobs and hiring early warning Quiet). The labour force release on 17 Dec 2026 will be the first real change.

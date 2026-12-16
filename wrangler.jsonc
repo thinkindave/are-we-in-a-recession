@@ -4,6 +4,7 @@
   "name": "are-we-in-a-recession",
   "compatibility_date": "2026-12-01",
   "assets": { "directory": "./site/dist" },
-  "workers_dev": true,
+  // The site is served at areweinarecession.au (a custom domain set in the dashboard), so the workers.dev address is off.
+  "workers_dev": false,
   "preview_urls": false
 }

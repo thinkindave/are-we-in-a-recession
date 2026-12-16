@@ -1,6 +1,6 @@
 # Are we in a recession?
 
-A small public page that answers one question: **Is Australia in a recession?** It gives three YES or NO verdicts, shows the working behind each, and keeps one early warning on the side. It is meant to update itself. The planned address is `https://areweinarecession.au/` (not registered or live yet).
+A small public page that answers one question: **Is Australia in a recession?** It gives three YES or NO verdicts, shows the working behind each, and keeps one early warning on the side. It updates itself. It is live at https://areweinarecession.au/.
 
 ## The three verdicts
 
@@ -29,10 +29,10 @@ The thresholds live only in `config/measures.json`. Release dates are in `config
 ## How it works
 
 ```
-ABS / RBA / Indeed -> fetch -> check -> calculate -> data/published (JSON + CSV) -> Astro build -> Cloudflare Pages
+ABS / RBA / Indeed -> fetch -> check -> calculate -> data/published (JSON + CSV) -> Astro build -> Cloudflare Workers
 ```
 
-A Python pipeline (`pipeline/`, standard library only, Python 3.9+) downloads the sources, checks them, calculates the verdicts and writes JSON and CSV files to `data/published/`. If anything looks wrong it keeps the last good data and exits with an error, which makes the GitHub job fail and email the owner. An Astro site (`site/`) reads those files at build time. GitHub Actions (`.github/workflows/`) runs the pipeline daily and commits accepted data; Cloudflare Pages deploys `main`.
+A Python pipeline (`pipeline/`, standard library only, Python 3.9+) downloads the sources, checks them, calculates the verdicts and writes JSON and CSV files to `data/published/`. If anything looks wrong it keeps the last good data and exits with an error, which makes the GitHub job fail and email the owner. An Astro site (`site/`) reads those files at build time. GitHub Actions (`.github/workflows/`) runs the pipeline daily and commits accepted data; Cloudflare Workers deploys `main`.
 
 ## Run it
 

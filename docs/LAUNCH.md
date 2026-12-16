@@ -1,6 +1,6 @@
 # Launch guide
 
-This is for Dave. The code is on GitHub. The domain is not registered yet, and the site is not deployed or live.
+This is for Dave. The site went live at https://areweinarecession.au/ on 16 December 2026. Steps 1 to 6 are done; steps 7 and 8 are still to do. "Regular jobs" below is what you need from now on.
 
 Do the steps in order. Each says what to click, what you should see, and what to do if you don't. I can't see your accounts or the live services, so where a screen might look different from what I describe, the step says **check this on screen**. Screens change names now and then; trust what you see over my wording.
 
@@ -42,7 +42,7 @@ Cloudflare now sets up new GitHub projects as Workers rather than Pages. `wrangl
    - Deploy command: `npx wrangler deploy` (the default)
 4. No variables are needed. Deploy.
 
-What it should look like when it worked: the build succeeds and you get an address ending in `.workers.dev`. Open it: you should see "Is Australia in a recession?" with the three verdicts.
+What it should look like when it worked: the build succeeds and you get an address ending in `.workers.dev`. Open it: you should see "Is Australia in a recession?" with the three verdicts. (That address is switched off once the real domain works.)
 
 If the build fails: open the build log and copy the last 20 lines to Claude.
 
