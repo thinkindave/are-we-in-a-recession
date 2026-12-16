@@ -106,7 +106,7 @@ async function updateBannerChecked(now: Date): Promise<void> {
       }
     }
   } catch {}
-  updateBanner(now);
+  updateBanner(new Date()); // not `now`: a slow answer must not put an older notice back
 }
 
 function tick(): void {

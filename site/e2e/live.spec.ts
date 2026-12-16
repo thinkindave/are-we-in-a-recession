@@ -10,6 +10,24 @@ async function at(page: import("@playwright/test").Page, iso: string) {
 }
 const banner = (page: import("@playwright/test").Page) => page.locator("[data-banner] .bar");
 
+test("a slow check for a newer page can't put an older notice back", async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((done) => (release = done));
+  await page.route("**/status.json", async (route) => {
+    await held;
+    await route.fulfill({ status: 503 });
+  });
+  await page.goto("/");
+  await at(page, "2026-12-17T03:29:59.999Z"); // asks the server, which is slow
+  await at(page, "2026-12-17T03:30:00Z"); // too soon to ask again, so this one shows straight away
+  await expect(banner(page)).toHaveText(DELAYED, { useInnerText: true });
+  const answered = page.waitForResponse("**/status.json");
+  release();
+  await answered;
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  expect(await banner(page).innerText()).toBe(DELAYED);
+});
+
 for (const timezoneId of ["Australia/Perth", "Europe/London", "Australia/Sydney"]) {
   test.describe(`browser set to ${timezoneId}`, () => {
     test.use({ timezoneId });
