@@ -16,15 +16,17 @@ def to_tenths(rates: Series) -> Dict[int, int]:
             for m, v in rates.items()}
 
 
+def three_month_sums(tenths: Dict[int, int]) -> Dict[int, int]:
+    """Thirty times the three-month average, for each month that has two months before it."""
+    return {m: tenths[m] + tenths[m - 1] + tenths[m - 2] for m in tenths if m - 1 in tenths and m - 2 in tenths}
+
+
 def sahm(tenths: Dict[int, int]) -> Dict[int, int]:
     """Three-month sum minus the lowest three-month sum of the previous 12 months.
 
     A month has an entry only when its own sum and all 12 earlier sums exist.
     """
-    sums = {}  # type: Dict[int, int]
-    for m in tenths:
-        if m - 1 in tenths and m - 2 in tenths:
-            sums[m] = tenths[m] + tenths[m - 1] + tenths[m - 2]
+    sums = three_month_sums(tenths)
     out = {}  # type: Dict[int, int]
     for m, current in sums.items():
         earlier = [sums.get(m - k) for k in range(1, 13)]

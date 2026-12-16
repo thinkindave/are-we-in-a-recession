@@ -113,6 +113,15 @@ interface Label {
 const formatTick = (v: number) => (v < 0 ? MINUS : "") + Math.abs(v).toFixed(2);
 const n1 = (x: number) => String(Math.round(x * 10) / 10);
 
+/** A value domain that fits the values closely, ending on tick values. For a line whose zero is far away. */
+function closeDomain(values: number[]): { domain: Domain; step: number } {
+  const lo = Math.min(...values);
+  const hi = Math.max(...values);
+  const pad = Math.max((hi - lo) * 0.06, 0.01);
+  const step = niceStep(hi - lo + 2 * pad, 5);
+  return { domain: [Number((Math.floor((lo - pad) / step) * step).toFixed(6)), Number((Math.ceil((hi + pad) / step) * step).toFixed(6))], step };
+}
+
 /** A value domain that holds zero and every value given, with a little air, ending on tick values. */
 function niceDomain(values: number[]): { domain: Domain; step: number } {
   const finite = values.filter((v) => Number.isFinite(v));
@@ -150,12 +159,13 @@ interface Frame {
   left: number;
   domain: Domain;
   step: number;
+  tick: (v: number) => string;
 }
 
 function frameFor(values: number[], plotH: number): Frame {
   const { domain, step } = niceDomain(values);
   const longest = Math.max(...tickValues(domain, step).map((t) => formatTick(t).length));
-  return { plotH, left: Math.ceil(longest * FONT * 0.6) + 12, domain, step };
+  return { plotH, left: Math.ceil(longest * FONT * 0.6) + 12, domain, step, tick: formatTick };
 }
 
 function monthIndex(period: string): number {
@@ -168,7 +178,7 @@ function dayIndex(date: string): number {
 }
 
 interface Threshold {
-  cls: string; // "trigger" | "warning" | "us"
+  cls: string; // "trigger" | "warning" | "us" | "low"
   value: number;
   text: string;
   colour: string;
@@ -241,9 +251,9 @@ function render(s: Scene): string {
   const labelBoxes = labels.map((l) => l.spot.box);
   for (const t of tickValues(frame.domain, frame.step)) {
     const ty = sy(t);
-    const tb: Box = [frame.left - 6 - FONT * 0.6 * formatTick(t).length, ty - FONT / 2 - 2, frame.left - 6, ty + FONT / 2 + 2];
+    const tb: Box = [frame.left - 6 - FONT * 0.6 * frame.tick(t).length, ty - FONT / 2 - 2, frame.left - 6, ty + FONT / 2 + 2];
     out.push(`<line class="${t === 0 ? "zero" : "grid"}" x1="${frame.left}" x2="${x1}" y1="${Y(ty)}" y2="${Y(ty)}" style="stroke:${t === 0 ? "var(--ink)" : "var(--rule)"}" stroke-width="${t === 0 ? 1.5 : 1}"/>`);
-    if (!labelBoxes.some((b) => boxesHit(tb, b, 1))) out.push(`<text class="tick" x="${frame.left - 6}" y="${Y(ty + FONT / 3)}" text-anchor="end" font-size="${FONT}" style="fill:var(--muted)">${formatTick(t)}</text>`);
+    if (!labelBoxes.some((b) => boxesHit(tb, b, 1))) out.push(`<text class="tick" x="${frame.left - 6}" y="${Y(ty + FONT / 3)}" text-anchor="end" font-size="${FONT}" style="fill:var(--muted)">${frame.tick(t)}</text>`);
   }
   for (const xl of s.xLabels) out.push(`<text class="year" x="${n2(xl.x)}" y="${n2(axisY)}" text-anchor="middle" font-size="${FONT}" style="fill:var(--muted)">${esc(xl.text)}</text>`);
 
@@ -316,6 +326,59 @@ export function sahmChart(data: Charts["sahm"], size: ChartSize = PHONE): string
     ],
     dots,
     wanted,
+    xLabels,
+    points: `<g class="points" fill="transparent">${hit}</g>`,
+  });
+}
+
+/**
+ * Where unemployment is now: the three-month average over the 13 months the latest reading looks at, with its low and
+ * the line where the rule says yes. The low leaves out the latest month, as the rule does.
+ */
+export function unemploymentChart(data: Charts["sahm"], size: ChartSize = PHONE): string {
+  const points = data.averages;
+  const last = points.at(-1)!;
+  const before = points.slice(0, -1);
+  const low = Math.min(...before.map((p) => p.value));
+  const yes = low + data.threshold;
+  const pct = (v: number) => `${v.toFixed(2)}%`;
+
+  const { domain, step } = closeDomain([...points.map((p) => p.value), yes]);
+  const frame: Frame = { plotH: size.name === "phone" ? 220 : 260, left: Math.ceil(4 * FONT * 0.6) + 12, domain, step, tick: (v) => `${v.toFixed(1)}%` };
+  const m0 = monthIndex(points[0]!.period);
+  const m1 = monthIndex(last.period);
+  const x1 = size.w - RIGHT;
+  const sx = linear([m0, m1], [frame.left + 6, x1]);
+  const sy = linear(domain, [frame.plotH, 0]);
+  const pts = points.map((p): Pt => ({ x: sx(monthIndex(p.period)), y: sy(p.value) }));
+  const lastPt = pts.at(-1)!;
+
+  const xLabels: Scene["xLabels"] = [];
+  const every = [1, 2, 3].find((n) => n * (sx(m0 + 1) - sx(m0)) >= 60) ?? 4; // months between labels, counted back from the latest: room for "Nov 2025" beside "Jan 2026"
+  let year = "";
+  for (const p of points) {
+    if ((m1 - monthIndex(p.period)) % every !== 0) continue;
+    const y = p.period.slice(0, 4);
+    const text = y === year ? monthOf(p.period) : `${monthOf(p.period)} ${y}`;
+    xLabels.push({ x: Math.min(sx(monthIndex(p.period)), size.w - (text.length * FONT * 0.56) / 2), text }); // the newest sits right at the edge
+    year = y;
+  }
+
+  const hit = points.map((p, i) => `<circle cx="${n1(pts[i]!.x)}" cy="__DY__${n1(pts[i]!.y)}" r="3" data-period="${esc(p.period)}" data-value="${esc(String(p.value))}" data-unit="%"/>`).join("");
+  return render({
+    size,
+    title: "Unemployment rate, three-month average",
+    desc: `Latest: ${pct(last.value)} in the three months to ${longMonth(last.period)}. Low of the 12 months before: ${pct(low)}. The rule says yes at ${pct(yes)}.`,
+    frame,
+    x1,
+    sy,
+    lines: [{ cls: "actual", pts, colour: "var(--ink)", width: 2.5 }],
+    thresholds: [
+      { cls: "trigger", value: yes, text: `Says yes at ${pct(yes)} (low + ${data.threshold.toFixed(2)})`, colour: "var(--verdict-yes)", width: 1.5 },
+      { cls: "low", value: low, text: `Low of the 12 months before: ${pct(low)}`, colour: "var(--muted)", dash: "4 4", width: 1.25 },
+    ],
+    dots: [{ cls: "latest", at: lastPt, r: 4.5, fill: "var(--ink)" }],
+    wanted: [{ text: `${monthOf(last.period)} ${pct(last.value)}`, cls: "latest", at: lastPt }],
     xLabels,
     points: `<g class="points" fill="transparent">${hit}</g>`,
   });

@@ -1,8 +1,8 @@
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { loadSite, type Charts } from "../src/lib/data";
-import { DESKTOP, TABLET } from "../src/lib/charts/frame";
-import { jobsChart, jobsKey, sahmChart } from "../src/lib/charts/lines";
+import { DESKTOP, PHONE, TABLET } from "../src/lib/charts/frame";
+import { jobsChart, jobsKey, sahmChart, unemploymentChart } from "../src/lib/charts/lines";
 import { recent } from "../src/lib/charts/recent";
 
 const full = loadSite(resolve(__dirname, "..", "fixtures", "live")).charts;
@@ -90,6 +90,71 @@ describe("sahmChart on the live data", () => {
   it("stays small", () => {
     expect(kb(sahm)).toBeLessThan(20);
     expect(kb(jobs)).toBeLessThan(30);
+  });
+});
+
+describe("unemploymentChart", () => {
+  for (const size of [undefined, TABLET, DESKTOP]) {
+    const svg = unemploymentChart(full.sahm, size);
+    const yOf = (el: string, name = "y1") => Number(attr(el, name));
+    const trigger = tag(svg, "line", "threshold trigger")[0]!;
+    const low = tag(svg, "line", "threshold low")[0]!;
+    const actual = ptsOf(dataPaths(svg)[0]!);
+    describe(size?.name ?? "phone", () => {
+      it("draws the rate, its low and the line that says yes, in the right order", () => {
+        expect(actual).toHaveLength(13);
+        expect(Math.max(...actual.map((p) => p.y))).toBeCloseTo(yOf(low), 0); // the rate touches its low and never goes under it
+        expect(actual.at(-1)!.y).toBeLessThan(yOf(low));
+        expect(actual.at(-1)!.y).toBeGreaterThan(yOf(trigger));
+        // 0.60 of the 0.75, by eye as well as in words
+        expect((yOf(low) - actual.at(-1)!.y) / (yOf(low) - yOf(trigger))).toBeCloseTo(0.8, 2);
+        expect(style(trigger)).toContain("var(--verdict-yes)");
+        expect(attr(low, "stroke-dasharray")).toBeTruthy();
+      });
+      it("labels all three in per cent, and has no zero line", () => {
+        expect(labelsOf(svg).sort()).toEqual(["Low of the 12 months before: 4.17%", "Oct 4.77%", "Says yes at 4.92% (low + 0.75)"].sort());
+        expect(tag(svg, "line", "zero")).toHaveLength(0);
+        expect([...svg.matchAll(/<text class="tick"[^>]*>([^<]*)</g)].every((m) => /^\d\.\d%$/.test(m[1]!))).toBe(true);
+      });
+      it("names the months, with the year where it changes", () => {
+        const months = [...svg.matchAll(/<text class="year"[^>]*>([^<]*)</g)].map((m) => m[1]!);
+        expect(months[0]).toBe("Oct 2025");
+        expect(months.at(-1)).toBe("Oct");
+        expect(months.filter((m) => m.endsWith(" 2026"))).toHaveLength(1);
+      });
+      it("has a name, a description and a point for each month", () => {
+        expect(svg).toMatch(/<svg [^>]*aria-label="Unemployment rate, three-month average"/);
+        expect(svg).toContain("Latest: 4.77% in the three months to October 2026. Low of the 12 months before: 4.17%. The rule says yes at 4.92%.");
+        expect([...svg.matchAll(/ data-period="[^"]*" data-value="[^"]*" data-unit="%"/g)]).toHaveLength(13);
+      });
+    });
+  }
+  it.each(Array.from({ length: 12 }, (_, i) => i))("keeps its month labels apart and on the chart, ending %i months after October", (shift) => {
+    const move = (period: string) => {
+      const n = Number(period.slice(0, 4)) * 12 + Number(period.slice(5)) - 1 + shift;
+      return `${Math.floor(n / 12)}-${String((n % 12) + 1).padStart(2, "0")}`;
+    };
+    const averages = full.sahm.averages.map((a) => ({ ...a, period: move(a.period) }));
+    for (const size of [PHONE, TABLET, DESKTOP]) {
+      const svg = unemploymentChart({ ...full.sahm, averages }, size);
+      const boxes = [...svg.matchAll(/<text class="year" x="([\d.]+)"[^>]*>([^<]*)</g)].map((m) => {
+        const half = (m[2]!.length * 12.5 * 0.56) / 2;
+        return { text: m[2]!, x0: Number(m[1]) - half, x1: Number(m[1]) + half };
+      });
+      expect(boxes.length).toBeGreaterThanOrEqual(4);
+      expect(boxes.filter((b) => / \d{4}$/.test(b.text))).toHaveLength(2);
+      expect(boxes.at(-1)!.x1).toBeLessThanOrEqual(size.w + 2);
+      for (let i = 1; i < boxes.length; i++) expect(boxes[i]!.x0 - boxes[i - 1]!.x1, `${size.name}: ${boxes[i - 1]!.text} | ${boxes[i]!.text}`).toBeGreaterThanOrEqual(6);
+    }
+  });
+  it("holds the trigger in view when the rate is past it, and when it sets a new low", () => {
+    const last = (value: number) => ({ ...full.sahm, averages: full.sahm.averages.map((a, i, all) => (i === all.length - 1 ? { ...a, value } : a)) });
+    for (const v of [5.6, 3.8]) {
+      const svg = unemploymentChart(last(v));
+      const ys = ptsOf(dataPaths(svg)[0]!).map((p) => p.y).concat(Number(attr(tag(svg, "line", "threshold trigger")[0]!, "y1")));
+      for (const y of ys) expect(y).toBeGreaterThan(0);
+      expect(labelsOf(svg)).toContain("Low of the 12 months before: 4.17%"); // the latest month never counts as its own low
+    }
   });
 });
 

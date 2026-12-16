@@ -6,7 +6,7 @@ from typing import Dict, List
 
 from pipeline import gdp
 from pipeline.periods import month_key, parse_month
-from pipeline.sahm import reaches
+from pipeline.sahm import reaches, three_month_sums
 
 Series = Dict[int, float]
 GDP_QUARTERS = 40  # ten years; phones show the recent part of every chart
@@ -32,15 +32,19 @@ def _jobs_from(points: list) -> date:
     return date(index // 12, index % 12 + 1, 1)
 
 
-def chart_data(levels: Series, per_person: Series, readings: Dict[int, int],
+def chart_data(levels: Series, per_person: Series, tenths: Dict[int, int], readings: Dict[int, int],
                points: list, sahm_cfg: dict, jobs_cfg: dict) -> dict:
     jobs_from = _jobs_from(points)
+    sums = three_month_sums(tenths)
+    latest = max(readings)
     return {
         "technical": {"points": _gdp_points(levels)},
         "perCapita": {"points": _gdp_points(per_person)},
         "sahm": {
             "points": [{"period": month_key(m), "value": _r(readings[m] / 30)}
                        for m in sorted(readings) if m >= SAHM_FROM],
+            # the latest three-month average and the 12 before it: everything the latest reading compares
+            "averages": [{"period": month_key(m), "value": _r(sums[m] / 30)} for m in range(latest - 12, latest + 1)],
             "threshold": sahm_cfg["threshold"], "usReference": sahm_cfg["usReference"],
         },
         "jobs": {

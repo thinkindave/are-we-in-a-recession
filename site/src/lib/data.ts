@@ -70,6 +70,8 @@ export interface Charts {
   perCapita: { points: PeriodPoint[] };
   sahm: {
     points: PeriodPoint[];
+    /** Unemployment as a three-month average: the latest month and the 12 before it. */
+    averages: PeriodPoint[];
     threshold: number;
     usReference: number;
   };
@@ -246,11 +248,27 @@ function checkCharts(doc: any): Charts {
   field(f, doc, "", "sahm", "object");
   const s = doc.sahm;
   each(f, s, "sahm", "points", { period: "string", value: "number" });
+  each(f, s, "sahm", "averages", { period: "string", value: "number" });
+  if (s.averages.length !== 13) fail(f, "sahm.averages", `has ${s.averages.length} months but must have 13`);
   fields(f, s, "sahm", { threshold: "number", usReference: "number" });
   field(f, doc, "", "jobs", "object");
   each(f, doc.jobs, "jobs", "points", { date: "string", combined: "number", unemployment: "number", ads: "number" });
   fields(f, doc.jobs, "jobs", { threshold: "number", usReference: "number" });
   return doc as Charts;
+}
+
+/** The unemployment chart and the Sahm verdict must tell the same story. */
+function checkAverages(verdicts: Verdicts, charts: Charts): void {
+  const values = charts.sahm.averages.map((a) => a.value);
+  const { average, lowAverage, period } = verdicts.verdicts[2];
+  const months = charts.sahm.averages.map((a) => a.period);
+  if (months.at(-1) !== period) fail("charts.json", "sahm.averages", `ends at ${months.at(-1)} but the verdict is for ${period}`);
+  const index = (p: string) => Number(p.slice(0, 4)) * 12 + Number(p.slice(5));
+  const gap = months.find((m, i) => i > 0 && index(m) !== index(months[i - 1]!) + 1);
+  if (gap) fail("charts.json", "sahm.averages", `skips or repeats a month at ${gap}`);
+  const low = Math.min(...values.slice(0, -1));
+  if (values.at(-1) !== average) fail("charts.json", "sahm.averages", `ends at ${values.at(-1)} but the verdict's average is ${average}`);
+  if (low !== lowAverage) fail("charts.json", "sahm.averages", `has a low of ${low} but the verdict's is ${lowAverage}`);
 }
 
 function checkTrackRecord(doc: any): TrackRecord {
@@ -310,9 +328,12 @@ export function dataDir(dir?: string): string {
 /** Reads the four published files from `dir`, else $DATA_DIR, else ../data/published, and checks them. */
 export function loadSite(dir?: string): SiteData {
   const where = dataDir(dir);
+  const verdicts = checkVerdicts(read(where, "verdicts.json"));
+  const charts = checkCharts(read(where, "charts.json"));
+  checkAverages(verdicts, charts);
   return {
-    verdicts: checkVerdicts(read(where, "verdicts.json")),
-    charts: checkCharts(read(where, "charts.json")),
+    verdicts,
+    charts,
     trackRecord: checkTrackRecord(read(where, "track_record.json")),
     changelog: checkChangelog(read(where, "changelog.json")),
   };

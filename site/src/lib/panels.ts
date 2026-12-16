@@ -71,15 +71,22 @@ export function ruleLine(m: Measure): string {
   }
 }
 
-/** What a point on the Sahm chart compares, with the latest month worked through. */
-export function readingLine(m: SahmVerdict): string {
-  const [now, low, gap] = [two(m.average), two(m.lowAverage), two(m.reading).replace(/^-(?=0\.00$)/, "")];
-  const adds = Math.round((Number(now) - Number(low)) * 100) === Math.round(Number(gap) * 100);
+/** Under the unemployment chart: the latest reading worked through. */
+export function nowLine(m: SahmVerdict): string {
+  const [now, low, gap] = [two(m.average), two(m.lowAverage), two(Math.abs(m.reading))];
+  const level = gap === "0.00";
+  const LOW = `its low of the 12 months before (${low}%)`;
+  const compare = level ? `level with ${LOW}` : `${gap} points ${m.reading > 0 ? "above" : "below"} ${LOW}`;
+  const adds = Math.round(Math.abs(Number(now) - Number(low)) * 100) === Math.round(Number(gap) * 100);
   return (
-    "Each point compares that month's three-month average unemployment rate with its lowest in the 12 months before. Zero means it's level with that low. " +
-    `Latest, ${monthName(m.period)}: ${now}% against ${low}%, so the reading is ${gap.replace("-", "−")}${adds ? "" : " before rounding"}.`
+    `Over the three months to ${monthName(m.period)}, unemployment averaged ${now}%. That's ${compare}. ` +
+    `The rule says yes at ${two(m.threshold)} points above, which is ${two(m.lowAverage + m.threshold)}%${m.verdict === "YES" ? ", so this is a yes" : ""}.${adds ? "" : " Figures are rounded."}`
   );
 }
+
+/** Under the Sahm history: why its past points don't line up with today's low. */
+export const HISTORY_LINE =
+  "Each month is measured against the low at that time, not today's. Zero means unemployment was level with its low of the 12 months before.";
 
 export function formula(m: Measure): string[] {
   switch (m.id) {

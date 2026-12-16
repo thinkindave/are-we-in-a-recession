@@ -6,7 +6,7 @@ from typing import Dict, List, Optional
 
 from pipeline import changelog, charts, gdp, jobs, releases, track_record
 from pipeline.periods import month_end, month_key
-from pipeline.sahm import reaches, sahm, to_tenths
+from pipeline.sahm import reaches, sahm, three_month_sums, to_tenths
 
 Series = Dict[int, float]
 
@@ -47,7 +47,7 @@ def _sahm_verdict(tenths: Dict[int, int], readings: Dict[int, int], threshold: f
     latest = max(readings)
     points = readings[latest] / 30
     lowest = min(range(latest - 12, latest), key=lambda k: (tenths[k], -k))
-    total = tenths[latest] + tenths[latest - 1] + tenths[latest - 2]  # thirtieths, like the reading
+    total = three_month_sums(tenths)[latest]  # thirtieths, like the reading
     return {"id": "sahm", "verdict": "YES" if reaches(readings[latest], threshold) else "NO",
             "period": month_key(latest), "reading": round(points, 4), "threshold": threshold,
             "progress": _clamp(points / threshold), "rate": tenths[latest] / 10,
@@ -159,7 +159,7 @@ def build(inputs: Inputs, now: datetime, config: dict, previous: Optional[dict] 
     compare = previous if previous and "verdicts" in previous and "history" in previous else None
     log = changelog.update(previous["changelog"] if previous else [], compare, bundle, now)
 
-    chart_file = charts.chart_data(inputs.gdp, inputs.gdp_per_person, readings, points, sahm_cfg, jobs_cfg)
+    chart_file = charts.chart_data(inputs.gdp, inputs.gdp_per_person, tenths, readings, points, sahm_cfg, jobs_cfg)
     record = track_record.build(
         inputs.gdp, inputs.gdp_per_person, readings,
         jobs.vacancy_rate(inputs.vacancies, inputs.labour_force), config["labels"],

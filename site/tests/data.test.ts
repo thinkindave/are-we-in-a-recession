@@ -132,6 +132,22 @@ describe("loadSite", () => {
     expect(() => loadSite(copyOf("live", (v) => (v.verdicts[2].lowAverage = 4.1)))).toThrow("verdicts.json: verdicts[2].reading is 0.6 but the averages differ by 0.6667");
   });
 
+  it("needs the averages behind the unemployment chart, matching the verdict", () => {
+    const edited = (change: (c: any) => void) => {
+      const dir = copyOf("live", () => {});
+      const file = join(dir, "charts.json");
+      const doc = JSON.parse(readFileSync(file, "utf8"));
+      change(doc);
+      writeFileSync(file, JSON.stringify(doc));
+      return () => loadSite(dir);
+    };
+    expect(edited((c) => delete c.sahm.averages)).toThrow("charts.json: sahm.averages is missing");
+    expect(edited((c) => (c.sahm.averages.at(-1).value = 4.9))).toThrow("charts.json: sahm.averages ends at 4.9 but the verdict's average is 4.7667");
+    expect(edited((c) => (c.sahm.averages[0].value = 3.9))).toThrow("charts.json: sahm.averages has a low of 3.9 but the verdict's is 4.1667");
+    expect(edited((c) => c.sahm.averages.forEach((a: any) => (a.period = a.period.replace("2026-10", "2026-11"))))).toThrow("charts.json: sahm.averages ends at 2026-11 but the verdict is for 2026-10");
+    expect(edited((c) => (c.sahm.averages[4].period = "2026-03"))).toThrow("charts.json: sahm.averages skips or repeats a month at 2026-03");
+  });
+
   it("gives the per-capita verdict its own source", () => {
     const site = loadSite(join(FIXTURES, "live"));
     expect(site.verdicts.verdicts.map((v) => v.source)).toEqual(["gdp", "gdp_per_person", "labour"]);

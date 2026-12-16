@@ -6,7 +6,7 @@ const MARGIN = 8;
 function tipText(el: Element): string {
   const value = Number(el.getAttribute("data-value"));
   const period = el.getAttribute("data-period");
-  if (period) return period.length === 7 && el.classList.contains("bar-group") ? barTip(period, value) : monthTip(period, value);
+  if (period) return period.length === 7 && el.classList.contains("bar-group") ? barTip(period, value) : monthTip(period, value) + (el.getAttribute("data-unit") ?? "");
   return dayTip(el.getAttribute("data-date") ?? "", value);
 }
 

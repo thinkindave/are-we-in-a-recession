@@ -51,7 +51,7 @@ test("each panel has a chart, rule, formula, record and sources", async ({ page 
   await openAll(page);
   for (const id of IDS) {
     const p = panel(page, id);
-    await expect(p.locator('[data-part="chart"] svg[role="img"]:visible')).toBeVisible();
+    await expect(p.locator('[data-part="chart"] svg[role="img"]:visible')).toHaveCount(id === "sahm" ? 2 : 1);
     for (const part of ["rule", "formula", "record", "sources", "csv"]) await expect(p.locator(`[data-part="${part}"]`)).toBeVisible();
   }
   await expect(panel(page, "sahm").locator('[data-part="rule"]')).toContainText("0.75 points above");
@@ -136,7 +136,7 @@ test.describe("with JavaScript off", () => {
     await expect(panel(page, "sahm")).not.toHaveAttribute("open", /.*/);
     await panel(page, "sahm").locator("summary").click();
     await expect(panel(page, "sahm")).toHaveAttribute("open", "");
-    await expect(panel(page, "sahm").locator('[data-part="chart"] svg[role="img"]:visible')).toBeVisible();
+    await expect(panel(page, "sahm").locator('[data-part="chart"] svg[role="img"]:visible')).toHaveCount(2);
   });
 });
 
@@ -198,8 +198,9 @@ test("each chart fills the column at every width, with the rule beneath it", asy
     await openAll(page);
     for (const id of IDS) {
       const charts = panel(page, id).locator('[data-part="chart"] svg[role="img"]:visible');
-      await expect(charts).toHaveCount(1);
-      const chart = (await charts.boundingBox())!;
+      await expect(charts).toHaveCount(id === "sahm" ? 2 : 1);
+      for (const c of await charts.all()) expect(Math.abs((await c.boundingBox())!.width - (await panel(page, id).boundingBox())!.width)).toBeLessThanOrEqual(1);
+      const chart = (await charts.last().boundingBox())!;
       const column = (await panel(page, id).boundingBox())!;
       const rule = (await panel(page, id).locator('[data-part="rule"]').boundingBox())!;
       expect(Math.abs(chart.width - column.width)).toBeLessThanOrEqual(1);
@@ -215,14 +216,19 @@ test("charts are named for screen readers without a browser pop-up", async ({ pa
   await expect(page.locator("svg title")).toHaveCount(0);
   const panel = page.locator("#sahm");
   if (!(await panel.evaluate((e) => (e as HTMLDetailsElement).open))) await panel.locator("summary").click();
-  const chart = panel.locator("svg[role='img']:visible");
-  await expect(chart).toHaveCount(1);
-  await expect(chart).toHaveAccessibleName(/^Sahm reading since /);
-  await expect(chart).toHaveAccessibleDescription(/\S/);
+  const charts = panel.locator("svg[role='img']:visible");
+  await expect(charts).toHaveCount(2);
+  await expect(charts.first()).toHaveAccessibleName("Unemployment rate, three-month average");
+  await expect(charts.last()).toHaveAccessibleName(/^Sahm reading since /);
+  for (const c of await charts.all()) await expect(c).toHaveAccessibleDescription(/\S/);
 });
 
-test("only the Sahm panel explains its points under the chart", async ({ page }) => {
+test("the Sahm panel shows where unemployment is now, then the history, each with a line of explanation", async ({ page }) => {
   await page.goto("/");
-  await expect(page.locator("[data-part='reading']")).toHaveCount(1);
-  await expect(page.locator("#sahm [data-part='chart'] [data-part='reading']")).toContainText("so the reading is");
+  await openAll(page);
+  await expect(panel(page, "sahm").locator("[data-part='chart'] h3")).toHaveText(["Unemployment rate, three-month average", "The Sahm reading over time: how far unemployment was above its low"]);
+  const notes = page.locator("[data-part='chart-note']");
+  await expect(notes).toHaveCount(2);
+  await expect(notes.first()).toContainText("Over the three months to October 2026, unemployment averaged");
+  await expect(notes.last()).toContainText("not today's");
 });

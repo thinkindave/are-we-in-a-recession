@@ -49,7 +49,8 @@ def test_sahm_chart(charts):
     assert s["points"][0]["period"] == "2000-01"
     assert s["points"][-1] == {"period": "2026-10", "value": 0.6}
     assert (s["threshold"], s["usReference"]) == (0.75, 0.5)
-    assert set(s) == {"points", "threshold", "usReference"}  # published readings only, never a guess
+    assert set(s) == {"points", "averages", "threshold", "usReference"}  # published readings only, never a guess
+    assert s["averages"][-1] == {"period": "2026-10", "value": 4.7667}  # ends at the latest month, nothing after it
 
 
 def test_jobs_chart_covers_60_months_from_the_first_of_a_month(config):

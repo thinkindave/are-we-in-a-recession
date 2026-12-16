@@ -157,13 +157,15 @@ test.describe("chart tooltips", () => {
     await page.setViewportSize({ width: 1200, height: 900 });
     await page.goto("/");
     await page.evaluate(() => ((document.querySelector("#sahm") as HTMLDetailsElement).open = true));
-    const svg = page.locator("#sahm .chart .svg.desktop svg");
+    const svg = page.locator("#sahm .chart .svg.desktop svg").last();
     const last = svg.locator("circle[data-period]").last();
     await last.tap();
     await expect(page.locator(".chart-tip")).toHaveText(/^October 2026: \d\.\d\d$/);
     await expect(svg.locator("text.latest")).toHaveCount(1); // the printed label is still there
     await page.touchscreen.tap(5, 5);
     await expect(page.locator(".chart-tip")).toBeHidden();
+    await page.locator("#sahm .chart .svg.desktop svg").first().locator("circle[data-period]").last().tap();
+    await expect(page.locator(".chart-tip")).toHaveText(/^October 2026: \d\.\d\d%$/);
   });
 
   test("a chart takes one tab stop, arrow keys move between bars and Escape closes", async ({ page }) => {
@@ -201,8 +203,8 @@ test.describe("chart tooltips", () => {
     await page.goto("/");
     await page.evaluate(() => document.querySelectorAll("details.panel").forEach((d) => ((d as HTMLDetailsElement).open = true)));
     const svgs = page.locator(".chart svg[data-tip-chart]:visible");
-    expect(await svgs.count()).toBe(4);
-    for (let i = 0; i < 4; i++) {
+    expect(await svgs.count()).toBe(5);
+    for (let i = 0; i < 5; i++) {
       await svgs.nth(i).focus();
       for (const key of ["Home", "End"]) {
         await page.keyboard.press(key);

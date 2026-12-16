@@ -1,7 +1,7 @@
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { loadSite } from "../src/lib/data";
-import { basisParts, fallRuns, lastTimeLine, quarterName, ruleLine, MICHEZ_PAPER, readingLine, sourceList, stateWord } from "../src/lib/panels";
+import { HISTORY_LINE, basisParts, fallRuns, lastTimeLine, quarterName, ruleLine, MICHEZ_PAPER, nowLine, sourceList, stateWord } from "../src/lib/panels";
 
 const site = loadSite(resolve(__dirname, "..", "fixtures", "live"));
 const [tech, perCap, sahm] = site.verdicts.verdicts;
@@ -26,18 +26,27 @@ describe("fall runs", () => {
   it("handles none", () => expect(fallRuns([])).toEqual([]));
 });
 
-describe("the line under the Sahm chart", () => {
-  const COMPARES = "Each point compares that month's three-month average unemployment rate with its lowest in the 12 months before. Zero means it's level with that low. ";
-  const at = (average: number, lowAverage: number) => readingLine({ ...sahm, average, lowAverage, reading: average - lowAverage });
-  it("gives the latest averages and the gap", () => {
-    expect(readingLine(sahm)).toBe(`${COMPARES}Latest, October 2026: 4.77% against 4.17%, so the reading is 0.60.`);
+describe("the lines under the two Sahm charts", () => {
+  const at = (average: number, lowAverage: number) => nowLine({ ...sahm, average, lowAverage, reading: average - lowAverage });
+  const RULE = (n: string) => ` The rule says yes at 0.75 points above, which is ${n}%.`;
+  it("works the latest month through", () => {
+    expect(nowLine(sahm)).toBe("Over the three months to October 2026, unemployment averaged 4.77%. That's 0.60 points above its low of the 12 months before (4.17%)." + RULE("4.92"));
   });
-  it("says so when rounding makes the two averages look out by 0.01", () => {
-    expect(at(4.7667, 4.1333)).toBe(`${COMPARES}Latest, October 2026: 4.77% against 4.13%, so the reading is 0.63 before rounding.`);
+  it("says so when rounding makes the figures look out by 0.01", () => {
+    expect(at(4.7667, 4.1333)).toBe("Over the three months to October 2026, unemployment averaged 4.77%. That's 0.63 points above its low of the 12 months before (4.13%)." + RULE("4.88") + " Figures are rounded.");
   });
-  it("handles a new low and a level month", () => {
-    expect(at(4.0, 4.1)).toBe(`${COMPARES}Latest, October 2026: 4.00% against 4.10%, so the reading is −0.10.`);
-    expect(at(4.1, 4.1)).toBe(`${COMPARES}Latest, October 2026: 4.10% against 4.10%, so the reading is 0.00.`);
+  it("says when the line has been reached, exactly or past it", () => {
+    const yes = (average: number) => nowLine({ ...sahm, verdict: "YES", average, lowAverage: 4.1, reading: average - 4.1 });
+    expect(yes(4.85)).toBe("Over the three months to October 2026, unemployment averaged 4.85%. That's 0.75 points above its low of the 12 months before (4.10%). The rule says yes at 0.75 points above, which is 4.85%, so this is a yes.");
+    expect(yes(5.1)).toContain("That's 1.00 points above");
+    expect(yes(5.1)).toContain("which is 4.85%, so this is a yes.");
+  });
+  it("handles a level month and a new low", () => {
+    expect(at(4.1, 4.1)).toContain("That's level with its low of the 12 months before (4.10%).");
+    expect(at(4.0, 4.1)).toContain("That's 0.10 points below its low of the 12 months before (4.10%).");
+  });
+  it("explains the history", () => {
+    expect(HISTORY_LINE).toBe("Each month is measured against the low at that time, not today's. Zero means unemployment was level with its low of the 12 months before.");
   });
 });
 

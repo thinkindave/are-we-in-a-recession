@@ -13,8 +13,8 @@ Read this first. It is the re-entry point; do not carry old session history.
 ## How to verify
 
 ```
-.venv/bin/python -m pytest                       # 315 tests
-npm --prefix site test                           # Vitest, 215 tests
+.venv/bin/python -m pytest                       # 317 tests
+npm --prefix site test                           # Vitest, 243 tests
 npm --prefix site run check                      # astro check, 0 errors
 npm --prefix site run e2e                        # Playwright, 309 pass, 19 skipped by design
 grep -rnE "0\.75|0\.35" pipeline site/src --include='*.py' --include='*.ts' --include='*.astro'   # no results

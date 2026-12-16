@@ -138,10 +138,24 @@ def sahm_verdict(config, rates):
     return json.loads(files["verdicts.json"])["verdicts"][2]
 
 
+def test_chart_has_the_thirteen_averages_the_rule_looks_at(first):
+    averages = json.loads(first["charts.json"])["sahm"]["averages"]
+    verdict = json.loads(first["verdicts.json"])["verdicts"][2]
+    assert [a["period"] for a in averages] == ["2025-10", "2025-11", "2025-12"] + ["2026-%02d" % m for m in range(1, 11)]
+    assert averages[0]["value"] == 4.3 and averages[-1]["value"] == verdict["average"]
+    assert min(a["value"] for a in averages[:-1]) == verdict["lowAverage"]
+
+
 def test_sahm_averages_are_the_two_sides_of_the_reading(config):
     v = sahm_verdict(config, {"2026-10": 5.5})
     assert (v["average"], v["lowAverage"]) == (4.9667, 4.1667)  # (4.7 + 4.7 + 5.5) / 3 and (4.3 + 4.1 + 4.1) / 3
     assert v["reading"] == 0.8
+
+
+def test_a_new_low_is_measured_against_the_twelve_months_before(config):
+    v = sahm_verdict(config, {"2026-08": 3.9, "2026-09": 3.9, "2026-10": 3.9})
+    assert v["average"] == 3.9 and v["lowAverage"] > v["average"]
+    assert v["reading"] == pytest.approx(v["average"] - v["lowAverage"], abs=0.0002) and v["reading"] < 0
 
 
 def test_low_rate_tie_takes_later_month(config):
