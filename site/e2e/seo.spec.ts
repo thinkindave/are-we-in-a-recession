@@ -2,12 +2,6 @@ import { expect, test } from "./fixtures";
 
 type Fixture = "live" | "yes" | "warning" | "disagree";
 const fixture = (): Fixture => test.info().project.name as Fixture;
-const ANSWER: Record<Fixture, string> = {
-  live: "0 of 3 measures say yes.",
-  yes: "3 of 3 measures say yes.",
-  warning: "0 of 3 measures say yes.",
-  disagree: "1 of 3 measures says yes.",
-};
 const VERDICTS: Record<Fixture, string[]> = {
   live: ["NO", "NO", "NO"],
   yes: ["YES", "YES", "YES"],
@@ -17,10 +11,10 @@ const VERDICTS: Record<Fixture, string[]> = {
 
 test("title, description and canonical are exact, and the canonical is the same in every fixture", async ({ page }) => {
   await page.goto("/");
-  await expect(page).toHaveTitle("Is Australia in a recession? 3 measures, updated 15 Dec 2026");
+  await expect(page).toHaveTitle("Is Australia in a recession? 3 indicators, updated 15 Dec 2026");
   await expect(page.locator("html")).toHaveAttribute("lang", "en-AU");
   const desc = await page.locator('meta[name="description"]').getAttribute("content");
-  expect(desc).toMatch(/^(No on all three|Yes on all three|Yes on 1 of 3) measures as of 15 Dec 2026: GDP /);
+  expect(desc).toMatch(/^(No on all three|Yes on all three|Yes on 1 of 3) indicators as of 15 Dec 2026: GDP /);
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://areweinarecession.au/");
   await expect(page.locator('link[rel="icon"]')).toHaveAttribute("href", "/favicon.svg");
 });
@@ -55,11 +49,10 @@ test("JSON-LD is one Dataset with the right dates, credits and downloads, and no
   expect(blocks[0]).not.toMatch(/FAQPage|Rating/);
 });
 
-test("the first 30 words hold the question and a full answer sentence, and the page never says it depends", async ({ page }) => {
+test("the first 30 words hold the question with the first verdict straight after it, and the page never says it depends", async ({ page }) => {
   await page.goto("/");
   const words = (await page.locator("body").innerText()).split(/\s+/).filter(Boolean).slice(0, 30).join(" ");
-  expect(words).toContain("Is Australia in a recession?");
-  expect(words).toContain(ANSWER[fixture()]);
+  expect(words).toContain(`Is Australia in a recession? Technical recession ${VERDICTS[fixture()][0]} `);
   expect((await page.content()).toLowerCase()).not.toContain("it depends");
 });
 

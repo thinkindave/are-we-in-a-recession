@@ -16,7 +16,7 @@ Read this first. It is the re-entry point; do not carry old session history.
 .venv/bin/python -m pytest                       # 314 tests
 npm --prefix site test                           # Vitest, 211 tests
 npm --prefix site run check                      # astro check, 0 errors
-npm --prefix site run e2e                        # Playwright, 297 pass, 19 skipped by design
+npm --prefix site run e2e                        # Playwright, 301 pass, 19 skipped by design
 grep -rnE "0\.75|0\.35" pipeline site/src --include='*.py' --include='*.ts' --include='*.astro'   # no results
 ```
 

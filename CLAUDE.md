@@ -15,6 +15,7 @@ A self-updating public page answering "Is Australia in a recession?" with three 
 
 ## Architecture & standards
 - Verdicts are only `YES` or `NO`. Early warnings are only `Warning` or `Quiet`. Early warnings never change the count, title or description.
+- No combined answer: the three cards answer the question, directly under it, with the count and dates below (Dave, 16 Dec 2026). The page calls them "indicators".
 - Site name "Are we in a recession?"; H1 "Is Australia in a recession?"; canonical URL `https://areweinarecession.au/`.
 - Thresholds exist only in `config/measures.json` (Sahm, Sahm US reference, jobs, jobs US reference). Never hard-code them in `pipeline/` or `site/src`.
 - No forecasts or projections anywhere: the page reports published figures only (Dave, 16 Dec 2026).

@@ -38,7 +38,7 @@ describe("changelogItems", () => {
 
 describe("search metadata", () => {
   it("has the exact meta description for live", () => {
-    expect(metaDescription(live)).toBe("No on all three measures as of 15 Dec 2026: GDP up 0.3%, GDP per person down less than 0.1%, Sahm indicator 0.60 (trigger 0.75).");
+    expect(metaDescription(live)).toBe("No on all three indicators as of 15 Dec 2026: GDP up 0.3%, GDP per person down less than 0.1%, Sahm indicator 0.60 (trigger 0.75).");
   });
   it("escapes </ so a string can't end the JSON-LD script", () => {
     const out = scriptJson({ name: "</script><script>alert(1)</script>" });

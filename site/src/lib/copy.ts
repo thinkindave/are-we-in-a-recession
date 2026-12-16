@@ -71,7 +71,7 @@ function gdpSentence(m: GdpVerdict): string {
 
 export function countLine(site: SiteData): string {
   const { yesCount, totalCount } = site.verdicts;
-  return `${yesCount} of ${totalCount} measures ${yesCount === 1 ? "says" : "say"} yes.`;
+  return `${yesCount} of ${totalCount} indicators ${yesCount === 1 ? "says" : "say"} yes.`;
 }
 
 /** The date the verdicts' data last changed. This is what "updated" means everywhere the page describes the verdicts. */
@@ -97,12 +97,12 @@ export function closestLine(site: SiteData): string {
   if (best.id === "sahm") {
     return `The closest to tipping is the Sahm indicator: ${two(best.reading)} of the ${two(best.threshold)} that signals a recession.`;
   }
-  return `The closest to tipping is the ${best.id} measure: ${best.falls} of the ${FALLS_NEEDED} falling quarters needed.`;
+  return `The closest to tipping is the ${best.id} indicator: ${best.falls} of the ${FALLS_NEEDED} falling quarters needed.`;
 }
 
 export function disagreeLine(site: SiteData): string | null {
   const { yesCount, totalCount } = site.verdicts;
-  return yesCount > 0 && yesCount < totalCount ? "The measures disagree, and this page doesn't pick between them." : null;
+  return yesCount > 0 && yesCount < totalCount ? "The indicators disagree, and this page doesn't pick between them." : null;
 }
 
 function pastTrigger(m: Measure): boolean {
@@ -181,7 +181,7 @@ export function dataLine(m: Measure, site: SiteData): string {
 // ---------- page meta ----------
 
 export function metaTitle(site: SiteData): string {
-  return `Is Australia in a recession? ${site.verdicts.totalCount} measures, updated ${updatedDate(site)}`;
+  return `Is Australia in a recession? ${site.verdicts.totalCount} indicators, updated ${updatedDate(site)}`;
 }
 
 function readingPhrase(subject: string, m: GdpVerdict): string {
@@ -195,9 +195,9 @@ export function metaDescription(site: SiteData): string {
   const [tech, perCap, sahm] = verdicts;
   const date = updatedDate(site);
   let lead: string;
-  if (yesCount === 0) lead = `No on all ${word(totalCount)} measures as of ${date}`;
-  else if (yesCount === totalCount) lead = `Yes on all ${word(totalCount)} measures as of ${date}`;
-  else lead = `Yes on ${yesCount} of ${totalCount} measures as of ${date}`;
+  if (yesCount === 0) lead = `No on all ${word(totalCount)} indicators as of ${date}`;
+  else if (yesCount === totalCount) lead = `Yes on all ${word(totalCount)} indicators as of ${date}`;
+  else lead = `Yes on ${yesCount} of ${totalCount} indicators as of ${date}`;
   const list = [readingPhrase("GDP", tech), readingPhrase("GDP per person", perCap), `Sahm indicator ${two(sahm.reading)} (trigger ${two(sahm.threshold)})`];
   return `${lead}: ${list.join(", ")}.`;
 }

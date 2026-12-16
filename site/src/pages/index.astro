@@ -5,10 +5,10 @@ import Banner from "../components/Banner.astro";
 import EarlyWarnings from "../components/EarlyWarnings.astro";
 import Changelog from "../components/Changelog.astro";
 import Footer from "../components/Footer.astro";
-import Hero from "../components/Hero.astro";
 import Method from "../components/Method.astro";
 import Panel from "../components/Panel.astro";
 import Seo from "../components/Seo.astro";
+import Summary from "../components/Summary.astro";
 import Upcoming from "../components/Upcoming.astro";
 import VerdictCard from "../components/VerdictCard.astro";
 
@@ -27,10 +27,11 @@ const site = loadSite();
     <main id="top">
       <div class="band">
         <div class="inner">
-          <Hero site={site} />
+          <h1>Is Australia in a recession?</h1>
           <section class="cards" aria-label="The three verdicts">
             {site.verdicts.verdicts.map((measure) => <VerdictCard site={site} measure={measure} />)}
           </section>
+          <Summary site={site} />
         </div>
       </div>
       <EarlyWarnings site={site} />
@@ -64,6 +65,15 @@ const site = loadSite();
     padding: 0 32px;
     box-sizing: border-box;
   }
+  h1 {
+    margin: 0;
+    padding: 56px 0 40px;
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: 64px;
+    line-height: 1.04;
+    letter-spacing: -0.02em;
+  }
   .panels h2 {
     margin: 0 0 20px;
     font-family: var(--font-display);
@@ -94,14 +104,24 @@ const site = loadSite();
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 16px;
-    padding-bottom: 56px;
   }
   @media (min-width: 900px) {
     .cards {
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
   }
+  @media (max-width: 899px) {
+    h1 {
+      font-size: 48px;
+    }
+  }
   @media (max-width: 559px) {
+    h1 {
+      padding: 20px 0 16px;
+      font-size: 36px;
+      line-height: 1.08;
+      letter-spacing: -0.015em;
+    }
     .inner,
     .panels {
       padding-left: 16px;
@@ -118,12 +138,8 @@ const site = loadSite();
       margin-bottom: 12px;
       font-size: 26px;
     }
-    .inner {
-      padding-bottom: 20px;
-    }
     .cards {
       gap: 0;
-      padding-bottom: 0;
       border: 1px solid var(--sand-rule);
       border-radius: var(--radius-card);
       overflow: hidden;

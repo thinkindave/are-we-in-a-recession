@@ -4,10 +4,10 @@ type Fixture = "live" | "yes" | "warning" | "disagree";
 const fixture = (): Fixture => test.info().project.name as Fixture;
 
 const COUNT: Record<Fixture, string> = {
-  live: "0 of 3 measures say yes.",
-  yes: "3 of 3 measures say yes.",
-  warning: "0 of 3 measures say yes.",
-  disagree: "1 of 3 measures says yes.",
+  live: "0 of 3 indicators say yes.",
+  yes: "3 of 3 indicators say yes.",
+  warning: "0 of 3 indicators say yes.",
+  disagree: "1 of 3 indicators says yes.",
 };
 const VERDICTS: Record<Fixture, string[]> = {
   live: ["NO", "NO", "NO"],
@@ -15,7 +15,7 @@ const VERDICTS: Record<Fixture, string[]> = {
   warning: ["NO", "NO", "NO"],
   disagree: ["NO", "NO", "YES"],
 };
-const DISAGREE = "The measures disagree, and this page doesn't pick between them.";
+const DISAGREE = "The indicators disagree, and this page doesn't pick between them.";
 const NAMES = ["Technical recession", "Per-capita recession", "Sahm indicator"];
 
 test.describe("with JavaScript off", () => {
@@ -79,7 +79,7 @@ test("a warning shows Warning and leaves the count at 0 of 3", async ({ page }) 
   await page.goto("/");
   await expect(page.getByTestId("warning-state")).toHaveText("Warning");
   await expect(page.getByTestId("warning-state")).toHaveCSS("color", "rgb(161, 92, 0)");
-  await expect(page.getByText("0 of 3 measures say yes.", { exact: true })).toBeVisible();
+  await expect(page.getByText("0 of 3 indicators say yes.", { exact: true })).toBeVisible();
   await expect(page.locator("[data-verdict]")).toHaveText(["NO", "NO", "NO"]);
 });
 
@@ -89,7 +89,24 @@ test("the early warning meter is never YES red", async ({ page }) => {
   await expect(fill).toHaveCSS("background-color", fixture() === "warning" ? "rgb(161, 92, 0)" : "rgb(58, 65, 74)");
 });
 
-test("disagreeing measures say so, and only then", async ({ page }) => {
+test("the cards come straight after the question, then the count, the closest line and the dates", async ({ page }) => {
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/");
+    const box = async (l: import("@playwright/test").Locator) => (await l.boundingBox())!;
+    const order = [
+      await box(page.getByRole("heading", { level: 1 })),
+      await box(page.locator("section.cards")),
+      await box(page.getByText(COUNT[fixture()], { exact: true })),
+      ...(fixture() === "yes" ? [] : [await box(page.locator(".why"))]),
+      await box(page.getByText(/^Updated 15 Dec 2026/)),
+      await box(page.getByRole("heading", { level: 2, name: "Early warnings", exact: true })),
+    ];
+    for (let i = 1; i < order.length; i++) expect(order[i]!.y).toBeGreaterThanOrEqual(order[i - 1]!.y + order[i - 1]!.height);
+  }
+});
+
+test("disagreeing indicators say so, and only then", async ({ page }) => {
   await page.goto("/");
   const sentence = page.getByText(DISAGREE, { exact: true });
   if (fixture() === "disagree") await expect(sentence).toBeVisible();

@@ -34,9 +34,9 @@ const sah = (site: SiteData) => site.verdicts.verdicts[2] as SahmVerdict;
 
 describe("countLine", () => {
   it("reads for 0, 1 and 3", () => {
-    expect(countLine(live)).toBe("0 of 3 measures say yes.");
-    expect(countLine(disagree)).toBe("1 of 3 measures says yes.");
-    expect(countLine(yes)).toBe("3 of 3 measures say yes.");
+    expect(countLine(live)).toBe("0 of 3 indicators say yes.");
+    expect(countLine(disagree)).toBe("1 of 3 indicators says yes.");
+    expect(countLine(yes)).toBe("3 of 3 indicators say yes.");
   });
 });
 
@@ -48,12 +48,12 @@ describe("closestLine", () => {
     const site = edit(live, (s) => {
       s.verdicts.verdicts[2].progress = 0.1;
     });
-    expect(closestLine(site)).toBe("The closest to tipping is the per-capita measure: 1 of the 2 falling quarters needed.");
+    expect(closestLine(site)).toBe("The closest to tipping is the per-capita indicator: 1 of the 2 falling quarters needed.");
     const t = edit(site, (s) => {
       gdp(s, 0).falls = 1;
       gdp(s, 0).progress = 0.5;
     });
-    expect(closestLine(t)).toBe("The closest to tipping is the technical measure: 1 of the 2 falling quarters needed.");
+    expect(closestLine(t)).toBe("The closest to tipping is the technical indicator: 1 of the 2 falling quarters needed.");
   });
   it("is empty when all three are YES", () => {
     expect(closestLine(yes)).toBe("");
@@ -63,7 +63,7 @@ describe("closestLine", () => {
     expect(closestLine(site)).toBe("");
   });
   it("ignores YES measures", () => {
-    expect(closestLine(disagree)).toBe("The closest to tipping is the per-capita measure: 1 of the 2 falling quarters needed.");
+    expect(closestLine(disagree)).toBe("The closest to tipping is the per-capita indicator: 1 of the 2 falling quarters needed.");
   });
 });
 
@@ -71,7 +71,7 @@ describe("disagreeLine", () => {
   it("is null unless the measures split", () => {
     expect(disagreeLine(live)).toBeNull();
     expect(disagreeLine(yes)).toBeNull();
-    expect(disagreeLine(disagree)).toBe("The measures disagree, and this page doesn't pick between them.");
+    expect(disagreeLine(disagree)).toBe("The indicators disagree, and this page doesn't pick between them.");
   });
 });
 
@@ -197,32 +197,32 @@ describe("dataLine", () => {
 
 describe("metaTitle and metaDescription", () => {
   it("read for live", () => {
-    expect(metaTitle(live)).toBe("Is Australia in a recession? 3 measures, updated 15 Dec 2026");
+    expect(metaTitle(live)).toBe("Is Australia in a recession? 3 indicators, updated 15 Dec 2026");
     expect(metaDescription(live)).toBe(
-      "No on all three measures as of 15 Dec 2026: GDP up 0.3%, GDP per person down less than 0.1%, Sahm indicator 0.60 (trigger 0.75).",
+      "No on all three indicators as of 15 Dec 2026: GDP up 0.3%, GDP per person down less than 0.1%, Sahm indicator 0.60 (trigger 0.75).",
     );
   });
   it("read for yes and mixed", () => {
     expect(metaDescription(yes)).toBe(
-      "Yes on all three measures as of 15 Dec 2026: GDP down 0.4%, GDP per person down 0.5%, Sahm indicator 0.81 (trigger 0.75).",
+      "Yes on all three indicators as of 15 Dec 2026: GDP down 0.4%, GDP per person down 0.5%, Sahm indicator 0.81 (trigger 0.75).",
     );
     expect(metaDescription(disagree)).toBe(
-      "Yes on 1 of 3 measures as of 15 Dec 2026: GDP up 0.3%, GDP per person down less than 0.1%, Sahm indicator 0.81 (trigger 0.75).",
+      "Yes on 1 of 3 indicators as of 15 Dec 2026: GDP up 0.3%, GDP per person down less than 0.1%, Sahm indicator 0.81 (trigger 0.75).",
     );
   });
   it("words a tiny rise and an exactly flat quarter", () => {
     const tiny = edit(live, (s) => (gdp(s, 0).reading = 0.04));
     expect(metaDescription(tiny)).toBe(
-      "No on all three measures as of 15 Dec 2026: GDP up less than 0.1%, GDP per person down less than 0.1%, Sahm indicator 0.60 (trigger 0.75).",
+      "No on all three indicators as of 15 Dec 2026: GDP up less than 0.1%, GDP per person down less than 0.1%, Sahm indicator 0.60 (trigger 0.75).",
     );
     const flat = edit(live, (s) => (gdp(s, 0).reading = 0));
     expect(metaDescription(flat)).toBe(
-      "No on all three measures as of 15 Dec 2026: GDP flat, GDP per person down less than 0.1%, Sahm indicator 0.60 (trigger 0.75).",
+      "No on all three indicators as of 15 Dec 2026: GDP flat, GDP per person down less than 0.1%, Sahm indicator 0.60 (trigger 0.75).",
     );
   });
   it("uses the Sydney date, not the UTC one", () => {
     const site = edit(live, (s) => (s.verdicts.generatedAt = s.verdicts.dataUpdatedAt = "2026-12-31T20:00:00Z"));
-    expect(metaTitle(site)).toBe("Is Australia in a recession? 3 measures, updated 1 Jan 2027");
+    expect(metaTitle(site)).toBe("Is Australia in a recession? 3 indicators, updated 1 Jan 2027");
   });
   it("uses short month names, never Sept, June or July", () => {
     const months = ["01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12"];
