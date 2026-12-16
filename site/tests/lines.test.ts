@@ -60,7 +60,7 @@ describe("sahmChart on the live data", () => {
 
   it("puts a title, a desc and role img on it, and gives the latest reading", () => {
     expect(sahm).toContain('role="img"');
-    expect(sahm).toMatch(/<title id="[^"]+">Sahm reading since 2023<\/title>/);
+    expect(sahm).toMatch(/<svg [^>]*aria-label="Sahm reading since 2023"/);
     expect(sahm).toMatch(/<desc id="[^"]+">Latest: October 2026, 0\.60\. The trigger is 0\.75\.<\/desc>/);
   });
 
@@ -145,7 +145,7 @@ describe("jobsChart on the live data", () => {
   });
 
   it("has a title, a desc with the latest value, its date and the warning line", () => {
-    expect(jobs).toMatch(/<title id="[^"]+">Combined jobs and hiring indicator, daily, since January 2025<\/title>/);
+    expect(jobs).toMatch(/<svg [^>]*aria-label="Combined jobs and hiring indicator, daily, since January 2025"/);
     expect(jobs).toContain("Latest combined value: 0.01 on 4 December 2026. The warning line is 0.35.");
     expect(jobs).toContain('role="img"');
   });

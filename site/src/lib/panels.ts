@@ -1,5 +1,5 @@
 import type { Measure } from "./copy";
-import type { GdpVerdict, SiteData } from "./data";
+import type { GdpVerdict, SiteData, SahmVerdict } from "./data";
 
 /** Wording for the measure panels. Pure: every number comes from the data passed in. */
 
@@ -69,6 +69,16 @@ export function ruleLine(m: Measure): string {
     default:
       return `Warning when both readings reach ${two(m.threshold)} at once: unemployment up, and job ads down from their high of the past year.`;
   }
+}
+
+/** What a point on the Sahm chart compares, with the latest month worked through. */
+export function readingLine(m: SahmVerdict): string {
+  const [now, low, gap] = [two(m.average), two(m.lowAverage), two(m.reading).replace(/^-(?=0\.00$)/, "")];
+  const adds = Math.round((Number(now) - Number(low)) * 100) === Math.round(Number(gap) * 100);
+  return (
+    "Each point compares that month's three-month average unemployment rate with its lowest in the 12 months before. Zero means it's level with that low. " +
+    `Latest, ${monthName(m.period)}: ${now}% against ${low}%, so the reading is ${gap.replace("-", "−")}${adds ? "" : " before rounding"}.`
+  );
 }
 
 export function formula(m: Measure): string[] {

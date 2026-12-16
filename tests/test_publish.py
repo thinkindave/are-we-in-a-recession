@@ -75,7 +75,7 @@ def test_verdicts(first):
     assert per_capita["reading"] == pytest.approx(-0.0078, abs=0.00005)
     assert sahm == {"id": "sahm", "verdict": "NO", "period": "2026-10", "reading": 0.6,
                     "threshold": 0.75, "progress": 0.8, "rate": 4.9, "lowRate": 4.1,
-                    "lowMonth": "2026-01", "source": "labour"}
+                    "lowMonth": "2026-01", "average": 4.7667, "lowAverage": 4.1667, "source": "labour"}
     (warning,) = v["warnings"]
     assert warning == {"id": "jobs-hiring", "state": "Quiet", "asOf": "2026-12-04", "reading": 0.0068,
                        "threshold": 0.35, "unemploymentLeg": 0.6, "adsLeg": 0.0068,
@@ -136,6 +136,12 @@ def test_sahm_yes(config):
 def sahm_verdict(config, rates):
     files = build(inputs(rates=rates), NOW, config, None)
     return json.loads(files["verdicts.json"])["verdicts"][2]
+
+
+def test_sahm_averages_are_the_two_sides_of_the_reading(config):
+    v = sahm_verdict(config, {"2026-10": 5.5})
+    assert (v["average"], v["lowAverage"]) == (4.9667, 4.1667)  # (4.7 + 4.7 + 5.5) / 3 and (4.3 + 4.1 + 4.1) / 3
+    assert v["reading"] == 0.8
 
 
 def test_low_rate_tie_takes_later_month(config):

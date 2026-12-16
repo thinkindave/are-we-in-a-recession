@@ -1,7 +1,7 @@
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { loadSite } from "../src/lib/data";
-import { basisParts, fallRuns, lastTimeLine, quarterName, ruleLine, MICHEZ_PAPER, sourceList, stateWord } from "../src/lib/panels";
+import { basisParts, fallRuns, lastTimeLine, quarterName, ruleLine, MICHEZ_PAPER, readingLine, sourceList, stateWord } from "../src/lib/panels";
 
 const site = loadSite(resolve(__dirname, "..", "fixtures", "live"));
 const [tech, perCap, sahm] = site.verdicts.verdicts;
@@ -24,6 +24,21 @@ describe("fall runs", () => {
     expect(fallRuns(["2023-12", "2024-03"])).toEqual(["December quarter 2023 to March quarter 2024"]);
   });
   it("handles none", () => expect(fallRuns([])).toEqual([]));
+});
+
+describe("the line under the Sahm chart", () => {
+  const COMPARES = "Each point compares that month's three-month average unemployment rate with its lowest in the 12 months before. Zero means it's level with that low. ";
+  const at = (average: number, lowAverage: number) => readingLine({ ...sahm, average, lowAverage, reading: average - lowAverage });
+  it("gives the latest averages and the gap", () => {
+    expect(readingLine(sahm)).toBe(`${COMPARES}Latest, October 2026: 4.77% against 4.17%, so the reading is 0.60.`);
+  });
+  it("says so when rounding makes the two averages look out by 0.01", () => {
+    expect(at(4.7667, 4.1333)).toBe(`${COMPARES}Latest, October 2026: 4.77% against 4.13%, so the reading is 0.63 before rounding.`);
+  });
+  it("handles a new low and a level month", () => {
+    expect(at(4.0, 4.1)).toBe(`${COMPARES}Latest, October 2026: 4.00% against 4.10%, so the reading is −0.10.`);
+    expect(at(4.1, 4.1)).toBe(`${COMPARES}Latest, October 2026: 4.10% against 4.10%, so the reading is 0.00.`);
+  });
 });
 
 describe("panel wording", () => {

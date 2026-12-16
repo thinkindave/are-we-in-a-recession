@@ -127,6 +127,11 @@ describe("loadSite", () => {
     expect(() => loadSite(copyOf("live", (v) => delete v.sources.gdp_per_person))).toThrow("verdicts.json: sources.gdp_per_person is missing");
   });
 
+  it("needs the two Sahm averages, and they must match the reading", () => {
+    expect(() => loadSite(copyOf("live", (v) => delete v.verdicts[2].average))).toThrow("verdicts.json: verdicts[2].average is missing");
+    expect(() => loadSite(copyOf("live", (v) => (v.verdicts[2].lowAverage = 4.1)))).toThrow("verdicts.json: verdicts[2].reading is 0.6 but the averages differ by 0.6667");
+  });
+
   it("gives the per-capita verdict its own source", () => {
     const site = loadSite(join(FIXTURES, "live"));
     expect(site.verdicts.verdicts.map((v) => v.source)).toEqual(["gdp", "gdp_per_person", "labour"]);

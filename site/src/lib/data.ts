@@ -25,6 +25,9 @@ export interface SahmVerdict {
   rate: number;
   lowRate: number;
   lowMonth: string;
+  /** The two sides of the reading: the latest three-month average, and the lowest one in the 12 months before. */
+  average: number;
+  lowAverage: number;
   source: "labour";
 }
 
@@ -202,7 +205,10 @@ function checkVerdicts(raw: unknown): Verdicts {
     const source = SOURCE_OF[id];
     if (list[i].source !== source) fail(f, `${here}.source`, `is "${list[i].source}" but must be "${source}"`);
     if (id === "sahm") {
-      fields(f, list[i], here, { threshold: "number", rate: "number", lowRate: "number", lowMonth: "string" });
+      fields(f, list[i], here, { threshold: "number", rate: "number", lowRate: "number", lowMonth: "string", average: "number", lowAverage: "number" });
+      const { reading, average, lowAverage } = list[i];
+      const gap = Math.round((average - lowAverage) * 1e4) / 1e4;
+      if (Math.abs(gap - reading) > 0.0002) fail(f, `${here}.reading`, `is ${reading} but the averages differ by ${gap}`);
     } else {
       fields(f, list[i], here, { falls: "integer" });
     }

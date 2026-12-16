@@ -25,14 +25,12 @@ export function slug(title: string): string {
   return title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "chart";
 }
 
-/** The opening <svg>, <title> and <desc>. Ids come from the title, so give each chart its own. */
+/** The opening <svg>, named by aria-label (a <title> would make browsers show their own pop-up), and <desc>. Ids come from the title, so give each chart its own. */
 export function svgOpen(title: string, desc: string, height: number, size: ChartSize = PHONE): string[] {
   const id = size === PHONE ? slug(title) : `${slug(title)}-${size.name}`;
-  const titleId = `${id}-title`;
   const descId = `${id}-desc`;
   return [
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size.w} ${height}" width="100%" role="img" aria-labelledby="${titleId} ${descId}" style="display:block;overflow:visible;font-family:var(--font-body)">`,
-    `<title id="${titleId}">${esc(title)}</title>`,
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size.w} ${height}" width="100%" role="img" aria-label="${esc(title)}" aria-describedby="${descId}" style="display:block;overflow:visible;font-family:var(--font-body)">`,
     `<desc id="${descId}">${esc(desc)}</desc>`,
   ];
 }

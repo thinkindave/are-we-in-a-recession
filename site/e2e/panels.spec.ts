@@ -208,3 +208,21 @@ test("each chart fills the column at every width, with the rule beneath it", asy
     }
   }
 });
+
+// A <title> inside an svg makes the browser show its own pop-up over ours.
+test("charts are named for screen readers without a browser pop-up", async ({ page }) => {
+  await page.goto("/#sahm");
+  await expect(page.locator("svg title")).toHaveCount(0);
+  const panel = page.locator("#sahm");
+  if (!(await panel.evaluate((e) => (e as HTMLDetailsElement).open))) await panel.locator("summary").click();
+  const chart = panel.locator("svg[role='img']:visible");
+  await expect(chart).toHaveCount(1);
+  await expect(chart).toHaveAccessibleName(/^Sahm reading since /);
+  await expect(chart).toHaveAccessibleDescription(/\S/);
+});
+
+test("only the Sahm panel explains its points under the chart", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("[data-part='reading']")).toHaveCount(1);
+  await expect(page.locator("#sahm [data-part='chart'] [data-part='reading']")).toContainText("so the reading is");
+});

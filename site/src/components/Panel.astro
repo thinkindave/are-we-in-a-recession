@@ -6,7 +6,7 @@ import { recent, tablet } from "../lib/charts/recent";
 import { sharedDomain } from "../lib/charts/scale";
 import type { Charts, SiteData } from "../lib/data";
 import { LOOK, colours } from "../lib/measures";
-import { basisParts, formula, whyParts, lastTimeLine, ruleLine, sourceList, stateWord } from "../lib/panels";
+import { basisParts, formula, whyParts, lastTimeLine, readingLine, ruleLine, sourceList, stateWord } from "../lib/panels";
 import type { Measure } from "../lib/copy";
 import TrackRecord from "./TrackRecord.astro";
 
@@ -65,6 +65,7 @@ const sources = sourceList(measure, site);
       <h3>{heading}</h3>
       {key && <Fragment set:html={key} />}
       {drawings.map((d) => <div class:list={["svg", d.name]}><Fragment set:html={d.svg} /></div>)}
+      {sahm && <p class="reading" data-part="reading">{readingLine(sahm)}</p>}
     </div>
     <div class="how">
       <p data-part="rule"><strong>The rule:</strong> {rule} {extra}</p>
@@ -172,6 +173,13 @@ const sources = sourceList(measure, site);
     gap: 12px 40px;
     font-size: 15px;
     line-height: 1.55;
+  }
+  .reading {
+    margin-top: 12px;
+    max-width: 820px;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--text-secondary);
   }
   .formula {
     display: flex;

@@ -47,10 +47,13 @@ def _sahm_verdict(tenths: Dict[int, int], readings: Dict[int, int], threshold: f
     latest = max(readings)
     points = readings[latest] / 30
     lowest = min(range(latest - 12, latest), key=lambda k: (tenths[k], -k))
+    total = tenths[latest] + tenths[latest - 1] + tenths[latest - 2]  # thirtieths, like the reading
     return {"id": "sahm", "verdict": "YES" if reaches(readings[latest], threshold) else "NO",
             "period": month_key(latest), "reading": round(points, 4), "threshold": threshold,
             "progress": _clamp(points / threshold), "rate": tenths[latest] / 10,
-            "lowRate": tenths[lowest] / 10, "lowMonth": month_key(lowest), "source": "labour"}
+            "lowRate": tenths[lowest] / 10, "lowMonth": month_key(lowest),
+            "average": round(total / 30, 4), "lowAverage": round((total - readings[latest]) / 30, 4),
+            "source": "labour"}
 
 
 def _labour_releases(readings: Dict[int, int], calendar: releases.Calendar):

@@ -32,6 +32,8 @@
    "rate": 4.9,
    "lowRate": 4.1,
    "lowMonth": "2026-01",
+   "average": 4.7667,
+   "lowAverage": 4.1667,
    "source": "labour"
   }
  ],

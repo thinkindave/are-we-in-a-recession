@@ -41,7 +41,7 @@ describe("bar charts on the live data", () => {
 
   it("has role img, a title and a desc stating the latest value", () => {
     expect(pc).toContain('role="img"');
-    expect(pc).toMatch(/<title id="[^"]+">Real GDP per person, change on previous quarter<\/title>/);
+    expect(pc).toMatch(/<svg [^>]*aria-label="Real GDP per person, change on previous quarter"/);
     expect(pc).toContain("Latest: September quarter 2026, down less than 0.1%.");
     expect(tech).toContain("Latest: September quarter 2026, up 0.3%.");
   });
@@ -140,7 +140,8 @@ describe("bar drawing rules", () => {
     const svg = barChart({ points: [pt("2026-09", 0.1)], domain: d, title: 'A <b>"x"</b> & y' });
     expect(svg).not.toContain("<b>");
     expect(svg).toContain("&lt;b&gt;&quot;x&quot;&lt;/b&gt; &amp; y");
-    expect(svg).toMatch(/id="a-b-x-b-y-title"/);
+    expect(svg).toMatch(/aria-describedby="a-b-x-b-y-desc"/);
+    expect(svg).toMatch(/id="a-b-x-b-y-desc"/);
   });
 });
 
