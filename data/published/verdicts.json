@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-17T03:16:08Z",
+ "generatedAt": "2026-12-17T05:00:49Z",
  "dataUpdatedAt": "2026-12-17T03:16:08Z",
  "yesCount": 0,
  "totalCount": 3,
@@ -73,7 +73,7 @@
    "latest": "2026-12-04",
    "nextRelease": null,
    "nextPeriod": null,
-   "staleAfter": "2026-12-25T00:00:00Z"
+   "staleAfter": "2027-01-29T00:00:00Z"
   }
  }
 }
