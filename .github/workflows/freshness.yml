@@ -1,10 +1,8 @@
 name: Freshness check
 
-# Emails the owner if the live site has not been refreshed for 36 hours. Off until the repository variable
-# SITE_LIVE is set to true (Settings > Secrets and variables > Actions > Variables). Manual runs always check.
+# Checks that the live site was refreshed in the last 36 hours. Started by hand only, after an update: between releases
+# the site is normally older than that, so a red result then means nothing.
 on:
-  schedule:
-    - cron: "0 6 * * *"
   workflow_dispatch:
 
 permissions:
@@ -16,7 +14,6 @@ defaults:
 
 jobs:
   check:
-    if: github.event_name == 'workflow_dispatch' || vars.SITE_LIVE == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

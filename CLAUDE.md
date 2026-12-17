@@ -4,7 +4,7 @@
 > This file holds the **project-specific** bits the global agents read: stack, architecture rules, and smoke checks.
 
 ## Project overview
-A self-updating public page answering "Is Australia in a recession?" with three YES/NO verdicts and one uncounted early warning. A Python pipeline fetches, checks and calculates, then writes JSON and CSV to `data/published/`; an Astro site reads those at build time. GitHub Actions runs the pipeline and commits accepted data; Cloudflare Workers (static files, `wrangler.jsonc`) builds and deploys `main`. Pytest settings live in `pytest.ini`: a `pyproject.toml` makes Cloudflare attempt a Python install and fail.
+A self-updating public page answering "Is Australia in a recession?" with three YES/NO verdicts and one uncounted early warning. A Python pipeline fetches, checks and calculates, then writes JSON and CSV to `data/published/`; an Astro site reads those at build time. GitHub Actions runs the pipeline when Dave starts it on release days (no timers, his call, 17 Dec 2026) and commits accepted data; Cloudflare Workers (static files, `wrangler.jsonc`) builds and deploys `main`. Pytest settings live in `pytest.ini`: a `pyproject.toml` makes Cloudflare attempt a Python install and fail.
 
 **Stack:** Python 3.9+ (standard library only; pytest for tests), Node 24, Astro, TypeScript strict, Vitest, Playwright, satori + resvg
 **Design spec:** `docs/superpowers/specs/2026-12-15-are-we-in-a-recession-design.md`

@@ -34,11 +34,12 @@ def test_an_unknown_schedule_is_a_full_run():
     assert ud.run_kind("schedule", "") == "full"
 
 
-def test_the_workflow_crons_are_the_ones_this_script_knows():
-    text = (REPO / ".github" / "workflows" / "update.yml").read_text()
-    for cron in [FULL_CRON] + POLLING_CRONS:
-        assert 'cron: "%s"' % cron in text
-    assert ud.POLLING_SCHEDULES == frozenset(POLLING_CRONS)
+@pytest.mark.parametrize("name", ["update.yml", "freshness.yml"])
+def test_nothing_runs_on_a_timer(name):
+    """Dave starts updates himself. If a timer comes back, its cron must match POLLING_SCHEDULES or be a full run."""
+    text = (REPO / ".github" / "workflows" / name).read_text()
+    assert "workflow_dispatch:" in text
+    assert "schedule:" not in text and "cron:" not in text
 
 
 # ---- what changed ------------------------------------------------------------------------------------------------

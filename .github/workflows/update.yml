@@ -1,16 +1,12 @@
 name: Update data
 
 # Downloads the official data, checks it, and commits it to main if it changed. A failure never commits bad data
-# and always ends with a red job, which GitHub emails to the repository owner.
-#   03:00 UTC daily            full run: always commits (keeps generatedAt fresh), fails on exit code 2 -- except that
-#                              calendar reminders on their own fail it only on Mondays (UTC) and show a warning other days
-#   00:30-02:45 UTC every 15m  polling runs on release days only: warn on exit code 2, skip generatedAt-only commits
+# and always ends with a red job, which GitHub emails to the person who started it.
+# Started by hand only (Actions > Update data > Run workflow), on ABS release days from 11:30am Canberra time.
+# There is no timer: GitHub started the scheduled runs hours late, so Dave chose to run it himself (17 Dec 2026).
+# A run always commits, fails on exit code 2, and shows calendar reminders on their own as a warning except on Mondays (UTC).
 # The decisions live in scripts/update_decision.py, which is tested; this file only runs the steps.
 on:
-  schedule:
-    - cron: "0 3 * * *"
-    - cron: "30,45 0 * * *"
-    - cron: "*/15 1-2 * * *"
   workflow_dispatch:
 
 permissions:

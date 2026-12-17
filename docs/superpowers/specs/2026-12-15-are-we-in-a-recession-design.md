@@ -194,7 +194,7 @@ ABS / RBA / Indeed -> fetch -> check -> calculate -> data files -> Astro build -
 - **Pipeline:** Python. One module per job: fetching, checking, each measure, changelog, output. Calculations are pure functions with no network access.
 - **Output:** `verdicts.json`, `changelog.json` and one CSV per chart. All are committed to the repo, so every published number has a history.
 - **Page:** Astro. Verdicts and charts are in the HTML and work with JavaScript off. Scripts only add chart tooltips, the timed banner and the stale check. Fonts are self-hosted.
-- **Schedule:** GitHub Actions, daily at 03:00 UTC, plus every 15 minutes from 00:30 to 03:00 UTC on release days. That window covers 11:30am Canberra time with and without daylight saving.
+- **Schedule (replaced 17 Dec 2026: Dave starts "Update data" himself on release days; no timers and no daily freshness check):** GitHub Actions, daily at 03:00 UTC, plus every 15 minutes from 00:30 to 03:00 UTC on release days. That window covers 11:30am Canberra time with and without daylight saving.
 - **Release promise:** GitHub's scheduler can run late, so the banner says "updates soon after", not "within an hour". **[my call]**
 - **Publishing:** a run deploys only if checks and tests pass.
 

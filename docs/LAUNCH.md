@@ -60,6 +60,8 @@ If it still says pending after a day: check that the two nameservers at VentraIP
 
 ## 5. Test the failure alert (before switching the daily checks on)
 
+*Steps 5 and 6 are a record of the launch. The daily runs were removed on 17 December 2026.*
+
 Two things email you when something goes wrong: the "Update data" job (it goes red if the data can't be fetched or fails its checks) and the "Freshness check" (it goes red if the live page hasn't been refreshed for 36 hours). Test that an email really arrives.
 
 The safe way, changing no code and no settings:
@@ -112,21 +114,33 @@ If verification fails: wait ten minutes and retry; the record must be on the dom
 
 ## Regular jobs
 
+### Run the update on release days
+
+Nothing runs by itself. On each ABS release day, from about 11:35am Canberra time:
+
+1. On GitHub: Actions, "Update data", Run workflow, branch `main`. Or ask Claude to run it.
+2. Wait for it to turn green (two to three minutes), then a minute or so more for Cloudflare.
+3. Open the site and check "Updated" shows today's date and the card shows the new month or quarter.
+
+If the run is green but the month hasn't moved, the ABS file wasn't ready: run it again ten minutes later. If it's red, the old figures stay up; send the run's messages to Claude.
+
+The dates are in `config/releases.json`. Each run also refreshes the job ads figure, so one monthly run on the labour force date keeps every card current.
+
 ### New ABS release dates
 
-The page only knows about release dates written in `config/releases.json`. When a date is missing, the page falls back to an estimate, and the daily job reminds you by going red.
+The page only knows about release dates written in `config/releases.json`. When a date is missing, the page falls back to an estimate, and the next update you run reminds you.
 
-**How the reminders work:** for each of the three lists (labour force, GDP, job vacancies) the job checks the last date you have listed. When that date is 45 days away or less (or already past), it adds a reminder to the run. A reminder on its own turns the run red (and so emails you) **once a week, on Mondays (UTC)**; on other days the run stays green and shows only a yellow warning on the run page. Any other problem still turns the run red every day.
+**How the reminders work:** for each of the three lists (labour force, GDP, job vacancies) the update checks the last date you have listed. When that date is 45 days away or less (or already past), it adds a reminder to the run page, as a yellow warning (on a Monday, UTC, the run goes red instead). You only see it when you run an update.
 
-**Right now:** the last dates listed are 3 March 2027 for GDP, 1 April 2027 for job vacancies and 20 May 2027 for labour force. So the reminders start on **17 January 2027** (GDP), **15 February 2027** (vacancies) and **5 April 2027** (labour force), and the emails then come on each Monday after that until you add the next date. That's expected.
+**Right now:** the last dates listed are 1 September 2027 for GDP, 1 July 2027 for job vacancies and 20 May 2027 for labour force. So the first reminder is for labour force, from **5 April 2027**.
 
 Where to find the dates: the ABS release calendar on abs.gov.au (**check this on screen**): look up "Labour Force, Australia" (monthly), "Australian National Accounts: National Income, Expenditure and Product" (quarterly GDP) and "Job Vacancies, Australia". The ABS usually publishes the calendar a few months ahead. All releases are at 11:30am Canberra time.
 
-**Worked example, through GitHub's website** (adding the next GDP date; here, pretend the ABS says the March 2027 quarter is released on 2 June 2027):
+**Worked example, through GitHub's website** (how the 2 June 2027 GDP date was added):
 
 1. On GitHub open the repository, then the `config` folder, then `releases.json`.
 2. Click the pencil icon (Edit this file).
-3. Find the `gdp` list. It currently ends like this:
+3. Find the `gdp` list. Before, it ended like this:
    ```
    "gdp": [
      {"date": "2027-03-03", "period": "2026-12"}
@@ -142,7 +156,7 @@ Where to find the dates: the ABS release calendar on abs.gov.au (**check this on
    `date` is the release day. `period` is the **last month of the quarter the data covers**: the December 2026 quarter is `2026-12`, the March 2027 quarter is `2027-03`.
 4. Click Commit changes, keep "Commit directly to the main branch", and click Commit.
 
-What it should look like when it worked: the next "Update data" run goes green and the reminder emails stop. If the file has a typo (a missing comma is the usual one), the next update run goes red and nothing is published. Fix the file the same way. Labour entries work the same, with `period` the month the data covers (for example `"2027-05"`). Job vacancies work like GDP: the `period` is the last month of a quarter, but of the quarters ending in February, May, August or November (for example `"2027-05"`).
+What it should look like when it worked: the next "Update data" run goes green and the reminder stops. If the file has a typo (a missing comma is the usual one), the next update run goes red and nothing is published. Fix the file the same way. Labour entries work the same, with `period` the month the data covers (for example `"2027-05"`). Job vacancies work like GDP: the `period` is the last month of a quarter, but of the quarters ending in February, May, August or November (for example `"2027-05"`).
 
 ---
 
@@ -168,6 +182,6 @@ Search the code for `jobs-hiring` to find the rest.
 
 ## Things to know
 
-- **Overdue releases.** If a release such as the labour force figures doesn't arrive, the page itself says the data is delayed after three hours. The alert email, though, comes from the daily 03:00 UTC run, so it arrives the next day.
-- **The page marks itself old without any job.** Each source has a "stale after" date written into the page, so even if everything stops, the page greys out old figures. With JavaScript turned off it can't do that; the daily freshness check emails you instead.
+- **Overdue releases.** If a release such as the labour force figures doesn't arrive, the page itself says the data is delayed after three hours. No email is sent, so check the site after you run the update.
+- **The page marks itself old without any job.** Each source has a "stale after" date written into the page, so even if everything stops, the page greys out old figures. With JavaScript turned off it can't do that.
 - **If an update fails,** the last good data stays live. Nothing bad is published.

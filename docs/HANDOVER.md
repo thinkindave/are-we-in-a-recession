@@ -4,11 +4,11 @@ Read this first. It is the re-entry point; do not carry old session history.
 
 ## Current state
 
-- The site is built, tested and approved by Dave, and merged into local `main` on 16 Dec 2026 (his changes after testing are in section 0 of the design spec). It is public at https://github.com/thinkindave/are-we-in-a-recession (MIT). **It is live at https://areweinarecession.au/** on Cloudflare Workers, which redeploys on every push to `main`, including the bot's data commits. The first update run, the redeploy after it and the freshness check all passed on 16 Dec 2026; `SITE_LIVE` is `true`.
-- Next: web analytics and Search Console (`docs/LAUNCH.md` steps 7 and 8), and checking the labour force update on 17 Dec 2026. Each push needs Dave's explicit instruction. Pull first: the bot commits to `main` daily.
-- Dave hasn't written the Flat Out Futures article yet. Link it from the page when it exists.
+- The site is built, tested and approved by Dave, and merged into local `main` on 16 Dec 2026 (his changes after testing are in section 0 of the design spec). It is public at https://github.com/thinkindave/are-we-in-a-recession (MIT). **It is live at https://areweinarecession.au/** on Cloudflare Workers, which redeploys on every push to `main`, including the bot's data commits. The first update run, the redeploy after it and the freshness check all passed on 16 Dec 2026. **No timers since 17 Dec 2026:** GitHub started scheduled runs hours late, so Dave starts "Update data" himself on release days.
+- Next: web analytics and Search Console (`docs/LAUNCH.md` steps 7 and 8), and the next labour force update on 21 Jan 2027. Each push needs Dave's explicit instruction. Pull first: the bot commits to `main` after each update.
+- The Flat Out Futures article is published on Substack. Link it from the page when Dave gives the address.
 - The owner's steps are in `docs/LAUNCH.md`. Overview in `README.md`.
-- Data in `data/published/` was generated on 15 Dec 2026 (all three verdicts NO, jobs and hiring early warning Quiet). The labour force release on 17 Dec 2026 will be the first real change.
+- The first real data change was the labour force release on 17 Dec 2026, run by hand (all three verdicts NO, Sahm 0.63, jobs and hiring Quiet).
 
 ## How to verify
 
@@ -55,12 +55,11 @@ Accessibility: axe passed on the first run with no component changes and no rule
 
 ## What only a real GitHub or Cloudflare run can prove
 
-- That the "Update data" workflow runs on schedule, pushes to `main` with the workflow permissions set, and that the pinned action versions resolve.
 - That a failed run really emails the owner (depends on his GitHub notification settings), for both "Update data" and "Freshness check".
 - That the Cloudflare build works with `npm --prefix site ci && npm --prefix site run build`, output `site/dist`, `NODE_VERSION=24`.
 - That `status.json` is reachable at the live address for the freshness check, and `sitemap.xml` is accepted by Search Console.
-- Real-world Lighthouse and WCAG results on the live site; the cron timing around 11:30am Canberra time on release days.
-- Release-day polling (00:30 to 02:45 UTC) has only been unit-tested, never run against real releases. The first real one is 17 Dec 2026, 11:30am AEDT.
+- Real-world Lighthouse and WCAG results on the live site.
+- `scripts/update_decision.py` still knows "polling" runs, which nothing starts now. Kept so a timer can be put back.
 
 ## Key decisions and why
 
@@ -70,7 +69,7 @@ Accessibility: axe passed on the first run with no component changes and no rule
 - `history.json` holds the three verdict measures only; jobs-hiring is not in it because its scores move with each refit. Warning changes are still logged as `warning` entries.
 - A verdict that flips without a new period is logged as `revision`, not `verdict`.
 - Whole-folder swap of `data/` when installing a run, because ordered moves would duplicate changelog entries on a retry.
-- Overdue alerts arrive at the next day's 03:00 UTC run; the page itself says "delayed" after three hours. No extra cron.
+- No overdue emails: nothing runs between updates. The page itself says "delayed" three hours after a release.
 - Red means YES only: falls in charts use the data blue, the delayed banner is amber, the early-warning meter fills grey (Quiet) or amber (Warning).
 - Tiny falls are labelled "down less than 0.1%".
 - The hero has the count line only, no answer sentence; "it depends" is banned from the page.
@@ -86,13 +85,12 @@ Accessibility: axe passed on the first run with no component changes and no rule
 - Run: held files are parsed but not re-checked against limits; an ABS file could be accepted while older than a newer held RBA file; a corrupt published JSON gives exit 1 until fixed by hand; `_recover` is outside its try; no test for `best_held` ignoring a bad saved H5 unemployment series.
 - Charts: duplicate ids if two charts share a title; an old tiny fall on the first bar could overlap the y-axis labels; a comment in `bars.test.ts` about its width factor is wrong; NaN values unhandled (`loadSite` blocks them).
 - Early warnings strip prints the jobs record under every entry and uses one test id per entry; the "read out once" test runs only at desktop size; `recordLine` has no no-catches test. All matter when a second warning is added.
-- With JavaScript off the page cannot mark itself stale; the daily freshness check covers it.
+- With JavaScript off the page cannot mark itself stale.
 - Task 5 carry-forward (latest labour release after the last ads date) is covered by `tests/test_publish.py::test_carry_forward`.
 
 ## Known calendar facts
 
-- GDP after 3 March 2027 isn't in `config/releases.json`, so reminders (exit code 2) start on 17 January 2027 until the date is added; on their own they turn the daily run red only on Mondays (UTC), and job vacancies and labour force have the same reminders from 15 February and 5 April 2027. Explained in `docs/LAUNCH.md`.
-- Labour force dates are listed to 20 May 2027; vacancies to 1 April 2027.
+- `config/releases.json` lists labour force to 20 May 2027, GDP to 1 Sep 2027 and vacancies to 1 July 2027 (checked against the ABS on 17 Dec 2026). Reminders show on an update run from 45 days before the last date; labour force is first, from 5 April 2027.
 
 ## Rules that bind future work
 

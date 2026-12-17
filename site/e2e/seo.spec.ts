@@ -80,7 +80,7 @@ test("the method section answers the four questions, and there is no header bar"
   await page.goto("/");
   const method = page.locator("section#method");
   await expect(method.getByRole("heading", { level: 2 })).toHaveText(["Why yes or no", "When it updates", "What this can't tell you", "Why early warnings aren't counted"]);
-  await expect(method).toContainText("Soon after each ABS jobs and GDP release. Job ads are checked daily and usually change weekly. If a source is more than a week overdue, its card says so.");
+  await expect(method).toContainText("Soon after each ABS jobs and GDP release. Job ads are refreshed at the same time. If a source is more than a week overdue, its card says so.");
   await expect(method).toContainText("GDP figures arrive about two months after the quarter ends");
   await expect(page.locator("header")).toHaveCount(0);
 });

@@ -32,7 +32,7 @@ The thresholds live only in `config/measures.json`. Release dates are in `config
 ABS / RBA / Indeed -> fetch -> check -> calculate -> data/published (JSON + CSV) -> Astro build -> Cloudflare Workers
 ```
 
-A Python pipeline (`pipeline/`, standard library only, Python 3.9+) downloads the sources, checks them, calculates the verdicts and writes JSON and CSV files to `data/published/`. If anything looks wrong it keeps the last good data and exits with an error, which makes the GitHub job fail and email the owner. An Astro site (`site/`) reads those files at build time. GitHub Actions (`.github/workflows/`) runs the pipeline daily and commits accepted data; Cloudflare Workers deploys `main`.
+A Python pipeline (`pipeline/`, standard library only, Python 3.9+) downloads the sources, checks them, calculates the verdicts and writes JSON and CSV files to `data/published/`. If anything looks wrong it keeps the last good data and exits with an error, which makes the GitHub job fail and email the owner. An Astro site (`site/`) reads those files at build time. GitHub Actions (`.github/workflows/`) runs the pipeline when Dave starts it on ABS release days, and commits accepted data; Cloudflare Workers deploys `main`.
 
 ## Run it
 
