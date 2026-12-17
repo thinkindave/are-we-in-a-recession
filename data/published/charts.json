@@ -1243,11 +1243,11 @@
    },
    {
     "period": "2019-01",
-    "value": 0.0
+    "value": 0.0333
    },
    {
     "period": "2019-02",
-    "value": -0.0333
+    "value": 0.0
    },
    {
     "period": "2019-03",
@@ -1255,51 +1255,51 @@
    },
    {
     "period": "2019-04",
-    "value": 0.1
+    "value": 0.0667
    },
    {
     "period": "2019-05",
-    "value": 0.1667
+    "value": 0.1333
    },
    {
     "period": "2019-06",
-    "value": 0.2333
+    "value": 0.2
    },
    {
     "period": "2019-07",
-    "value": 0.2667
-   },
-   {
-    "period": "2019-08",
-    "value": 0.3
-   },
-   {
-    "period": "2019-09",
-    "value": 0.2667
-   },
-   {
-    "period": "2019-10",
-    "value": 0.2667
-   },
-   {
-    "period": "2019-11",
     "value": 0.2333
    },
    {
+    "period": "2019-08",
+    "value": 0.2667
+   },
+   {
+    "period": "2019-09",
+    "value": 0.2333
+   },
+   {
+    "period": "2019-10",
+    "value": 0.2333
+   },
+   {
+    "period": "2019-11",
+    "value": 0.2
+   },
+   {
     "period": "2019-12",
-    "value": 0.1667
+    "value": 0.1333
    },
    {
     "period": "2020-01",
-    "value": 0.1333
-   },
-   {
-    "period": "2020-02",
     "value": 0.1
    },
    {
+    "period": "2020-02",
+    "value": 0.0667
+   },
+   {
     "period": "2020-03",
-    "value": 0.1333
+    "value": 0.1
    },
    {
     "period": "2020-04",
@@ -1616,13 +1616,13 @@
    {
     "period": "2026-10",
     "value": 0.6
+   },
+   {
+    "period": "2026-11",
+    "value": 0.6333
    }
   ],
   "averages": [
-   {
-    "period": "2025-10",
-    "value": 4.3
-   },
    {
     "period": "2025-11",
     "value": 4.3333
@@ -1670,6 +1670,10 @@
    {
     "period": "2026-10",
     "value": 4.7667
+   },
+   {
+    "period": "2026-11",
+    "value": 4.8
    }
   ],
   "threshold": 0.75,
@@ -12469,6 +12473,84 @@
     "date": "2026-12-04",
     "combined": 0.0068,
     "unemployment": 0.6,
+    "ads": 0.0068
+   },
+   {
+    "date": "2026-12-05",
+    "combined": 0.0068,
+    "unemployment": 0.6,
+    "ads": 0.0068
+   },
+   {
+    "date": "2026-12-06",
+    "combined": 0.0068,
+    "unemployment": 0.6,
+    "ads": 0.0068
+   },
+   {
+    "date": "2026-12-07",
+    "combined": 0.0068,
+    "unemployment": 0.6,
+    "ads": 0.0068
+   },
+   {
+    "date": "2026-12-08",
+    "combined": 0.0068,
+    "unemployment": 0.6,
+    "ads": 0.0068
+   },
+   {
+    "date": "2026-12-09",
+    "combined": 0.0068,
+    "unemployment": 0.6,
+    "ads": 0.0068
+   },
+   {
+    "date": "2026-12-10",
+    "combined": 0.0068,
+    "unemployment": 0.6,
+    "ads": 0.0068
+   },
+   {
+    "date": "2026-12-11",
+    "combined": 0.0068,
+    "unemployment": 0.6,
+    "ads": 0.0068
+   },
+   {
+    "date": "2026-12-12",
+    "combined": 0.0068,
+    "unemployment": 0.6,
+    "ads": 0.0068
+   },
+   {
+    "date": "2026-12-13",
+    "combined": 0.0068,
+    "unemployment": 0.6,
+    "ads": 0.0068
+   },
+   {
+    "date": "2026-12-14",
+    "combined": 0.0068,
+    "unemployment": 0.6,
+    "ads": 0.0068
+   },
+   {
+    "date": "2026-12-15",
+    "combined": 0.0068,
+    "unemployment": 0.6,
+    "ads": 0.0068
+   },
+   {
+    "date": "2026-12-16",
+    "combined": 0.0068,
+    "unemployment": 0.6,
+    "ads": 0.0068
+   },
+   {
+    "date": "2026-12-17",
+    "combined": 0.0068,
+    "unemployment": 0.6333,
     "ads": 0.0068
    }
   ],

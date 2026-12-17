@@ -1,6 +1,6 @@
 {
- "generatedAt": "2026-12-16T13:53:41Z",
- "dataUpdatedAt": "2026-12-15T06:00:00Z",
+ "generatedAt": "2026-12-17T03:16:08Z",
+ "dataUpdatedAt": "2026-12-17T03:16:08Z",
  "yesCount": 0,
  "totalCount": 3,
  "verdicts": [
@@ -25,14 +25,14 @@
   {
    "id": "sahm",
    "verdict": "NO",
-   "period": "2026-10",
-   "reading": 0.6,
+   "period": "2026-11",
+   "reading": 0.6333,
    "threshold": 0.75,
-   "progress": 0.8,
-   "rate": 4.9,
+   "progress": 0.8444,
+   "rate": 4.8,
    "lowRate": 4.1,
    "lowMonth": "2026-01",
-   "average": 4.7667,
+   "average": 4.8,
    "lowAverage": 4.1667,
    "source": "labour"
   }
@@ -44,7 +44,7 @@
    "asOf": "2026-12-04",
    "reading": 0.0068,
    "threshold": 0.35,
-   "unemploymentLeg": 0.6,
+   "unemploymentLeg": 0.6333,
    "adsLeg": 0.0068,
    "adsYearChange": 6.1,
    "source": "job_ads"
@@ -64,10 +64,10 @@
    "staleAfter": "2027-03-10T00:30:00Z"
   },
   "labour": {
-   "latest": "2026-10",
-   "nextRelease": "2026-12-17T00:30:00Z",
-   "nextPeriod": "2026-11",
-   "staleAfter": "2026-12-24T00:30:00Z"
+   "latest": "2026-11",
+   "nextRelease": "2027-01-21T00:30:00Z",
+   "nextPeriod": "2026-12",
+   "staleAfter": "2027-01-28T00:30:00Z"
   },
   "job_ads": {
    "latest": "2026-12-04",
