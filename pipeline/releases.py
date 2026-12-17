@@ -10,7 +10,7 @@ LOCAL_TZ = ZoneInfo("Australia/Sydney")  # Canberra shares Sydney's rules
 RELEASE_TIME = time(11, 30)
 UTC = timezone.utc
 STALE_GRACE_DAYS = 7
-JOB_ADS_STALE_DAYS = 21
+JOB_ADS_STALE_DAYS = 56  # updates run on labour release days, up to 5 weeks apart; ads are ~2 weeks old by then; plus a week
 OVERDUE_AFTER = timedelta(hours=3)
 WARN_HORIZON = timedelta(days=45)
 # source -> (months to the next period, days after that month end the release is expected)

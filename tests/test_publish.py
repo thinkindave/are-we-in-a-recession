@@ -89,7 +89,7 @@ def test_sources(first):
     assert s["labour"]["latest"] == "2026-10" and s["labour"]["nextPeriod"] == "2026-11"
     assert s["labour"]["nextRelease"] == "2026-12-17T00:30:00Z"
     assert s["job_ads"] == {"latest": "2026-12-04", "nextRelease": None, "nextPeriod": None,
-                            "staleAfter": "2026-12-25T00:00:00Z"}
+                            "staleAfter": "2027-01-29T00:00:00Z"}
     assert s["gdp"]["staleAfter"] == "2027-03-10T00:30:00Z"
     assert s["labour"]["staleAfter"] == "2026-12-24T00:30:00Z"
 

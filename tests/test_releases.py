@@ -1,11 +1,12 @@
 import json
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
 
 from pipeline.periods import parse_month
 from pipeline.releases import (
+    LOCAL_TZ,
     calendar_warnings,
     is_release_day,
     load_calendar,
@@ -48,7 +49,15 @@ def test_stale_after_listed():
 
 
 def test_stale_after_job_ads():
-    assert stale_after("job_ads", date(2026, 12, 1), cal) == utc(2026, 12, 22, 0, 0)
+    assert stale_after("job_ads", date(2026, 12, 1), cal) == utc(2027, 1, 26, 0, 0)
+
+
+def test_job_ads_last_from_one_labour_release_to_a_week_after_the_next():
+    """Updates run on release days, so ads held on one release day (about 13 days old) must last until the next."""
+    days = sorted(r.at.astimezone(LOCAL_TZ).date() for r in cal["labour"])
+    for held_on, next_day in zip(days, days[1:]):
+        expires = stale_after("job_ads", held_on - timedelta(days=13), cal)
+        assert expires.date() >= next_day + timedelta(days=7)
 
 
 def test_stale_after_estimated_labour():
